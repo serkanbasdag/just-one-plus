@@ -67,8 +67,8 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,       // Midnight Blue
           foregroundColor: AppColors.onPrimary,      // Pure White
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
-          disabledForegroundColor: AppColors.onPrimary.withValues(alpha: 0.4),
+          disabledBackgroundColor: AppColors.primary.withOpacity(0.4),
+          disabledForegroundColor: AppColors.onPrimary.withOpacity(0.4),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           minimumSize: const Size(double.infinity, 52),
@@ -167,14 +167,14 @@ abstract final class AppTheme {
       ),
 
       // ── CardTheme: Surface rengi, elevation 0, 16dp radius ──
-      cardTheme: CardThemeData(
+      cardTheme: const CardTheme(
         color: AppColors.surface,        // Elevated Dark Grey
         elevation: 0,                     // Flat tasarım
         shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16), // 16dp radius
+          borderRadius: BorderRadius.all(Radius.circular(16)), // 16dp radius
         ),
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
 
       // ── BottomNavigationBar ──
@@ -207,11 +207,12 @@ abstract final class AppTheme {
       ),
 
       // ── Dialog ──
-      dialogTheme: DialogThemeData(
+      dialogTheme: const DialogTheme(
         backgroundColor: AppColors.surfaceHighest,
         elevation: 0,
+        // NOT: DialogTheme'de shape const RoundedRectangleBorder olarak
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.all(Radius.circular(20)),
         ),
       ),
 
@@ -229,8 +230,8 @@ abstract final class AppTheme {
       ),
 
       // ── Splash & Highlight ──
-      splashColor: AppColors.primary.withValues(alpha: 0.1),
-      highlightColor: AppColors.primary.withValues(alpha: 0.05),
+      splashColor: AppColors.primary.withOpacity(0.1),
+      highlightColor: AppColors.primary.withOpacity(0.05),
     );
   }
 }

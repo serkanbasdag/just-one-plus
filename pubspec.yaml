@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.7.0
+  sdk: '>=3.5.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -30,11 +30,9 @@ dev_dependencies:
 
   # Riverpod Code Generation
   riverpod_generator: ^2.6.3
-  build_runner: ^2.4.14
+  build_runner: ^2.4.13
 
   # Lint
-  custom_lint: ^0.7.5
-  riverpod_lint: ^2.6.3
   flutter_lints: ^5.0.0
 
 flutter:
