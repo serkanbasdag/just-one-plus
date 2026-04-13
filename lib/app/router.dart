@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'theme/app_colors.dart';
+import '../features/auth/presentation/screens/onboarding_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -35,7 +36,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.onboarding,
       name: 'onboarding',
-      builder: (context, state) => const _OnboardingPlaceholder(),
+      builder: (context, state) => const OnboardingScreen(),
     ),
 
     // ── Auth Route'ları ──
@@ -58,8 +59,37 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.home,
       name: 'home',
-      builder: (context, state) => const Scaffold(
-        body: Center(child: Text('Ana Sayfa — Yakında')),
+      builder: (context, state) => Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.check_circle_outline_rounded,
+                color: Colors.white,
+                size: 64,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Hoş Geldin!',
+                style: GoogleFonts.outfit(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Ana Sayfa — Yakında',
+                style: GoogleFonts.inter(
+                  fontSize: 15,
+                  color: Colors.white54,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     ),
   ],
@@ -67,64 +97,3 @@ final GoRouter appRouter = GoRouter(
   // TODO: Auth redirect guard eklenecek
   // redirect: (context, state) { ... },
 );
-
-/// Geçici onboarding placeholder widget'ı.
-/// Premium gradient arka plan üzerinde "Just One+ Premium" yazısı.
-/// Gerçek OnboardingScreen implementasyonu ile değiştirilecek.
-class _OnboardingPlaceholder extends StatelessWidget {
-  const _OnboardingPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppColors.premiumGradient,
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Uygulama adı
-              Text(
-                'Just One+',
-                style: GoogleFonts.outfit(
-                  fontSize: 42,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.onBackground,
-                  letterSpacing: -1.0,
-                ),
-              ),
-              const SizedBox(height: 8),
-              // Premium etiketi
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: AppColors.primary,
-                    width: 1,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'PREMIUM',
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onBackgroundSubtle,
-                    letterSpacing: 3.0,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

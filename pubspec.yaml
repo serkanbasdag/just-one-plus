@@ -26,6 +26,8 @@ dependencies:
   # UI/UX
   google_fonts: ^6.2.1
   flutter_svg: ^2.0.17
+  smooth_page_indicator: ^1.2.0+3
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:
