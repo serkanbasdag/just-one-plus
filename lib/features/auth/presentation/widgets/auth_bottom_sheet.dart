@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Auth Bottom Sheet
 // Premium B&W auth çekmece — email/şifre girişi.
-// Focus border: Midnight Blue (imza dokunuş).
+// Focus border: Gümüş/Gri accent (imza dokunuş).
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -245,7 +245,7 @@ class _AuthBottomSheetContentState
         color: Colors.white,
         fontWeight: FontWeight.w400,
       ),
-      cursorColor: AppColors.primary, // Midnight Blue cursor
+      cursorColor: AppColors.primary, // Gümüş/Gri cursor
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: GoogleFonts.inter(
@@ -271,11 +271,11 @@ class _AuthBottomSheetContentState
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
-        // Focus — İmza dokunuş: ince Midnight Blue çerçeve
+        // Focus — İmza dokunuş: ince Gümüş/Gri çerçeve
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
-            color: AppColors.primary, // Midnight Blue
+            color: AppColors.primary, // Gümüş/Gri
             width: 1.5,
           ),
         ),

@@ -10,8 +10,8 @@ import 'package:flutter/material.dart';
 /// Hex kodu doğrudan widget içinde KULLANILMAZ — her zaman bu sınıf referans alınır.
 abstract final class AppColors {
   // ── Ana Marka Renkleri ──
-  /// Midnight Blue — Birincil marka rengi (butonlar, vurgular, odak borderleri)
-  static const Color primary = Color(0xFF00072D);
+  /// Gümüş/Gri — Birincil accent rengi (odak borderleri, vurgular)
+  static const Color primary = Color(0xFFC0C0C0);
 
   /// Midnight Blue'nun hafif açık tonu — hover/pressed durumları için
   static const Color primaryLight = Color(0xFF0A1A4A);

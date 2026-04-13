@@ -15,8 +15,7 @@ abstract final class OnboardingConstants {
       title: 'Kişisel Antrenman',
       description:
           'Uzman eğitmenlerle birebir çalış, hedeflerine en kısa yoldan ulaş.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&q=80',
+      imageUrl: 'assets/images/bg1.jpg',
     ),
 
     // ── Sayfa 2: Güçlü Topluluk ──
@@ -24,8 +23,7 @@ abstract final class OnboardingConstants {
       title: 'Güçlü Topluluk',
       description:
           'Aynı tutkuyu paylaşan sporcularla tanış, birlikte büyü.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=800&q=80',
+      imageUrl: 'assets/images/bg2.jpg',
     ),
 
     // ── Sayfa 3: Premium Deneyim ──
@@ -33,8 +31,7 @@ abstract final class OnboardingConstants {
       title: 'Premium Deneyim',
       description:
           'Sınırsız erişim, özel programlar ve ayrıcalıklı üyelik avantajları.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1605296867424-35fc25c9212a?w=800&q=80',
+      imageUrl: 'assets/images/bg3.jpg',
     ),
   ];
 }

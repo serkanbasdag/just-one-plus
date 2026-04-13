@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:google_fonts/google_fonts.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
@@ -54,28 +54,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 fit: StackFit.expand,
                 children: [
                   // Arka plan görseli
-                  CachedNetworkImage(
-                    imageUrl: item.imageUrl,
+                  Image.asset(
+                    item.imageUrl,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     height: double.infinity,
-                    placeholder: (context, url) => Container(
-                      color: AppColors.surface,
-                      child: const Center(
-                        child: CircularProgressIndicator(
-                          color: Colors.white24,
-                          strokeWidth: 2,
-                        ),
-                      ),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      color: AppColors.surface,
-                      child: const Icon(
-                        Icons.fitness_center,
-                        color: Colors.white12,
-                        size: 80,
-                      ),
-                    ),
                   ),
 
                   // Siyah gradient overlay (aşağıdan yukarı koyulaşan)
@@ -206,31 +189,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// "JUST ONE SPORTS CLUB" logosu — Outfit fontu, kalın/ince kombinasyon.
+  /// Just One+ logo görseli.
   Widget _buildLogo() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'JUST ONE',
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-            letterSpacing: 3.0,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          'SPORTS CLUB',
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w300,
-            color: Colors.white.withOpacity(0.85),
-            letterSpacing: 3.0,
-          ),
-        ),
-      ],
+    return Image.asset(
+      'assets/images/logo.png',
+      height: 40,
     );
   }
 }
