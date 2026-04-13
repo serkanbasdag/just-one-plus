@@ -1,0 +1,46 @@
+name: just_one_plus
+description: "Just One+ — Premium fitness, yaşam tarzı ve topluluk platformu."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State & DI
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # Backend
+  supabase_flutter: ^2.8.2
+
+  # Routing
+  go_router: ^14.8.1
+
+  # UI/UX
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.17
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Riverpod Code Generation
+  riverpod_generator: ^2.6.3
+  build_runner: ^2.4.14
+
+  # Lint
+  custom_lint: ^0.7.5
+  riverpod_lint: ^2.6.3
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/

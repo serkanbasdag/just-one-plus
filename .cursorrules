@@ -1,0 +1,728 @@
+# Just One+ — Proje Anayasası (.cursorrules)
+
+> **Bu dosya, Just One+ projesinin tüm geliştirme sürecinde uyulması gereken temel mimari kuralları, standartları ve ilkeleri tanımlar. Her geliştirici ve her AI asistanı bu dosyayı mutlak referans olarak kabul eder.**
+
+---
+
+## 1. Proje Vizyonu & Kimliği
+
+### 1.1 Uygulama Tanımı
+- **İsim:** Just One+
+- **Teknoloji:** Flutter (Dart) — Cross-platform (iOS & Android)
+- **Uygulama Türü:** B2C odaklı premium fitness, yaşam tarzı ve topluluk platformu.
+- **Dağıtım:** App Store ve Google Play üzerinden herkese açık.
+- **Kayıt Akışı:** E-posta veya sosyal medya (Apple, Google) ile saniyeler içinde üyelik.
+
+### 1.2 Temel Odak Noktaları
+| Öncelik | Alan | Açıklama |
+|---------|------|----------|
+| 🥇 | **Pürüzsüz Onboarding** | Kullanıcı ilk açılıştan itibaren sürtünmesiz, adım adım yönlendirilmeli. |
+| 🥈 | **Misafir (Guest) Modu** | Kayıt olmadan uygulamayı keşfedebilen, ancak stratejik noktalarda üyeliğe teşvik edilen bir misafir deneyimi. |
+| 🥉 | **Zengin İçerik Sunumu** | Antrenman videoları, beslenme rehberleri, topluluk paylaşımları ve motivasyon içerikleri. |
+| 🏅 | **Upsell & Paket Satışları** | Uygulama içi premium paketler, üyelik yükseltmeleri ve satın alma akışları. |
+
+### 1.3 Kurumsal İletişim Dili Kuralı
+> ⚠️ **KRİTİK:** Uygulama içindeki tüm yasal ve kurumsal metinlerde (Gizlilik, Kullanım Koşulları, KVKK vb.) **"Bilgilendirme"** kelimesi **ASLA** kullanılmayacaktır. Bunun yerine her zaman **"Politika"** kelimesi tercih edilecektir.
+>
+> - ✅ Doğru: `Gizlilik Politikası`, `Çerez Politikası`, `Kullanım Politikası`
+> - ❌ Yanlış: `Gizlilik Bilgilendirmesi`, `Çerez Bilgilendirmesi`
+
+---
+
+## 2. Klasör Mimarisi — Feature-First + Clean Architecture
+
+### 2.1 Genel İlkeler
+- Mimari yaklaşım: **Feature-First (Özellik Odaklı)** ve **Clean Architecture** katmanları.
+- Her feature kendi içinde bağımsız bir modül gibi çalışmalı; katmanlar arası bağımlılık sadece `core` üzerinden olmalı.
+- Paylaşılan kod `core/` altında, özellik bazlı kod `features/` altında yaşar.
+
+### 2.2 Klasör Yapısı
+
+```
+lib/
+├── app/
+│   ├── app.dart                          # MaterialApp / Root widget
+│   ├── router.dart                       # GoRouter tanımları
+│   └── theme/
+│       ├── app_theme.dart                # Ana tema tanımı
+│       ├── app_colors.dart               # Renk paleti sabitleri
+│       ├── app_text_styles.dart           # Tipografi tanımları
+│       └── app_dimensions.dart            # Spacing, radius sabitleri
+│
+├── core/
+│   ├── constants/
+│   │   ├── app_constants.dart            # Uygulama geneli sabitler
+│   │   ├── api_constants.dart            # Supabase endpoint'leri, tablo adları
+│   │   └── asset_paths.dart              # Asset yolları
+│   ├── enums/
+│   │   └── user_role.dart                # Enum tanımları
+│   ├── errors/
+│   │   ├── failures.dart                 # Failure sınıfları
+│   │   └── exceptions.dart               # Custom exception'lar
+│   ├── extensions/
+│   │   ├── context_extensions.dart       # BuildContext extension'ları
+│   │   ├── string_extensions.dart
+│   │   └── datetime_extensions.dart
+│   ├── network/
+│   │   ├── supabase_client_provider.dart  # Supabase istemci provider'ı
+│   │   └── network_info.dart              # Bağlantı durumu
+│   ├── utils/
+│   │   ├── logger.dart                    # Loglama yardımcısı
+│   │   ├── validators.dart                # Form doğrulama fonksiyonları
+│   │   └── formatters.dart                # Tarih, para birimi vb. formatlama
+│   └── widgets/
+│       ├── app_button.dart                # Genel buton widget'ı
+│       ├── app_text_field.dart            # Genel input widget'ı
+│       ├── app_loading_indicator.dart     # Yükleme göstergesi
+│       ├── app_error_widget.dart          # Hata gösterim widget'ı
+│       ├── guest_gate_widget.dart         # Misafir erişim engeli widget'ı
+│       └── premium_badge.dart             # Premium üyelik rozeti
+│
+├── features/
+│   ├── auth/
+│   │   ├── data/
+│   │   │   ├── datasources/
+│   │   │   │   └── auth_remote_datasource.dart
+│   │   │   ├── models/
+│   │   │   │   └── user_model.dart
+│   │   │   └── repositories/
+│   │   │       └── auth_repository_impl.dart
+│   │   ├── domain/
+│   │   │   ├── entities/
+│   │   │   │   └── user_entity.dart
+│   │   │   ├── repositories/
+│   │   │   │   └── auth_repository.dart
+│   │   │   └── usecases/
+│   │   │       ├── sign_in_with_email.dart
+│   │   │       ├── sign_in_with_google.dart
+│   │   │       ├── sign_in_with_apple.dart
+│   │   │       ├── sign_up.dart
+│   │   │       └── sign_out.dart
+│   │   └── presentation/
+│   │       ├── providers/
+│   │       │   └── auth_provider.dart
+│   │       ├── screens/
+│   │       │   ├── login_screen.dart
+│   │       │   ├── register_screen.dart
+│   │       │   └── forgot_password_screen.dart
+│   │       └── widgets/
+│   │           ├── social_login_button.dart
+│   │           └── auth_form_field.dart
+│   │
+│   ├── onboarding/
+│   │   └── presentation/
+│   │       ├── screens/
+│   │       │   └── onboarding_screen.dart
+│   │       └── widgets/
+│   │           └── onboarding_page_view.dart
+│   │
+│   ├── home/
+│   │   └── presentation/
+│   │       ├── screens/
+│   │       │   └── home_screen.dart
+│   │       └── widgets/
+│   │           ├── featured_content_card.dart
+│   │           └── quick_action_grid.dart
+│   │
+│   ├── workouts/
+│   │   ├── data/
+│   │   ├── domain/
+│   │   └── presentation/
+│   │
+│   ├── nutrition/
+│   │   ├── data/
+│   │   ├── domain/
+│   │   └── presentation/
+│   │
+│   ├── community/
+│   │   ├── data/
+│   │   ├── domain/
+│   │   └── presentation/
+│   │
+│   ├── profile/
+│   │   ├── data/
+│   │   ├── domain/
+│   │   └── presentation/
+│   │
+│   ├── subscription/
+│   │   ├── data/
+│   │   │   ├── datasources/
+│   │   │   │   └── subscription_remote_datasource.dart
+│   │   │   ├── models/
+│   │   │   │   └── subscription_plan_model.dart
+│   │   │   └── repositories/
+│   │   │       └── subscription_repository_impl.dart
+│   │   ├── domain/
+│   │   │   ├── entities/
+│   │   │   │   └── subscription_plan_entity.dart
+│   │   │   ├── repositories/
+│   │   │   │   └── subscription_repository.dart
+│   │   │   └── usecases/
+│   │   │       ├── get_available_plans.dart
+│   │   │       └── purchase_plan.dart
+│   │   └── presentation/
+│   │       ├── providers/
+│   │       │   └── subscription_provider.dart
+│   │       ├── screens/
+│   │       │   ├── paywall_screen.dart
+│   │       │   └── subscription_management_screen.dart
+│   │       └── widgets/
+│   │           ├── plan_comparison_card.dart
+│   │           └── upsell_banner.dart
+│   │
+│   ├── qr_access/
+│   │   ├── data/
+│   │   ├── domain/
+│   │   └── presentation/
+│   │
+│   └── settings/
+│       └── presentation/
+│           ├── screens/
+│           │   └── settings_screen.dart
+│           └── widgets/
+│               └── settings_tile.dart
+│
+├── l10n/                                  # Lokalizasyon dosyaları
+│   ├── app_tr.arb
+│   └── app_en.arb
+│
+└── main.dart                              # Uygulama giriş noktası
+```
+
+### 2.3 Katman Kuralları
+
+| Katman | İçerik | Bağımlılık Yönü |
+|--------|--------|-----------------|
+| `presentation/` | Screens, Widgets, Providers (Riverpod) | → `domain/` |
+| `domain/` | Entities, Repository Interfaces (abstract), UseCases | Hiçbir katmana bağımlı değil |
+| `data/` | Models, DataSources, Repository Implementations | → `domain/` |
+
+> 📌 **Altın Kural:** `domain/` katmanı hiçbir zaman `data/` veya `presentation/` katmanına bağımlı olamaz. Bağımlılık oku her zaman dıştan içe doğru akar.
+
+---
+
+## 3. State Management — Riverpod
+
+### 3.1 Genel İlkeler
+- State yönetimi için **Riverpod** (riverpod_generator ile code generation) kullanılacaktır.
+- Tüm provider'lar `presentation/providers/` klasörü altında yaşayacaktır.
+- UI katmanı doğrudan repository veya datasource'a asla erişmeyecektir.
+
+### 3.2 Provider Tasarım Kuralları
+
+```dart
+// ✅ DOĞRU: İş mantığı provider içinde, UI sadece durumu dinler
+@riverpod
+class WorkoutList extends _$WorkoutList {
+  @override
+  Future<List<WorkoutEntity>> build() async {
+    final repository = ref.watch(workoutRepositoryProvider);
+    return repository.getWorkouts();
+  }
+
+  Future<void> refreshWorkouts() async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() {
+      final repository = ref.read(workoutRepositoryProvider);
+      return repository.getWorkouts();
+    });
+  }
+}
+
+// ❌ YANLIŞ: İş mantığının UI içinde olması
+class WorkoutScreen extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // YANLIŞ — API çağrısı doğrudan widget içinde
+    final data = Supabase.instance.client.from('workouts').select();
+  }
+}
+```
+
+### 3.3 AsyncValue Kullanımı
+- Tüm asenkron veriler `AsyncValue` ile sarmalanacaktır.
+- UI tarafında `when()` pattern'i ile `loading`, `error`, `data` durumları her zaman ele alınacaktır.
+- Skeleton/Shimmer loading gösterimleri tercih edilecektir.
+
+```dart
+// ✅ Her async durum mutlaka ele alınmalı
+ref.watch(workoutListProvider).when(
+  data: (workouts) => WorkoutListView(workouts: workouts),
+  loading: () => const WorkoutListSkeleton(),
+  error: (error, stack) => AppErrorWidget(
+    message: 'Antrenman listesi yüklenemedi',  // Türkçe hata mesajı
+    onRetry: () => ref.invalidate(workoutListProvider),
+  ),
+);
+```
+
+---
+
+## 4. Backend Entegrasyonu — Supabase
+
+### 4.1 Genel İlkeler
+- Backend: **Supabase (PostgreSQL)**.
+- Supabase client instance'ı `core/network/supabase_client_provider.dart` üzerinden **tek bir noktadan** sağlanacaktır.
+- API çağrıları **kesinlikle** UI (Widget) içinden yapılmayacaktır.
+
+### 4.2 Repository / Service Pattern
+
+```
+UI (Widget)
+    ↓ ref.watch()
+Provider (Riverpod)
+    ↓ repository.method()
+Repository Interface (domain/)
+    ↓ implements
+Repository Implementation (data/)
+    ↓ datasource.method()
+Remote DataSource (data/datasources/)
+    ↓ Supabase.client.from(...)
+Supabase (PostgreSQL)
+```
+
+### 4.3 Veri Akış Kuralları
+- **DataSource:** Supabase ile doğrudan iletişim kurar. JSON → Model dönüşümünü yapar.
+- **Repository Implementation:** DataSource'u kullanır. Hata yönetimini (try-catch → Failure) burada yapar.
+- **UseCase:** Tek bir iş kuralını temsil eder. İsteğe bağlı olarak kullanılır (basit CRUD için atlanabilir).
+- **Provider:** Repository'yi inject eder. UI'ın ihtiyaç duyduğu state'i sağlar.
+
+### 4.4 Model & Entity Ayrımı
+- **Entity** (`domain/entities/`): Saf Dart sınıfı. Supabase, JSON veya herhangi bir harici bağımlılık içermez.
+- **Model** (`data/models/`): `Entity`'den extend eder veya ona dönüşür. `fromJson()`, `toJson()` metodlarını içerir.
+
+```dart
+// domain/entities/user_entity.dart
+class UserEntity {
+  final String id;
+  final String email;
+  final String displayName;
+  final UserRole role;
+
+  const UserEntity({
+    required this.id,
+    required this.email,
+    required this.displayName,
+    required this.role,
+  });
+}
+
+// data/models/user_model.dart
+class UserModel extends UserEntity {
+  const UserModel({
+    required super.id,
+    required super.email,
+    required super.displayName,
+    required super.role,
+  });
+
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      id: json['id'] as String,
+      email: json['email'] as String,
+      displayName: json['display_name'] as String,
+      role: UserRole.fromString(json['role'] as String),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'email': email,
+      'display_name': displayName,
+      'role': role.name,
+    };
+  }
+}
+```
+
+---
+
+## 5. UI/UX Standartları
+
+### 5.1 Tasarım Felsefesi
+- **Premium, lüks ve minimalist** bir görsel dil.
+- Modern animasyonlar ve akıcı geçişler (Hero, Fade, Slide, Shimmer).
+- Karanlık mod (Dark Mode) varsayılan veya birincil tema olarak desteklenmelidir.
+- İlk izlenim "Bu uygulama ücretsiz olamaz" hissi yaratmalıdır.
+
+### 5.2 Widget Kuralları
+
+#### Spagetti Widget Yasağı
+> ⛔ **Tek bir `build()` metodu içinde 100 satırdan fazla widget ağacı YASAKLANMIŞTIR.**
+
+- Widget ağacı derinleştiğinde, mantıksal parçalar ayrı widget sınıflarına veya metotlara çıkarılacaktır.
+- Her widget dosyası **tek bir sorumluluk** taşımalıdır (Single Responsibility Principle).
+
+```dart
+// ❌ YANLIŞ: Dev tek widget
+class HomeScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          // 200+ satır iç içe widget ağacı...
+        ],
+      ),
+    );
+  }
+}
+
+// ✅ DOĞRU: Parçalanmış, tekrar kullanılabilir widget'lar
+class HomeScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          const HomeAppBar(),
+          const FeaturedContentSection(),
+          const QuickActionsGrid(),
+          const RecentWorkoutsSection(),
+          const CommunityHighlights(),
+        ],
+      ),
+    );
+  }
+}
+```
+
+### 5.3 Tekrar Kullanılabilir Widget'lar
+- Tüm projede tutarlılık sağlamak için `core/widgets/` altında genel widget'lar oluşturulacaktır.
+- Butonlar, input alanları, kartlar, yükleme göstergeleri vb. tek noktadan yönetilecektir.
+- Feature-spesifik widget'lar ilgili feature'ın `presentation/widgets/` klasörüne konulacaktır.
+
+### 5.4 Animasyon Standartları
+- Sayfa geçişlerinde `Hero`, `FadeTransition` veya `SlideTransition` kullanılacaktır.
+- Liste yüklemelerinde **Shimmer/Skeleton** efekti uygulanacaktır.
+- Mikro-etkileşimler (buton basma, kart açılma) için `AnimatedContainer`, `AnimatedOpacity` veya `Lottie` kullanılacaktır.
+- Animasyon süreleri tutarlı olmalıdır: kısa geçişler `200-300ms`, sayfa geçişleri `300-500ms`.
+
+### 5.5 Responsive Tasarım
+- Tüm ekranlar farklı cihaz boyutlarına (küçük telefon, büyük telefon, tablet) uyumlu olmalıdır.
+- `MediaQuery`, `LayoutBuilder` ve `Flexible`/`Expanded` widget'ları aktif olarak kullanılacaktır.
+- Sabit piksel değerleri yerine oransal boyutlandırma tercih edilecektir.
+
+---
+
+## 6. Dil Kuralları
+
+### 6.1 Kod Dili — İngilizce (Zorunlu)
+
+Tüm kaynak kodundaki aşağıdaki öğeler **kesinlikle İngilizce** yazılacaktır:
+
+| Öğe | Örnek |
+|-----|-------|
+| Değişken adları | `userName`, `isLoading`, `workoutList` |
+| Fonksiyon adları | `fetchUserProfile()`, `calculateBMI()` |
+| Sınıf adları | `AuthRepository`, `WorkoutEntity` |
+| Dosya adları | `login_screen.dart`, `user_model.dart` |
+| Enum değerleri | `UserRole.guest`, `SubscriptionTier.premium` |
+| Route isimleri | `/home`, `/workouts/:id`, `/subscription/plans` |
+
+### 6.2 İnsan Odaklı Metinler — Türkçe (Zorunlu)
+
+Aşağıdaki öğeler **kesinlikle Türkçe** yazılacaktır:
+
+| Öğe | Örnek |
+|-----|-------|
+| Kod içi yorumlar (comments) | `// Kullanıcının premium üyeliğini kontrol et` |
+| Hata mesajları (UI ve log) | `'Bağlantı hatası oluştu. Lütfen tekrar deneyin.'` |
+| Terminal log'ları | `logger.info('Kullanıcı girişi başarılı: $userId')` |
+| TODO notları | `// TODO: Misafir modu için erişim kontrolü ekle` |
+| Commit mesajları | Feature-First yapıda Türkçe açıklama |
+
+### 6.3 Örnek Uygulama
+
+```dart
+/// Kullanıcının mevcut abonelik planını Supabase'den çeker.
+/// Misafir kullanıcılar için null döner.
+class FetchCurrentSubscription {
+  final SubscriptionRepository _repository;
+
+  const FetchCurrentSubscription(this._repository);
+
+  /// [userId] — Aboneliği sorgulanacak kullanıcının benzersiz kimliği.
+  /// Başarısız olursa [SubscriptionFailure] fırlatır.
+  Future<SubscriptionPlanEntity?> call(String userId) async {
+    try {
+      // Önce önbellekte var mı kontrol et
+      final cachedPlan = await _repository.getCachedPlan(userId);
+      if (cachedPlan != null) {
+        logger.debug('Önbellekten abonelik planı yüklendi: ${cachedPlan.name}');
+        return cachedPlan;
+      }
+
+      // Önbellekte yoksa uzak sunucudan çek
+      final remotePlan = await _repository.fetchRemotePlan(userId);
+      logger.info('Uzak sunucudan abonelik planı alındı: ${remotePlan?.name}');
+      return remotePlan;
+    } catch (e) {
+      // Hata durumunda anlamlı bir Failure nesnesine dönüştür
+      logger.error('Abonelik planı alınırken hata oluştu: $e');
+      throw const SubscriptionFailure(
+        message: 'Abonelik bilgileri yüklenemedi. Lütfen tekrar deneyin.',
+      );
+    }
+  }
+}
+```
+
+---
+
+## 7. Misafir (Guest) Modu Kurgusu
+
+### 7.1 Felsefe
+- Uygulama, kayıt olmadan da keşfedilebilir olmalıdır.
+- Misafir kullanıcılar belirli içeriklere (örn: genel antrenman listeleri, topluluk gönderileri) erişebilir.
+- Premium içerikler, kişisel takip ve topluluk etkileşimi gibi aksiyonlarda **GuestGate** mekanizması devreye girer.
+
+### 7.2 GuestGate Mekanizması
+
+```dart
+// Misafir kullanıcı korumalı bir alana erişmeye çalıştığında
+// alt sayfadan (bottom sheet) çıkan cazip bir kayıt daveti gösterilir.
+class GuestGateWidget extends ConsumerWidget {
+  final Widget child;
+  final String featureName;
+
+  const GuestGateWidget({
+    required this.child,
+    required this.featureName,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isGuest = ref.watch(isGuestUserProvider);
+
+    if (isGuest) {
+      return GuestAccessPrompt(featureName: featureName);
+    }
+
+    return child;
+  }
+}
+```
+
+### 7.3 Erişim Matrisi
+
+| Özellik | Misafir | Ücretsiz Üye | Premium Üye |
+|---------|---------|--------------|-------------|
+| Onboarding | ✅ | ✅ | ✅ |
+| Genel İçerik Görüntüleme | ✅ | ✅ | ✅ |
+| Antrenman Detayları | 🔒 Sınırlı | ✅ | ✅ |
+| Topluluk Etkileşimi | ❌ | ✅ | ✅ |
+| Kişisel Takip & İstatistikler | ❌ | 🔒 Sınırlı | ✅ |
+| Premium İçerikler | ❌ | ❌ | ✅ |
+| QR Geçiş | ❌ | ✅ | ✅ |
+
+---
+
+## 8. Upsell & Monetizasyon Stratejisi
+
+### 8.1 Upsell Noktaları
+- Misafir modundaki her `GuestGate` anı bir upsell fırsatıdır.
+- Ücretsiz üyelerin üst plan farkındalığı: sınırlı içerik erişiminde "Premium ile tam erişim" banner'ı.
+- Paywall ekranı (`PaywallScreen`) görsel olarak çekici, karşılaştırmalı plan kartları içermelidir.
+- Deneme süresi (trial) ve kampanya banner'ları stratejik noktalarda gösterilmelidir.
+
+### 8.2 Abonelik Yönetimi
+- RevenueCat veya doğrudan StoreKit/Google Billing entegrasyonu.
+- Sunucu tarafı abonelik doğrulaması (Supabase Edge Functions veya Webhook).
+- Abonelik durumu Riverpod provider'ı üzerinden tüm uygulamada reaktif olarak izlenecektir.
+
+---
+
+## 9. Routing — GoRouter
+
+### 9.1 Genel İlkeler
+- Sayfa yönlendirmesi için **GoRouter** kullanılacaktır.
+- Tüm route tanımları `app/router.dart` dosyasında merkezi olarak yönetilecektir.
+- Auth durumuna göre yönlendirme (redirect) guard'ları kullanılacaktır.
+
+### 9.2 Route Yapısı
+
+```dart
+// Route sabitleri — sihirli string kullanımı yasak
+abstract class AppRoutes {
+  static const onboarding = '/onboarding';
+  static const login = '/login';
+  static const register = '/register';
+  static const home = '/home';
+  static const workouts = '/workouts';
+  static const workoutDetail = '/workouts/:id';
+  static const community = '/community';
+  static const profile = '/profile';
+  static const subscription = '/subscription';
+  static const paywall = '/subscription/paywall';
+  static const settings = '/settings';
+}
+```
+
+---
+
+## 10. Hata Yönetimi
+
+### 10.1 Katmanlı Hata Yakalama
+- **DataSource:** `Exception` fırlatır (ağ hatası, parse hatası vb.).
+- **Repository:** `Exception`'ı yakalar, anlamlı bir `Failure` nesnesine dönüştürür.
+- **Provider:** `AsyncValue.guard()` ile sarmalayarak UI'a iletir.
+- **UI:** `when()` ile `error` durumunu ele alır; kullanıcıya Türkçe, anlaşılır bir mesaj gösterir.
+
+### 10.2 Failure Sınıfları
+
+```dart
+// core/errors/failures.dart
+sealed class Failure {
+  final String message;
+  const Failure({required this.message});
+}
+
+class ServerFailure extends Failure {
+  const ServerFailure({super.message = 'Sunucu hatası oluştu. Lütfen daha sonra tekrar deneyin.'});
+}
+
+class NetworkFailure extends Failure {
+  const NetworkFailure({super.message = 'İnternet bağlantınızı kontrol edin.'});
+}
+
+class AuthFailure extends Failure {
+  const AuthFailure({super.message = 'Kimlik doğrulama başarısız. Lütfen tekrar giriş yapın.'});
+}
+
+class CacheFailure extends Failure {
+  const CacheFailure({super.message = 'Yerel veri okunamadı.'});
+}
+```
+
+---
+
+## 11. Test Stratejisi
+
+### 11.1 Test Piramidi
+- **Unit Test:** UseCase'ler, Repository'ler ve Provider'lar.
+- **Widget Test:** Tekrar kullanılabilir widget'lar ve ekranlar.
+- **Integration Test:** Kritik akışlar (Kayıt, Giriş, Satın Alma).
+
+### 11.2 Klasör Yapısı
+
+```
+test/
+├── features/
+│   ├── auth/
+│   │   ├── data/
+│   │   │   └── repositories/
+│   │   │       └── auth_repository_impl_test.dart
+│   │   ├── domain/
+│   │   │   └── usecases/
+│   │   │       └── sign_in_with_email_test.dart
+│   │   └── presentation/
+│   │       └── providers/
+│   │           └── auth_provider_test.dart
+│   └── ...
+├── core/
+│   └── utils/
+│       └── validators_test.dart
+└── helpers/
+    ├── test_helpers.dart
+    └── mock_providers.dart
+```
+
+### 11.3 Test Kuralları
+- Mock nesneleri için **Mocktail** kullanılacaktır.
+- Her yeni UseCase ve Repository için ilgili unit test yazılacaktır.
+- Test dosya adlandırması: `<orijinal_dosya_adı>_test.dart`.
+
+---
+
+## 12. Kod Kalitesi & Linting
+
+### 12.1 Analiz Kuralları
+- `analysis_options.yaml` dosyasında **very_good_analysis** veya en azından `flutter_lints` strict modu aktif olacaktır.
+- `// ignore:` kullanımı istisnai durumlarda ve mutlaka yanına açıklama yazılarak yapılabilir.
+
+### 12.2 Adlandırma Konvansiyonları
+
+| Tür | Konvansiyon | Örnek |
+|-----|-------------|-------|
+| Dosya adları | snake_case | `workout_detail_screen.dart` |
+| Sınıf adları | PascalCase | `WorkoutDetailScreen` |
+| Değişken / fonksiyon | camelCase | `fetchUserProfile()` |
+| Sabitler | camelCase veya SCREAMING_SNAKE | `maxRetryCount`, `API_BASE_URL` |
+| Enum değerleri | camelCase | `UserRole.premiumMember` |
+| Provider adları | camelCase + Provider | `workoutListProvider` |
+
+### 12.3 Import Sıralaması
+
+```dart
+// 1. Dart kütüphaneleri
+import 'dart:async';
+import 'dart:convert';
+
+// 2. Flutter kütüphaneleri
+import 'package:flutter/material.dart';
+
+// 3. Üçüncü parti paketler
+import 'package:riverpod/riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+// 4. Proje dosyaları (relative veya package import)
+import 'package:just_one_plus/core/constants/app_constants.dart';
+import 'package:just_one_plus/features/auth/domain/entities/user_entity.dart';
+```
+
+---
+
+## 13. Git & Versiyon Kontrol
+
+### 13.1 Branch Stratejisi
+- `main` — Yayın dalı (Production)
+- `develop` — Geliştirme dalı
+- `feature/<özellik-adı>` — Yeni özellikler
+- `fix/<hata-adı>` — Hata düzeltmeleri
+- `release/<versiyon>` — Sürüm hazırlığı
+
+### 13.2 Commit Mesajı Formatı
+
+```
+feat(auth): Sosyal medya ile giriş entegrasyonu tamamlandı
+fix(workouts): Antrenman detay sayfasında null hatası düzeltildi
+refactor(core): Supabase client provider tekil yapıya dönüştürüldü
+style(ui): Ana ekran kartlarına gradient efekt eklendi
+docs(readme): Geliştirme ortamı kurulum rehberi güncellendi
+```
+
+---
+
+## 14. Performans & Optimizasyon
+
+### 14.1 Widget Optimizasyonu
+- `const` constructor mümkün olan her yerde kullanılacaktır.
+- `ListView.builder()` ve `SliverList` büyük listeler için zorunlu.
+- Ağır görseller için `cached_network_image` paketi kullanılacaktır.
+- Gereksiz rebuild'leri önlemek için `select()` ve `Consumer` widget düzeyinde dinleme tercih edilecektir.
+
+### 14.2 Veri Optimizasyonu
+- Supabase sorgularında gereksiz sütunları çekme: `.select('id, name, image_url')` gibi spesifik sorgular.
+- Sayfalama (pagination) büyük veri setleri için zorunlu.
+- Sık değişmeyen verilerde yerel önbellekleme (Hive, SharedPreferences).
+
+---
+
+## 15. Güvenlik
+
+### 15.1 Genel Kurallar
+- API anahtarları ve hassas veriler **kesinlikle** kaynak kodunda barındırılmayacaktır.
+- Ortam değişkenleri `--dart-define` veya `.env` dosyası ile yönetilecektir.
+- Supabase RLS (Row Level Security) politikaları her tablo için aktif olacaktır.
+- Kullanıcı girişi doğrulamaları (validation) hem istemci hem sunucu tarafında yapılacaktır.
+
+### 15.2 Hassas Veri Yönetimi
+- Token'lar `flutter_secure_storage` ile saklanacaktır.
+- Kullanıcı şifreleri asla istemcide saklanmayacak veya loglanmayacaktır.
+
+---
+
+> **Son Söz:** Bu anayasa, Just One+ uygulamasının kalitesini, sürdürülebilirliğini ve ölçeklenebilirliğini garanti altına almak için oluşturulmuştur. Her geliştirme kararı bu kurallara uygun olarak verilecektir. Kurallar projenin evrimi ile birlikte güncellenebilir, ancak değişiklikler ekip onayı ile yapılacaktır.
