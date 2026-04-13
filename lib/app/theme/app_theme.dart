@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Ana Tema Tanımı
-// Dark-first premium tema konfigürasyonu.
+// Kesinleşmiş kurumsal palet ile Dark-Only tema.
+// Midnight Blue + Pure Black + Elevated Dark Grey
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -10,130 +11,226 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 /// Uygulama genelinde kullanılan ThemeData.
-/// MaterialApp'in theme parametresine aktarılır.
+/// Sadece karanlık tema desteklenir — premium lüks hissiyle tasarlanmıştır.
 abstract final class AppTheme {
-  /// Karanlık tema — Birincil tema
+  /// Karanlık tema — Tek ve varsayılan tema
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.backgroundDark,
+
+      // ── Scaffold & Genel Arka Plan ──
+      scaffoldBackgroundColor: AppColors.background, // Pure Black
+
+      // ── Renk Şeması ──
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.accent,
-        secondary: AppColors.accentLight,
-        surface: AppColors.surfaceDark,
+        primary: AppColors.primary,            // Midnight Blue
+        onPrimary: AppColors.onPrimary,        // Pure White (buton metni)
+        secondary: AppColors.primaryLight,     // Midnight Blue açık ton
+        onSecondary: AppColors.onBackground,
+        surface: AppColors.surface,            // Elevated Dark Grey
+        onSurface: AppColors.onBackground,     // Pure White
         error: AppColors.error,
-        onPrimary: AppColors.textDark,
-        onSecondary: AppColors.textDark,
-        onSurface: AppColors.textPrimary,
-        onError: AppColors.textPrimary,
+        onError: AppColors.onBackground,
       ),
 
-      // Uygulama çapında varsayılan font ailesi
+      // ── Varsayılan Font ──
       textTheme: GoogleFonts.interTextTheme(
         ThemeData.dark().textTheme,
+      ).apply(
+        bodyColor: AppColors.onBackgroundMedium,    // %90 beyaz gövde
+        displayColor: AppColors.onBackground,       // %100 beyaz başlık
       ),
 
-      // AppBar stili — Şeffaf, minimal
+      // ── AppBar — Şeffaf, minimal ──
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        iconTheme: IconThemeData(color: AppColors.textPrimary),
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
+        iconTheme: IconThemeData(color: AppColors.onBackground),
         titleTextStyle: TextStyle(
+          fontFamily: 'Outfit',
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: AppColors.onBackground,
         ),
       ),
 
-      // Buton temaları
+      // ── ElevatedButton: Midnight Blue arka plan, beyaz metin ──
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.textDark,
+          backgroundColor: AppColors.primary,       // Midnight Blue
+          foregroundColor: AppColors.onPrimary,      // Pure White
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
+          disabledForegroundColor: AppColors.onPrimary.withValues(alpha: 0.4),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+          minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12), // 12dp radius
           ),
           textStyle: const TextStyle(
+            fontFamily: 'Outfit',
             fontSize: 16,
             fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
           ),
         ),
       ),
 
-      // Outlined buton teması
+      // ── OutlinedButton: Şeffaf, Midnight Blue border ──
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.textMuted, width: 1),
+          foregroundColor: AppColors.onBackground,
+          side: const BorderSide(color: AppColors.primary, width: 1.5),
+          elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+          minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Outfit',
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
           ),
         ),
       ),
 
-      // Input alanı teması
+      // ── TextButton ──
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.onBackgroundSubtle,
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+
+      // ── InputDecoration: Surface dolgulu, bordersız, focus'ta Midnight Blue ──
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceDark,
+        fillColor: AppColors.surface, // Elevated Dark Grey (0C0C0C)
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+
+        // Varsayılan — border yok
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
+
+        // Focus anında — ince Midnight Blue border
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: AppColors.primary,  // Midnight Blue
+            width: 1.5,
+          ),
         ),
+
+        // Hata durumu
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.error, width: 1),
         ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+        ),
+
+        // Metin stilleri
         hintStyle: const TextStyle(
-          color: AppColors.textMuted,
+          color: AppColors.onBackgroundMuted, // %40 opacity
+          fontSize: 15,
+        ),
+        labelStyle: const TextStyle(
+          color: AppColors.onBackgroundSubtle, // %70 opacity
           fontSize: 14,
+        ),
+        errorStyle: const TextStyle(
+          color: AppColors.error,
+          fontSize: 12,
         ),
       ),
 
-      // Kart teması
+      // ── CardTheme: Surface rengi, elevation 0, 16dp radius ──
       cardTheme: CardThemeData(
-        color: AppColors.surfaceDark,
-        elevation: 0,
+        color: AppColors.surface,        // Elevated Dark Grey
+        elevation: 0,                     // Flat tasarım
+        shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16), // 16dp radius
         ),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
 
-      // Bottom Navigation
+      // ── BottomNavigationBar ──
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.backgroundDark,
-        selectedItemColor: AppColors.accent,
-        unselectedItemColor: AppColors.textMuted,
+        backgroundColor: AppColors.background,
+        selectedItemColor: AppColors.onBackground,
+        unselectedItemColor: AppColors.onBackgroundMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
+        showUnselectedLabels: true,
+        selectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
       ),
 
-      // Divider
+      // ── Divider ──
       dividerTheme: const DividerThemeData(
-        color: AppColors.surfaceDark,
-        thickness: 1,
+        color: AppColors.divider,
+        thickness: 0.5,
+        space: 0,
       ),
-    );
-  }
 
-  /// Aydınlık tema — İleride desteklenecek
-  static ThemeData get lightTheme {
-    // TODO: Aydınlık tema implementasyonu eklenecek
-    return darkTheme;
+      // ── BottomSheet ──
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surfaceHighest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        showDragHandle: true,
+        dragHandleColor: AppColors.onBackgroundMuted,
+      ),
+
+      // ── Dialog ──
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surfaceHighest,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+      ),
+
+      // ── SnackBar ──
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.surfaceHigh,
+        contentTextStyle: const TextStyle(
+          color: AppColors.onBackgroundMedium,
+          fontSize: 14,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+
+      // ── Splash & Highlight ──
+      splashColor: AppColors.primary.withValues(alpha: 0.1),
+      highlightColor: AppColors.primary.withValues(alpha: 0.05),
+    );
   }
 }

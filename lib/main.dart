@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Uygulama Giriş Noktası
-// Supabase başlatma + ProviderScope ile sarmalanmış
-// MaterialApp.router iskeleti.
+// Asenkron başlatma: Supabase init + ProviderScope
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -10,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
-import 'core/constants/api_constants.dart';
 
 Future<void> main() async {
   // Flutter engine'in başlatıldığından emin ol
@@ -33,8 +31,9 @@ Future<void> main() async {
 
   // Supabase istemcisini başlat
   await Supabase.initialize(
-    url: ApiConstants.supabaseUrl,
-    anonKey: ApiConstants.supabaseAnonKey,
+    url: 'BURAYA_GELECEK',
+    anonKey: 'BURAYA_GELECEK',
+    // TODO: Gerçek Supabase URL ve anon key --dart-define ile sağlanacak
     // TODO: Auth callback URL yapılandırması eklenecek (Deep linking)
   );
 

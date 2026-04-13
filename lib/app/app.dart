@@ -1,12 +1,12 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Ana Uygulama Widget'ı
-// ProviderScope → MaterialApp.router iskeleti.
+// MaterialApp.router + Dark tema + GoRouter
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-import '../router.dart';
+import 'theme/app_theme.dart';
+import 'router.dart';
 
 /// Uygulamanın kök widget'ı.
 /// Tema, yönlendirme ve global yapılandırma burada tanımlanır.
@@ -22,7 +22,7 @@ class JustOnePlusApp extends StatelessWidget {
       // Debug banner'ını gizle
       debugShowCheckedModeBanner: false,
 
-      // Premium karanlık tema
+      // Premium karanlık tema — Tek ve varsayılan
       theme: AppTheme.darkTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
