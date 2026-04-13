@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
-
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
@@ -195,11 +195,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// Just One+ logo görseli — ekran genişliğine oranlı dinamik boyut.
+  /// Just One+ SVG logo — ekran genişliğine oranlı dinamik boyut.
   Widget _buildLogo(double screenWidth) {
-    return Image.asset(
-      'assets/images/logo.png',
+    return SvgPicture.asset(
+      'assets/images/logo.svg',
       width: screenWidth * 0.55,
+      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
     );
   }
 }
