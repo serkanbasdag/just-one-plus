@@ -1,14 +1,16 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Uygulama Giriş Noktası
-// Asenkron başlatma: Supabase init + ProviderScope
+// Asenkron başlatma: dotenv → Supabase → ProviderScope
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'core/config/env_config.dart';
 
 Future<void> main() async {
   // Flutter engine'in başlatıldığından emin ol
@@ -29,13 +31,17 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Supabase istemcisini başlat
+  // Çevre değişkenlerini yükle (.env dosyasından)
+  await dotenv.load(fileName: '.env');
+  debugPrint('🔐 Çevre değişkenleri yüklendi.');
+
+  // Supabase istemcisini başlat (anahtarlar EnvConfig üzerinden gelir)
   await Supabase.initialize(
-    url: 'BURAYA_GELECEK',
-    anonKey: 'BURAYA_GELECEK',
-    // TODO: Gerçek Supabase URL ve anon key --dart-define ile sağlanacak
+    url: EnvConfig.supabaseUrl,
+    anonKey: EnvConfig.supabaseAnonKey,
     // TODO: Auth callback URL yapılandırması eklenecek (Deep linking)
   );
+  debugPrint('🚀 Supabase bağlantısı kuruldu.');
 
   // Uygulama başladı log'u
   debugPrint('✅ Just One+ başlatılıyor...');

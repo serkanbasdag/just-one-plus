@@ -17,6 +17,9 @@ dependencies:
   # Backend
   supabase_flutter: ^2.8.2
 
+  # Çevre Değişkenleri
+  flutter_dotenv: ^5.2.1
+
   # Routing
   go_router: ^14.8.1
 
@@ -39,6 +42,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - .env
     - assets/images/
     - assets/icons/
     - assets/animations/
