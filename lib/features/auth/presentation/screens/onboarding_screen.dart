@@ -118,13 +118,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             },
           ),
 
-          // ── Logo — Üst ortada ──
+          // ── Logo — Üst ortada (SafeArea + dinamik boyut) ──
           Positioned(
-            top: MediaQuery.of(context).padding.top + 24,
+            top: 0,
             left: 0,
             right: 0,
-            child: Center(
-              child: _buildLogo(),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 30),
+                child: Center(
+                  child: _buildLogo(size.width),
+                ),
+              ),
             ),
           ),
 
@@ -189,11 +195,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// Just One+ logo görseli.
-  Widget _buildLogo() {
+  /// Just One+ logo görseli — ekran genişliğine oranlı dinamik boyut.
+  Widget _buildLogo(double screenWidth) {
     return Image.asset(
       'assets/images/logo.png',
-      height: 40,
+      width: screenWidth * 0.55,
     );
   }
 }
