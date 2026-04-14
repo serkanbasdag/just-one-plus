@@ -138,14 +138,17 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
                   color: Colors.white,
                   size: 26,
                 )
-              : SvgPicture.asset(
-                  'assets/images/logo.svg',
+              : Transform.scale(
                   key: const ValueKey('logo'),
-                  colorFilter: const ColorFilter.mode(
-                    Colors.white,
-                    BlendMode.srcIn,
+                  scale: 1.8,
+                  child: SvgPicture.asset(
+                    'assets/images/logo.svg',
+                    colorFilter: const ColorFilter.mode(
+                      Colors.white,
+                      BlendMode.srcIn,
+                    ),
+                    height: 24,
                   ),
-                  height: 30,
                 ),
         ),
       ),

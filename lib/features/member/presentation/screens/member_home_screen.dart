@@ -59,6 +59,8 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
               _buildStatCards(),
               const SizedBox(height: 28),
               _buildProgramSection(),
+              const SizedBox(height: 28),
+              _buildFeaturedSection(),
             ],
           ),
         ),
@@ -74,28 +76,32 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        // ── Sol: Selamlama ──
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Merhaba',
-              style: GoogleFonts.inter(
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-                color: AppColors.primary, // Silver
+        // ── Sol: Selamlama (tek satır) ──
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Merhaba ',
+                style: GoogleFonts.inter(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w400,
+                  color: AppColors.primary,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Serkan 👋',
-              style: GoogleFonts.outfit(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+              TextSpan(
+                text: 'Serkan',
+                style: GoogleFonts.outfit(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
-            ),
-          ],
+              TextSpan(
+                text: ' 👋',
+                style: GoogleFonts.inter(fontSize: 22),
+              ),
+            ],
+          ),
         ),
 
         // ── Sağ: Bildirim ikonu ──
@@ -388,6 +394,153 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ÖNE ÇIKANLAR — Yatay kaydırmalı içerik carousel
+  // ═══════════════════════════════════════════════════
+
+  /// Mock featured içerik verisi.
+  static const List<Map<String, String>> _featuredItems = [
+    {
+      'title': 'Beslenmede Doğru Bilinen Yanlışlar',
+      'subtitle': 'Makale • 5 dk okuma',
+      'image': 'assets/images/bg1.jpg',
+    },
+    {
+      'title': 'Esneklik İçin 10 Dakikalık Rutin',
+      'subtitle': 'Video • 10 dk',
+      'image': 'assets/images/bg2.jpg',
+    },
+    {
+      'title': 'Uyku Kaliteni Artırmanın 7 Yolu',
+      'subtitle': 'Makale • 4 dk okuma',
+      'image': 'assets/images/bg3.jpg',
+    },
+  ];
+
+  Widget _buildFeaturedSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── Başlık ──
+        Text(
+          'ÖNE ÇIKANLAR',
+          style: GoogleFonts.outfit(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // ── Yatay kaydırmalı kart listesi ──
+        SizedBox(
+          height: 240,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _featuredItems.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 14),
+            itemBuilder: (context, index) {
+              final item = _featuredItems[index];
+              return _buildFeaturedCard(
+                title: item['title']!,
+                subtitle: item['subtitle']!,
+                imagePath: item['image']!,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFeaturedCard({
+    required String title,
+    required String subtitle,
+    required String imagePath,
+  }) {
+    return Container(
+      width: 260,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.primary.withOpacity(0.08),
+          width: 1,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Üst: Görsel (%60) ──
+            Expanded(
+              flex: 6,
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage(imagePath),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                // Altta hafif karartma
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        AppColors.surface.withOpacity(0.8),
+                      ],
+                      stops: const [0.5, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Alt: Başlık + alt açıklama (%40) ──
+            Expanded(
+              flex: 4,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        height: 1.3,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.primary.withOpacity(0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
