@@ -120,18 +120,21 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
   }
 
   void _save() {
-    if (_items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('En az bir egzersiz veya dinlenme ekleyin.',
-              style: GoogleFonts.inter(color: Colors.white)),
-          backgroundColor: Colors.black,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    if (_items.isEmpty) return;
+
+    // Başarı bildirimi
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${widget.metadata.name} oluşturuldu!',
+          style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500),
         ),
-      );
-      return;
-    }
+        backgroundColor: Colors.black,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
 
     // Metadata + egzersiz listesini tek paket halinde geri döndir
     final result = {
@@ -465,20 +468,27 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildSaveButton() {
+    final isActive = _items.isNotEmpty;
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: SizedBox(
           width: double.infinity, height: 54,
-          child: ElevatedButton(
-            onPressed: _save,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white, foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              elevation: 0),
-            child: Text(widget.isEditMode ? 'GÜNCELLE' : 'KAYDET',
-                style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            child: ElevatedButton(
+              onPressed: isActive ? _save : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isActive ? Colors.white : AppColors.surfaceHigh,
+                foregroundColor: isActive ? Colors.black : Colors.grey.shade600,
+                disabledBackgroundColor: AppColors.surfaceHigh,
+                disabledForegroundColor: Colors.grey.shade600,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                elevation: 0),
+              child: Text(widget.isEditMode ? 'GÜNCELLE' : 'KAYDET',
+                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+            ),
           ),
         ),
       ),

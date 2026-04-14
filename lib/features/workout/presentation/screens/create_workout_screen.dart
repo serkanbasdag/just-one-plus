@@ -268,37 +268,51 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // TEXT INPUTS
+  // TEXT INPUTS — Beyaz arka plan, siyah metin
   // ═══════════════════════════════════════════════════
 
   Widget _buildNameField() {
-    return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-      child: TextField(
-        controller: _nameController, onChanged: (_) => _markDirty(),
-        style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black),
-        decoration: InputDecoration(
-          hintText: 'Antrenman İsmi',
-          hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.grey.shade400),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        ),
+    return TextField(
+      controller: _nameController, onChanged: (_) => _markDirty(),
+      style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black),
+      decoration: InputDecoration(
+        hintText: 'Antrenman İsmi',
+        hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.grey.shade400),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200)),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.black54)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
 
   Widget _buildDescField() {
-    return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-      child: TextField(
-        controller: _descController, onChanged: (_) => _markDirty(), maxLines: 3,
-        style: GoogleFonts.inter(fontSize: 14, color: Colors.black87),
-        decoration: InputDecoration(
-          hintText: 'Açıklama (opsiyonel)',
-          hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.grey.shade400),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        ),
+    return TextField(
+      controller: _descController, onChanged: (_) => _markDirty(), maxLines: 3,
+      style: GoogleFonts.inter(fontSize: 14, color: Colors.black),
+      decoration: InputDecoration(
+        hintText: 'Açıklama (opsiyonel)',
+        hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.grey.shade400),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200)),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.black54)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
@@ -372,7 +386,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
 
   Widget _divider() => Divider(height: 1, color: AppColors.primary.withOpacity(0.08), indent: 16, endIndent: 16);
 
-  // ── Tekli seçim grid tile ──
   Widget _buildSingleGridTile({
     required String title, required List<String> options, required int columns,
     required String? selected, required void Function(String) onSelect,
@@ -391,17 +404,13 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
         children: [
-          _buildFixedGrid(
-            items: options, columns: columns,
-            isSelected: (opt) => selected == opt,
-            onTap: onSelect,
-          ),
+          _buildFixedGrid(items: options, columns: columns,
+            isSelected: (opt) => selected == opt, onTap: onSelect),
         ],
       ),
     );
   }
 
-  // ── Çoklu seçim grid tile ──
   Widget _buildMultiGridTile({
     required String title, required List<String> options, required int columns,
     required Set<String> selected, required void Function(String) onToggle,
@@ -424,17 +433,13 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
         children: [
-          _buildFixedGrid(
-            items: options, columns: columns,
-            isSelected: (opt) => selected.contains(opt),
-            onTap: onToggle,
-          ),
+          _buildFixedGrid(items: options, columns: columns,
+            isSelected: (opt) => selected.contains(opt), onTap: onToggle),
         ],
       ),
     );
   }
 
-  // ── Süre tile ──
   Widget _buildDurationGridTile() {
     final summary = _selectedSure != null ? '$_selectedSure dk' : null;
     return Theme(
@@ -452,8 +457,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
         children: [
           _buildFixedGrid(
-            items: _sureler.map((dk) => '$dk dk').toList(),
-            columns: 2,
+            items: _sureler.map((dk) => '$dk dk').toList(), columns: 2,
             isSelected: (opt) => opt == '${_selectedSure ?? -1} dk',
             onTap: (opt) {
               final val = int.tryParse(opt.replaceAll(' dk', ''));
@@ -470,10 +474,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildFixedGrid({
-    required List<String> items,
-    required int columns,
-    required bool Function(String) isSelected,
-    required void Function(String) onTap,
+    required List<String> items, required int columns,
+    required bool Function(String) isSelected, required void Function(String) onTap,
   }) {
     final rows = <Widget>[];
     for (var i = 0; i < items.length; i += columns) {
@@ -495,8 +497,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                     border: sel ? null : Border.all(color: AppColors.primary.withOpacity(0.25)),
                   ),
                   child: Center(
-                    child: Text(opt,
-                        textAlign: TextAlign.center,
+                    child: Text(opt, textAlign: TextAlign.center,
                         style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500,
                             color: sel ? Colors.black : AppColors.primary.withOpacity(0.7))),
                   ),
