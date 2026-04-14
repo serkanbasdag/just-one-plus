@@ -350,9 +350,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
               ),
               const SizedBox(height: 14),
 
-              // ── Alt: Kronometre (sol) + Ağırlık (sağ) ──
+              // ── Alt: Kronometre (sol) + Müzik (üü) + Ağırlık (sağ) ──
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Kronometre
                   Column(
@@ -371,13 +371,102 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                       Text(
                         _elapsedTime,
                         style: GoogleFonts.outfit(
-                          fontSize: 28,
+                          fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                           letterSpacing: 2,
                         ),
                       ),
                     ],
+                  ),
+
+                  // Müzik Çalar (merkez)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        // Şarkı adı + equalizer
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_isMusicPlaying)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: _MusicEqualizer(isPlaying: _isMusicPlaying),
+                              ),
+                            Flexible(
+                              child: Text(
+                                'Take it',
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        // Sanatçı
+                        Text(
+                          'Moon Empire',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: AppColors.primary.withOpacity(0.45),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        // Kontroller
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            GestureDetector(
+                              onTap: () {},
+                              child: Icon(
+                                Icons.skip_previous_rounded,
+                                color: AppColors.primary.withOpacity(0.6),
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            GestureDetector(
+                              onTap: () => setState(() => _isMusicPlaying = !_isMusicPlaying),
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.white.withOpacity(0.15),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  _isMusicPlaying
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  color: Colors.black,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            GestureDetector(
+                              onTap: () {},
+                              child: Icon(
+                                Icons.skip_next_rounded,
+                                color: AppColors.primary.withOpacity(0.6),
+                                size: 22,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
 
                   // Ağırlık
@@ -397,7 +486,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                       Text(
                         '${_totalVolume.toStringAsFixed(0)} Kg',
                         style: GoogleFonts.outfit(
-                          fontSize: 28,
+                          fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                         ),
@@ -633,9 +722,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Now Playing müzik çalar
-          _buildNowPlayingBar(),
-          const SizedBox(height: 16),
 
           // Egzersiz kartları
           ...List.generate(_exercises.length, (i) {
@@ -652,96 +738,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // NOW PLAYING BAR — Kompakt müzik kontrolü
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildNowPlayingBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0C0C0C),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.08),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          // Albüm kapağı placeholder
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(8),
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.primary.withOpacity(0.3),
-                  AppColors.primary.withOpacity(0.1),
-                ],
-              ),
-            ),
-            child: Icon(
-              Icons.music_note_rounded,
-              color: AppColors.primary.withOpacity(0.6),
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Şarkı bilgisi
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Workout Mix',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  'Spotify',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    color: AppColors.primary.withOpacity(0.45),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Play/Pause
-          GestureDetector(
-            onTap: () => setState(() => _isMusicPlaying = !_isMusicPlaying),
-            child: Icon(
-              _isMusicPlaying
-                  ? Icons.pause_rounded
-                  : Icons.play_arrow_rounded,
-              color: Colors.white,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Next
-          GestureDetector(
-            onTap: () {},
-            child: Icon(
-              Icons.skip_next_rounded,
-              color: AppColors.primary.withOpacity(0.6),
-              size: 24,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // DISMISSIBLE CARD — Sağa kaydırarak silme
@@ -944,4 +940,82 @@ class _ExerciseEntry {
   ExerciseEntryResult? data;
 
   _ExerciseEntry({required this.exercise, this.data});
+}
+
+// ═══════════════════════════════════════════════════
+// MÜZİK EQUALİZER — Animasyonlu ses dalgası
+// ═══════════════════════════════════════════════════
+
+class _MusicEqualizer extends StatefulWidget {
+  final bool isPlaying;
+
+  const _MusicEqualizer({required this.isPlaying});
+
+  @override
+  State<_MusicEqualizer> createState() => _MusicEqualizerState();
+}
+
+class _MusicEqualizerState extends State<_MusicEqualizer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    if (widget.isPlaying) _controller.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MusicEqualizer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isPlaying && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.isPlaying && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: List.generate(3, (i) {
+            // Her bar farklı fazda titreşir
+            final phase = i * 0.33;
+            final value = _controller.isAnimating
+                ? (0.4 +
+                    0.6 *
+                        (((_controller.value + phase) % 1.0) > 0.5
+                            ? 1.0 - ((_controller.value + phase) % 1.0)
+                            : ((_controller.value + phase) % 1.0)) *
+                        2)
+                : 0.3;
+            return Container(
+              width: 2.5,
+              height: 12 * value,
+              margin: EdgeInsets.only(right: i < 2 ? 1.5 : 0),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.8),
+                borderRadius: BorderRadius.circular(1),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
 }
