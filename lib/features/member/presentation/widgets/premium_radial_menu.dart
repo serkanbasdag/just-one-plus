@@ -24,6 +24,7 @@ class _RadialMenuItem {
 
 /// Premium Radial Menu — SVG logolu FAB.
 /// Tıklandığında 3 buton yarım ay (arc) şeklinde spring animasyonuyla açılır.
+/// Logo → X ikonu yumuşak geçiş (AnimatedSwitcher).
 class PremiumRadialMenu extends StatefulWidget {
   const PremiumRadialMenu({super.key});
 
@@ -35,7 +36,6 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _expandAnimation;
-  late Animation<double> _rotateAnimation;
 
   bool _isOpen = false;
   OverlayEntry? _overlayEntry;
@@ -43,7 +43,7 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
   /// Menü öğeleri — 3 adet.
   final List<_RadialMenuItem> _items = const [
     _RadialMenuItem(icon: Icons.qr_code_scanner_rounded, label: 'QR Giriş'),
-    _RadialMenuItem(icon: Icons.fitness_center_rounded, label: 'Antrenman'),
+    _RadialMenuItem(icon: Icons.straighten_rounded, label: 'Ölçüm Ekle'),
     _RadialMenuItem(icon: Icons.water_drop_rounded, label: 'Su Ekle'),
   ];
 
@@ -60,14 +60,6 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
       parent: _controller,
       curve: Curves.elasticOut,
       reverseCurve: Curves.easeInBack,
-    );
-
-    // Logo 45° dönüş animasyonu
-    _rotateAnimation = Tween<double>(begin: 0, end: math.pi / 4).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOutCubic,
-      ),
     );
   }
 
@@ -87,13 +79,13 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
   }
 
   void _open() {
-    _isOpen = true;
+    setState(() => _isOpen = true);
     _showOverlay();
     _controller.forward();
   }
 
   void _close() {
-    _isOpen = false;
+    setState(() => _isOpen = false);
     _controller.reverse().then((_) {
       _removeOverlay();
     });
@@ -115,8 +107,8 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 60,
-      height: 60,
+      width: 62,
+      height: 62,
       child: FloatingActionButton(
         onPressed: _toggle,
         elevation: 0,
@@ -128,22 +120,33 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
             width: 1,
           ),
         ),
-        child: AnimatedBuilder(
-          animation: _rotateAnimation,
-          builder: (context, child) {
-            return Transform.rotate(
-              angle: _rotateAnimation.value,
-              child: child,
+        // ── Logo ↔ X geçişi (AnimatedSwitcher) ──
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          switchInCurve: Curves.easeInOut,
+          switchOutCurve: Curves.easeInOut,
+          transitionBuilder: (child, animation) {
+            return FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(scale: animation, child: child),
             );
           },
-          child: SvgPicture.asset(
-            'assets/images/logo.svg',
-            colorFilter: const ColorFilter.mode(
-              Colors.white,
-              BlendMode.srcIn,
-            ),
-            height: 24,
-          ),
+          child: _isOpen
+              ? const Icon(
+                  Icons.close_rounded,
+                  key: ValueKey('close'),
+                  color: Colors.white,
+                  size: 26,
+                )
+              : SvgPicture.asset(
+                  'assets/images/logo.svg',
+                  key: const ValueKey('logo'),
+                  colorFilter: const ColorFilter.mode(
+                    Colors.white,
+                    BlendMode.srcIn,
+                  ),
+                  height: 30,
+                ),
         ),
       ),
     );

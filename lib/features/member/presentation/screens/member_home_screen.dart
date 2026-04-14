@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Member Home Screen
 // Pure Black/White/Silver dashboard + BottomAppBar + RadialMenu.
+// Streak takvimi + kompakt stat kartları.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,14 @@ class MemberHomeScreen extends ConsumerStatefulWidget {
 
 class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   int _currentNavIndex = 0;
+
+  // ── Mock streak verisi — Hangi günler antrenman yapıldı ──
+  // Pazartesi'den Pazar'a: true = yapıldı, false = yapılmadı
+  final List<bool> _streakDays = const [true, true, false, true, true, false, false];
+  final List<String> _dayLabels = const ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+
+  // Bugün haftanın kaçıncı günü (0 = Pazartesi, mock: Çarşamba = 2 → yarın)
+  int get _todayIndex => DateTime.now().weekday - 1; // 0-indexed
 
   @override
   Widget build(BuildContext context) {
@@ -44,9 +53,11 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
-              const SizedBox(height: 28),
+              const SizedBox(height: 20),
+              _buildStreakCalendar(),
+              const SizedBox(height: 24),
               _buildStatCards(),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
               _buildProgramSection(),
             ],
           ),
@@ -114,7 +125,85 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // STAT KARTLARI — 3 yatay kart
+  // STREAK TAKVİMİ — 7 günlük devamlılık
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildStreakCalendar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.primary.withOpacity(0.08),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: List.generate(7, (index) {
+          final isCompleted = _streakDays[index];
+          final isToday = index == _todayIndex;
+
+          return _buildStreakDay(
+            label: _dayLabels[index],
+            isCompleted: isCompleted,
+            isToday: isToday,
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildStreakDay({
+    required String label,
+    required bool isCompleted,
+    required bool isToday,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Gün harfi ──
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+            color: isToday ? Colors.white : AppColors.primary.withOpacity(0.5),
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // ── Streak dairesi ──
+        Container(
+          width: isToday ? 32 : 28,
+          height: isToday ? 32 : 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isCompleted ? AppColors.primary : Colors.transparent,
+            border: Border.all(
+              color: isToday
+                  ? Colors.white
+                  : isCompleted
+                      ? AppColors.primary
+                      : AppColors.primary.withOpacity(0.25),
+              width: isToday ? 2 : 1,
+            ),
+          ),
+          child: isCompleted
+              ? Icon(
+                  Icons.check_rounded,
+                  size: isToday ? 16 : 14,
+                  color: Colors.black,
+                )
+              : null,
+        ),
+      ],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // STAT KARTLARI — 3 kompakt yatay kart
   // ═══════════════════════════════════════════════════
 
   Widget _buildStatCards() {
@@ -124,23 +213,23 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           child: _buildStatCard(
             icon: Icons.local_fire_department_rounded,
             value: '5',
-            label: 'Haftalık Seri',
+            label: 'Seri',
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: _buildStatCard(
             icon: Icons.task_alt_rounded,
             value: '3/7',
-            label: 'Görevler',
+            label: 'Görev',
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: _buildStatCard(
             icon: Icons.emoji_events_rounded,
             value: '#12',
-            label: 'Liderlik',
+            label: 'Sıralama',
           ),
         ),
       ],
@@ -153,37 +242,45 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     required String label,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: AppColors.primary.withOpacity(0.08),
           width: 1,
         ),
       ),
-      child: Column(
+      child: Row(
         children: [
-          Icon(icon, color: AppColors.primary, size: 24),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: GoogleFonts.outfit(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
+          // ── İkon ──
+          Icon(icon, color: AppColors.primary, size: 18),
+          const SizedBox(width: 8),
+
+          // ── Değer + Etiket ──
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: GoogleFonts.outfit(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    height: 1.1,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: GoogleFonts.inter(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.primary.withOpacity(0.6),
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: AppColors.primary.withOpacity(0.7),
-              letterSpacing: 0.2,
-            ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
