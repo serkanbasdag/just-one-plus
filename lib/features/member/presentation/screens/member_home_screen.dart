@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../workout/presentation/screens/workout_screen.dart';
 import '../widgets/premium_radial_menu.dart';
 
 /// Member Home — Premium dashboard ekranı.
@@ -44,25 +45,44 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       bottomNavigationBar: _buildBottomBar(),
 
       // ── Dashboard Body ──
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 20),
-              _buildStreakCalendar(),
-              const SizedBox(height: 24),
-              _buildStatCards(),
-              const SizedBox(height: 28),
-              _buildProgramSection(),
-              const SizedBox(height: 28),
-              _buildFeaturedSection(),
-            ],
-          ),
+      body: _buildBody(),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BODY — Sayfa indeksine göre içerik değişimi
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildBody() {
+    switch (_currentNavIndex) {
+      case 1: // Antrenman
+        return const WorkoutScreen();
+      case 0: // Ana Sayfa
+      default:
+        return _buildHomeContent();
+    }
+  }
+
+  /// Ana Sayfa dashboard içeriği.
+  Widget _buildHomeContent() {
+    return SafeArea(
+      bottom: false,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 20),
+            _buildStreakCalendar(),
+            const SizedBox(height: 24),
+            _buildStatCards(),
+            const SizedBox(height: 28),
+            _buildProgramSection(),
+            const SizedBox(height: 28),
+            _buildFeaturedSection(),
+          ],
         ),
       ),
     );
@@ -561,13 +581,13 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
         children: [
           // ── Sol 2 ikon ──
           _buildNavItem(Icons.home_rounded, 'Ana Sayfa', 0),
-          _buildNavItem(Icons.calendar_today_rounded, 'Takvim', 1),
+          _buildNavItem(Icons.fitness_center_rounded, 'Antrenman', 1),
 
           // ── Ortada FAB boşluğu ──
           const SizedBox(width: 48),
 
           // ── Sağ 2 ikon ──
-          _buildNavItem(Icons.fitness_center_rounded, 'Antrenman', 2),
+          _buildNavItem(Icons.calendar_today_rounded, 'Takvim', 2),
           _buildNavItem(Icons.person_outline_rounded, 'Profil', 3),
         ],
       ),
