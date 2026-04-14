@@ -12,6 +12,7 @@ import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/screens/onboarding_screen.dart';
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../features/member/presentation/screens/member_home_screen.dart';
+import '../features/workout/presentation/screens/active_workout_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -29,6 +30,7 @@ abstract final class AppRoutes {
   static const String subscription = '/subscription';
   static const String paywall = '/subscription/paywall';
   static const String settings = '/settings';
+  static const String activeWorkout = '/active-workout';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -120,6 +122,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.memberHome,
         name: 'member-home',
         builder: (context, state) => const MemberHomeScreen(),
+      ),
+
+      // ── Active Workout ──
+      GoRoute(
+        path: AppRoutes.activeWorkout,
+        name: 'active-workout',
+        builder: (context, state) => const ActiveWorkoutScreen(),
       ),
 
       // ── Auth Route'ları (Placeholder) ──

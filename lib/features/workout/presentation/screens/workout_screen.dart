@@ -1,20 +1,30 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Antrenman Ekranı
 // 4'lü Aksiyon Grid, Hemen Başla Banner, Top 10 Carousel.
+// Egzersiz Kütüphanesi + 3-2-1 Geri Sayım Animasyonu.
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/router.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/workout_session_model.dart';
 
 /// Premium Antrenman Ana Ekranı.
-class WorkoutScreen extends StatelessWidget {
+class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
 
+  @override
+  State<WorkoutScreen> createState() => _WorkoutScreenState();
+}
+
+class _WorkoutScreenState extends State<WorkoutScreen> {
   // ── 4'lü Aksiyon Grid Verisi ──
   static const List<Map<String, dynamic>> _actionGridItems = [
     {
@@ -65,11 +75,36 @@ class WorkoutScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             _buildTop10Section(),
+            const SizedBox(height: 28),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+              child: _buildExerciseLibraryCard(),
+            ),
             const SizedBox(height: 100),
           ],
         ),
       ),
     );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // GERİ SAYIM ANİMASYONU — 3.. 2.. 1.. GO!
+  // ═══════════════════════════════════════════════════
+
+  void _startCountdownAndNavigate() {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.95),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (ctx, anim1, anim2) {
+        return const _CountdownOverlay();
+      },
+    ).then((_) {
+      if (mounted) {
+        context.push(AppRoutes.activeWorkout);
+      }
+    });
   }
 
   // ═══════════════════════════════════════════════════
@@ -143,26 +178,22 @@ class WorkoutScreen extends StatelessWidget {
   // ═══════════════════════════════════════════════════
 
   Widget _buildActionGrid() {
-    return Builder(
-      builder: (context) {
-        final screenWidth = MediaQuery.of(context).size.width;
-        final cardWidth = (screenWidth - 40 - 12) / 2;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = (screenWidth - 40 - 12) / 2;
 
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: _actionGridItems.map((item) {
-            return SizedBox(
-              width: cardWidth,
-              height: 130,
-              child: _buildActionCard(
-                title: item['title'] as String,
-                imagePath: item['image'] as String,
-              ),
-            );
-          }).toList(),
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: _actionGridItems.map((item) {
+        return SizedBox(
+          width: cardWidth,
+          height: 130,
+          child: _buildActionCard(
+            title: item['title'] as String,
+            imagePath: item['image'] as String,
+          ),
         );
-      },
+      }).toList(),
     );
   }
 
@@ -219,58 +250,61 @@ class WorkoutScreen extends StatelessWidget {
   // ═══════════════════════════════════════════════════
 
   Widget _buildStartNowBanner() {
-    return Container(
-      width: double.infinity,
-      height: 180,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        image: const DecorationImage(
-          image: AssetImage('assets/images/bg3.jpg'),
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(
-            Colors.black26,
-            BlendMode.darken,
-          ),
-        ),
-      ),
+    return GestureDetector(
+      onTap: _startCountdownAndNavigate,
       child: Container(
+        width: double.infinity,
+        height: 180,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.transparent,
-              Colors.black.withOpacity(0.5),
-              Colors.black.withOpacity(0.9),
-            ],
-            stops: const [0.2, 0.55, 1.0],
+          image: const DecorationImage(
+            image: AssetImage('assets/images/bg3.jpg'),
+            fit: BoxFit.cover,
+            colorFilter: ColorFilter.mode(
+              Colors.black26,
+              BlendMode.darken,
+            ),
           ),
         ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'HEMEN BAŞLA',
-              style: GoogleFonts.outfit(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-                letterSpacing: 1.5,
-              ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.black.withOpacity(0.5),
+                Colors.black.withOpacity(0.9),
+              ],
+              stops: const [0.2, 0.55, 1.0],
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Hızlı antrenman başlat',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                color: Colors.white.withOpacity(0.6),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'HEMEN BAŞLA',
+                style: GoogleFonts.outfit(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  letterSpacing: 1.5,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                'Hızlı antrenman başlat',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.white.withOpacity(0.6),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -406,6 +440,179 @@ class WorkoutScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // EGZERSİZ KÜTÜPHANESİ — Full-width premium kart
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildExerciseLibraryCard() {
+    return Container(
+      width: double.infinity,
+      height: 180,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        image: const DecorationImage(
+          image: AssetImage('assets/images/bg2.jpg'),
+          fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(
+            Colors.black38,
+            BlendMode.darken,
+          ),
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.transparent,
+              Colors.black.withOpacity(0.5),
+              Colors.black.withOpacity(0.9),
+            ],
+            stops: const [0.2, 0.55, 1.0],
+          ),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.menu_book_rounded,
+                  color: AppColors.primary.withOpacity(0.7),
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'EGZERSİZ KÜTÜPHANESİ',
+                  style: GoogleFonts.outfit(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tüm hareketleri keşfet',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                color: Colors.white.withOpacity(0.6),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// GERİ SAYIM OVERLAY — 3.. 2.. 1.. Pulsing animasyon
+// ═══════════════════════════════════════════════════
+
+class _CountdownOverlay extends StatefulWidget {
+  const _CountdownOverlay();
+
+  @override
+  State<_CountdownOverlay> createState() => _CountdownOverlayState();
+}
+
+class _CountdownOverlayState extends State<_CountdownOverlay>
+    with SingleTickerProviderStateMixin {
+  int _currentNumber = 3;
+  late AnimationController _pulseController;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _opacityAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+
+    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.8).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeOut),
+    );
+
+    _opacityAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeIn),
+    );
+
+    _startCountdown();
+  }
+
+  void _startCountdown() {
+    _pulseController.forward();
+
+    Timer.periodic(const Duration(milliseconds: 1000), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_currentNumber > 1) {
+        setState(() {
+          _currentNumber--;
+        });
+        _pulseController.reset();
+        _pulseController.forward();
+      } else {
+        timer.cancel();
+        // Kısa gecikme sonra overlay'i kapat
+        Future.delayed(const Duration(milliseconds: 600), () {
+          if (mounted) {
+            Navigator.of(context).pop();
+          }
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: AnimatedBuilder(
+          animation: _pulseController,
+          builder: (context, child) {
+            return Opacity(
+              opacity: _opacityAnimation.value,
+              child: Transform.scale(
+                scale: _scaleAnimation.value,
+                child: Text(
+                  '$_currentNumber',
+                  style: GoogleFonts.outfit(
+                    fontSize: 120,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: -2,
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
