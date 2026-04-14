@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Antrenman Oluşturucu Adım 1
 // Metadata form: İsim, Açıklama, Tip, Etiketler.
-// Sabit sütunlu GridView chip seçiciler.
+// Sabit 3 sütunlu grid chip seçiciler.
+// Default seçimler + Zorunlu validasyon.
 // DEVAM ET → Adım 2'ye geçiş.
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
@@ -54,12 +55,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   // ── Antrenman tipi ──
   int _workoutType = 0;
 
-  // ── Etiketler ──
-  String? _selectedSeviye;
-  final Set<String> _selectedOdakBolge = {};
-  String? _selectedHedef;
-  String? _selectedKategori;
-  int? _selectedSure;
+  // ── Etiketler — Varsayılan olarak ilk eleman seçili ──
+  String _selectedSeviye = 'Başlangıç';
+  final Set<String> _selectedOdakBolge = {'Göğüs'};
+  String _selectedHedef = 'Kilo Vermek';
+  String _selectedKategori = 'Kuvvet';
+  int _selectedSure = 10;
 
   // ── Sabit veriler ──
   static const _seviyeler = ['Başlangıç', 'Orta', 'İleri'];
@@ -97,11 +98,19 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
     if (!_isDirty) setState(() => _isDirty = true);
   }
 
+  /// Form geçerli mi? İsim dolu + tüm tekli seçimler dolu + odak bölge en az 1
+  bool get _isFormValid {
+    return _nameController.text.trim().isNotEmpty &&
+        _selectedOdakBolge.isNotEmpty;
+  }
+
   // ═══════════════════════════════════════════════════
   // DEVAM ET → Adım 2'ye geçiş
   // ═══════════════════════════════════════════════════
 
   void _goToBuilder() {
+    if (!_isFormValid) return;
+
     final metadata = WorkoutMetadata(
       name: _nameController.text.trim(),
       description: _descController.text.trim(),
@@ -273,7 +282,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
 
   Widget _buildNameField() {
     return TextField(
-      controller: _nameController, onChanged: (_) => _markDirty(),
+      controller: _nameController,
+      onChanged: (_) { _markDirty(); setState(() {}); },
       style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black),
       decoration: InputDecoration(
         hintText: 'Antrenman İsmi',
@@ -353,7 +363,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ETİKET ACCORDION — Sabit sütunlu grid'ler
+  // ETİKET ACCORDION — 3 sütunlu grid'ler
   // ═══════════════════════════════════════════════════
 
   Widget _buildTagAccordion() {
@@ -362,21 +372,39 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(14)),
       child: Column(
         children: [
-          _buildSingleGridTile(title: 'SEVİYE', options: _seviyeler, columns: 2,
-              selected: _selectedSeviye,
-              onSelect: (v) => setState(() { _selectedSeviye = v; _markDirty(); })),
+          _buildSingleGridTile(
+            title: 'SEVİYE', options: _seviyeler,
+            selected: _selectedSeviye,
+            onSelect: (v) => setState(() { _selectedSeviye = v; _markDirty(); }),
+          ),
           _divider(),
-          _buildMultiGridTile(title: 'ODAK BÖLGE', options: _odakBolgeleri, columns: 3,
-              selected: _selectedOdakBolge,
-              onToggle: (v) { setState(() { _selectedOdakBolge.contains(v) ? _selectedOdakBolge.remove(v) : _selectedOdakBolge.add(v); }); _markDirty(); }),
+          _buildMultiGridTile(
+            title: 'ODAK BÖLGE', options: _odakBolgeleri,
+            selected: _selectedOdakBolge,
+            onToggle: (v) {
+              setState(() {
+                if (_selectedOdakBolge.contains(v)) {
+                  // En az 1 seçim kalmalı
+                  if (_selectedOdakBolge.length > 1) _selectedOdakBolge.remove(v);
+                } else {
+                  _selectedOdakBolge.add(v);
+                }
+              });
+              _markDirty();
+            },
+          ),
           _divider(),
-          _buildSingleGridTile(title: 'HEDEF', options: _hedefler, columns: 3,
-              selected: _selectedHedef,
-              onSelect: (v) => setState(() { _selectedHedef = v; _markDirty(); })),
+          _buildSingleGridTile(
+            title: 'HEDEF', options: _hedefler,
+            selected: _selectedHedef,
+            onSelect: (v) => setState(() { _selectedHedef = v; _markDirty(); }),
+          ),
           _divider(),
-          _buildSingleGridTile(title: 'KATEGORİ', options: _kategoriler, columns: 3,
-              selected: _selectedKategori,
-              onSelect: (v) => setState(() { _selectedKategori = v; _markDirty(); })),
+          _buildSingleGridTile(
+            title: 'KATEGORİ', options: _kategoriler,
+            selected: _selectedKategori,
+            onSelect: (v) => setState(() { _selectedKategori = v; _markDirty(); }),
+          ),
           _divider(),
           _buildDurationGridTile(),
         ],
@@ -386,9 +414,10 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
 
   Widget _divider() => Divider(height: 1, color: AppColors.primary.withOpacity(0.08), indent: 16, endIndent: 16);
 
+  // ── Tekli seçim grid tile ──
   Widget _buildSingleGridTile({
-    required String title, required List<String> options, required int columns,
-    required String? selected, required void Function(String) onSelect,
+    required String title, required List<String> options,
+    required String selected, required void Function(String) onSelect,
   }) {
     return Theme(
       data: ThemeData(dividerColor: Colors.transparent),
@@ -398,24 +427,24 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         title: Row(children: [
           Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           const Spacer(),
-          if (selected != null)
-            Text(selected, style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
+          Text(selected, style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
         ]),
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
         children: [
-          _buildFixedGrid(items: options, columns: columns,
+          _buildFixedGrid(items: options,
             isSelected: (opt) => selected == opt, onTap: onSelect),
         ],
       ),
     );
   }
 
+  // ── Çoklu seçim grid tile ──
   Widget _buildMultiGridTile({
-    required String title, required List<String> options, required int columns,
+    required String title, required List<String> options,
     required Set<String> selected, required void Function(String) onToggle,
   }) {
-    final summary = selected.isEmpty ? null : selected.join(', ');
+    final summary = selected.join(', ');
     return Theme(
       data: ThemeData(dividerColor: Colors.transparent),
       child: ExpansionTile(
@@ -424,24 +453,23 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         title: Row(children: [
           Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           const Spacer(),
-          if (summary != null)
-            Flexible(
-              child: Text(summary, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
-            ),
+          Flexible(
+            child: Text(summary, overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
+          ),
         ]),
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
         children: [
-          _buildFixedGrid(items: options, columns: columns,
+          _buildFixedGrid(items: options,
             isSelected: (opt) => selected.contains(opt), onTap: onToggle),
         ],
       ),
     );
   }
 
+  // ── Süre tile ──
   Widget _buildDurationGridTile() {
-    final summary = _selectedSure != null ? '$_selectedSure dk' : null;
     return Theme(
       data: ThemeData(dividerColor: Colors.transparent),
       child: ExpansionTile(
@@ -450,18 +478,17 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         title: Row(children: [
           Text('SÜRE', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           const Spacer(),
-          if (summary != null)
-            Text(summary, style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
+          Text('$_selectedSure dk', style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
         ]),
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
         children: [
           _buildFixedGrid(
-            items: _sureler.map((dk) => '$dk dk').toList(), columns: 2,
-            isSelected: (opt) => opt == '${_selectedSure ?? -1} dk',
+            items: _sureler.map((dk) => '$dk dk').toList(),
+            isSelected: (opt) => opt == '$_selectedSure dk',
             onTap: (opt) {
               final val = int.tryParse(opt.replaceAll(' dk', ''));
-              setState(() { _selectedSure = val; _markDirty(); });
+              if (val != null) setState(() { _selectedSure = val; _markDirty(); });
             },
           ),
         ],
@@ -470,13 +497,15 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // SABİT SÜTUNLU GRID BUILDER
+  // SABİT 3 SÜTUNLU GRID BUILDER
   // ═══════════════════════════════════════════════════
 
   Widget _buildFixedGrid({
-    required List<String> items, required int columns,
-    required bool Function(String) isSelected, required void Function(String) onTap,
+    required List<String> items,
+    required bool Function(String) isSelected,
+    required void Function(String) onTap,
   }) {
+    const columns = 3;
     final rows = <Widget>[];
     for (var i = 0; i < items.length; i += columns) {
       final rowItems = <Widget>[];
@@ -490,7 +519,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                 onTap: () => onTap(opt),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  height: 40,
+                  height: 38,
                   decoration: BoxDecoration(
                     color: sel ? Colors.white : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
@@ -498,7 +527,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                   ),
                   child: Center(
                     child: Text(opt, textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500,
+                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500,
                             color: sel ? Colors.black : AppColors.primary.withOpacity(0.7))),
                   ),
                 ),
@@ -518,10 +547,11 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // DEVAM ET BUTONU
+  // DEVAM ET BUTONU — Validasyonlu
   // ═══════════════════════════════════════════════════
 
   Widget _buildContinueButton() {
+    final isActive = _isFormValid;
     return SafeArea(
       top: false,
       child: Padding(
@@ -529,9 +559,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         child: SizedBox(
           width: double.infinity, height: 54,
           child: ElevatedButton(
-            onPressed: _goToBuilder,
+            onPressed: isActive ? _goToBuilder : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white, foregroundColor: Colors.black,
+              backgroundColor: isActive ? Colors.white : AppColors.surfaceHigh,
+              foregroundColor: isActive ? Colors.black : Colors.grey.shade600,
+              disabledBackgroundColor: AppColors.surfaceHigh,
+              disabledForegroundColor: Colors.grey.shade600,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               elevation: 0),
             child: Text('DEVAM ET',
