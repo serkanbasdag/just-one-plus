@@ -15,6 +15,12 @@ import '../domain/models/workout_session_model.dart';
 /// gerçek bir repository ile değiştirilecektir.
 abstract final class MockWorkoutData {
   // ═══════════════════════════════════════════════════
+  // KULLANICININ OLUŞTURDUGU ANTRENMANLAR (In-memory)
+  // ═══════════════════════════════════════════════════
+
+  static final List<Map<String, dynamic>> myWorkouts = [];
+
+  // ═══════════════════════════════════════════════════
   // EGZERSİZ KATALOĞU
   // ═══════════════════════════════════════════════════
 

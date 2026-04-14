@@ -12,6 +12,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
 import '../widgets/data_entry_drawer.dart';
 import '../widgets/rest_entry_drawer.dart';
@@ -264,20 +265,33 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   void _save() {
     if (_items.isEmpty) return;
 
-    final metadata = WorkoutMetadata(
-      name: _nameController.text.trim(),
-      description: _descController.text.trim(),
-      workoutType: _workoutType,
-      seviye: _selectedSeviye,
-      odakBolge: Set.from(_selectedOdakBolge),
-      hedef: _selectedHedef,
-      kategori: _selectedKategori,
-      sure: _selectedSure,
-    );
+    final name = _nameController.text.trim();
 
+    // In-memory kayıt — MockWorkoutData'ya ekle
+    MockWorkoutData.myWorkouts.add({
+      'name': name,
+      'description': _descController.text.trim(),
+      'workoutType': _workoutType,
+      'seviye': _selectedSeviye,
+      'odakBolge': _selectedOdakBolge.toList(),
+      'hedef': _selectedHedef,
+      'kategori': _selectedKategori,
+      'sure': _selectedSure,
+      'exercises': _items.map((item) {
+        if (item is ExerciseItem) {
+          return {'type': 'exercise', 'name': item.exercise.name, 'summary': item.summary};
+        } else if (item is RestItem) {
+          return {'type': 'rest', 'seconds': item.seconds};
+        }
+        return null;
+      }).whereType<Map<String, dynamic>>().toList(),
+      'createdAt': DateTime.now().toIso8601String(),
+    });
+
+    // Başarı bildirimi
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${metadata.name} oluşturuldu!',
+        content: Text('$name oluşturuldu!',
             style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
         backgroundColor: Colors.black,
         behavior: SnackBarBehavior.floating,
@@ -286,7 +300,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       ),
     );
 
-    Navigator.of(context).pop({'metadata': metadata, 'items': List.from(_items)});
+    Navigator.of(context).pop();
   }
 
   // ═══════════════════════════════════════════════════
