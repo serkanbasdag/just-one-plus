@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Antrenman Oluşturucu Adım 1
-// Metadata form: İsim, Açıklama, Tip, Etiketler.
-// Sabit 3 sütunlu grid chip seçiciler.
-// Default seçimler + Zorunlu validasyon.
-// DEVAM ET → Adım 2'ye geçiş.
+// Just One+ — Antrenman Oluşturucu (Multi-Step Wizard)
+// Adım 1: Metadata form (İsim, Tip, Etiketler)
+// Adım 2: Egzersiz dizilimi (ReorderableListView)
+// Tek StatefulWidget, iki adım — state korunur.
+// Akıllı PopScope: Adım 2 → Adım 1, Adım 1 → Dirty check.
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
 
@@ -12,13 +12,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import 'workout_builder_screen.dart';
+import '../../domain/models/exercise_model.dart';
+import '../widgets/data_entry_drawer.dart';
+import '../widgets/rest_entry_drawer.dart';
+import 'exercise_library_screen.dart';
 
-/// Antrenman metadata modeli — iki adım arasında taşınır.
+/// Antrenman metadata modeli — Supabase'e gönderilmeye hazır.
 class WorkoutMetadata {
   final String name;
   final String description;
-  final int workoutType; // 0 = Liste, 1 = Sıralı
+  final int workoutType;
   final String? seviye;
   final Set<String> odakBolge;
   final String? hedef;
@@ -37,6 +40,36 @@ class WorkoutMetadata {
   });
 }
 
+/// Builder liste öğeleri
+abstract class WorkoutBuilderItem {
+  String get uniqueKey;
+}
+
+class ExerciseItem extends WorkoutBuilderItem {
+  final ExerciseModel exercise;
+  final ExerciseEntryResult entryData;
+  final String _key;
+
+  ExerciseItem({required this.exercise, required this.entryData})
+      : _key = '${exercise.id}_${DateTime.now().microsecondsSinceEpoch}';
+
+  @override
+  String get uniqueKey => _key;
+
+  String get summary => entryData.summaryText;
+}
+
+class RestItem extends WorkoutBuilderItem {
+  final int seconds;
+  final String _key;
+
+  RestItem({required this.seconds})
+      : _key = 'rest_${DateTime.now().microsecondsSinceEpoch}';
+
+  @override
+  String get uniqueKey => _key;
+}
+
 class CreateWorkoutScreen extends StatefulWidget {
   final bool isEditMode;
   const CreateWorkoutScreen({super.key, this.isEditMode = false});
@@ -46,21 +79,24 @@ class CreateWorkoutScreen extends StatefulWidget {
 }
 
 class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
+  // ── Wizard adımı ──
+  int _currentStep = 1;
   bool _isDirty = false;
 
-  // ── Form alanları ──
+  // ── Adım 1: Form alanları ──
   late final TextEditingController _nameController;
   final TextEditingController _descController = TextEditingController();
-
-  // ── Antrenman tipi ──
   int _workoutType = 0;
 
-  // ── Etiketler — Varsayılan olarak ilk eleman seçili ──
+  // ── Etiketler (varsayılan seçili) ──
   String _selectedSeviye = 'Başlangıç';
   final Set<String> _selectedOdakBolge = {'Göğüs'};
   String _selectedHedef = 'Kilo Vermek';
   String _selectedKategori = 'Kuvvet';
   int _selectedSure = 10;
+
+  // ── Adım 2: Egzersiz listesi ──
+  final List<WorkoutBuilderItem> _items = [];
 
   // ── Sabit veriler ──
   static const _seviyeler = ['Başlangıç', 'Orta', 'İleri'];
@@ -81,9 +117,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
     _nameController = TextEditingController(
-      text: 'Antrenmanım_${DateFormat('ddMMyyyy').format(now)}',
+      text: 'Antrenmanım_${DateFormat('ddMMyyyy').format(DateTime.now())}',
     );
   }
 
@@ -98,47 +133,25 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
     if (!_isDirty) setState(() => _isDirty = true);
   }
 
-  /// Form geçerli mi? İsim dolu + tüm tekli seçimler dolu + odak bölge en az 1
-  bool get _isFormValid {
-    return _nameController.text.trim().isNotEmpty &&
-        _selectedOdakBolge.isNotEmpty;
-  }
+  bool get _isFormValid =>
+      _nameController.text.trim().isNotEmpty && _selectedOdakBolge.isNotEmpty;
 
   // ═══════════════════════════════════════════════════
-  // DEVAM ET → Adım 2'ye geçiş
+  // GERİ TUŞU — Akıllı PopScope
   // ═══════════════════════════════════════════════════
 
-  void _goToBuilder() {
-    if (!_isFormValid) return;
-
-    final metadata = WorkoutMetadata(
-      name: _nameController.text.trim(),
-      description: _descController.text.trim(),
-      workoutType: _workoutType,
-      seviye: _selectedSeviye,
-      odakBolge: Set.from(_selectedOdakBolge),
-      hedef: _selectedHedef,
-      kategori: _selectedKategori,
-      sure: _selectedSure,
-    );
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => WorkoutBuilderScreen(
-          metadata: metadata,
-          isEditMode: widget.isEditMode,
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════
-  // GERİ / ÇIKIŞ ONAYI
-  // ═══════════════════════════════════════════════════
-
-  Future<void> _handleBackPress() async {
-    if (!_isDirty) { Navigator.of(context).pop(); return; }
-    await _showExitConfirmDialog();
+  void _handleBack() {
+    if (_currentStep == 2) {
+      // Adım 2 → Adım 1'e geri dön (state korunur)
+      setState(() => _currentStep = 1);
+    } else {
+      // Adım 1 → Dirty check
+      if (!_isDirty) {
+        Navigator.of(context).pop();
+      } else {
+        _showExitConfirmDialog();
+      }
+    }
   }
 
   Future<void> _showExitConfirmDialog() async {
@@ -188,15 +201,107 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // BUILD
+  // ADIM GEÇİŞLERİ
+  // ═══════════════════════════════════════════════════
+
+  void _goToStep2() {
+    if (!_isFormValid) return;
+    setState(() => _currentStep = 2);
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ADIM 2 — AKSİYONLAR
+  // ═══════════════════════════════════════════════════
+
+  Future<void> _addExercise() async {
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => const ExerciseLibraryScreen(isSelectionMode: true),
+      ),
+    );
+    if (result != null && mounted) {
+      final exercise = result['exercise'] as ExerciseModel;
+      final entry = result['entry'] as ExerciseEntryResult;
+      setState(() => _items.add(ExerciseItem(exercise: exercise, entryData: entry)));
+      _markDirty();
+    }
+  }
+
+  Future<void> _addRest() async {
+    final result = await showRestEntryDrawer(context);
+    if (result != null && mounted) {
+      setState(() => _items.add(RestItem(seconds: result.seconds)));
+      _markDirty();
+    }
+  }
+
+  void _duplicateItem(int index) {
+    final item = _items[index];
+    setState(() {
+      if (item is ExerciseItem) {
+        _items.insert(index + 1, ExerciseItem(exercise: item.exercise, entryData: item.entryData));
+      } else if (item is RestItem) {
+        _items.insert(index + 1, RestItem(seconds: item.seconds));
+      }
+    });
+    _markDirty();
+  }
+
+  void _removeItem(int index) {
+    setState(() => _items.removeAt(index));
+    _markDirty();
+  }
+
+  void _onReorder(int oldIndex, int newIndex) {
+    setState(() {
+      if (newIndex > oldIndex) newIndex -= 1;
+      final item = _items.removeAt(oldIndex);
+      _items.insert(newIndex, item);
+    });
+    _markDirty();
+  }
+
+  void _save() {
+    if (_items.isEmpty) return;
+
+    final metadata = WorkoutMetadata(
+      name: _nameController.text.trim(),
+      description: _descController.text.trim(),
+      workoutType: _workoutType,
+      seviye: _selectedSeviye,
+      odakBolge: Set.from(_selectedOdakBolge),
+      hedef: _selectedHedef,
+      kategori: _selectedKategori,
+      sure: _selectedSure,
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${metadata.name} oluşturuldu!',
+            style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
+        backgroundColor: Colors.black,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    Navigator.of(context).pop({'metadata': metadata, 'items': List.from(_items)});
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BUILD — PopScope ile sarılı, tek widget iki adım
   // ═══════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
+    // Adım 2'deyken veya Adım 1 + isDirty → pop engelle
+    final canPop = _currentStep == 1 && !_isDirty;
+
     return PopScope(
-      canPop: !_isDirty,
+      canPop: canPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _showExitConfirmDialog();
+        if (!didPop) _handleBack();
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -206,49 +311,34 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
               _buildHeader(),
               const SizedBox(height: 12),
               Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildSectionTitle('ANTRENMAN BİLGİLERİ'),
-                      const SizedBox(height: 10),
-                      _buildNameField(),
-                      const SizedBox(height: 12),
-                      _buildDescField(),
-                      const SizedBox(height: 24),
-                      _buildSectionTitle('ANTRENMAN TİPİ'),
-                      const SizedBox(height: 10),
-                      _buildTypeSelector(),
-                      const SizedBox(height: 24),
-                      _buildSectionTitle('ETİKETLER'),
-                      const SizedBox(height: 10),
-                      _buildTagAccordion(),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
+                child: _currentStep == 1 ? _buildStep1() : _buildStep2(),
               ),
             ],
           ),
         ),
-        bottomNavigationBar: _buildContinueButton(),
+        bottomNavigationBar: _currentStep == 1
+            ? _buildContinueButton()
+            : _buildSaveButton(),
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // HEADER
+  // HEADER — Her iki adım için ortak
   // ═══════════════════════════════════════════════════
 
   Widget _buildHeader() {
+    final title = _currentStep == 1
+        ? (widget.isEditMode ? 'Antrenmanı Düzenle' : 'Antrenman Oluştur')
+        : 'Egzersiz Dizilimi';
+    final subtitle = _currentStep == 2 ? _nameController.text.trim() : null;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Row(
         children: [
           GestureDetector(
-            onTap: _handleBackPress,
+            onTap: _handleBack,
             child: Container(
               width: 38, height: 38,
               decoration: BoxDecoration(
@@ -257,28 +347,73 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             ),
           ),
           const SizedBox(width: 14),
-          Text(
-            widget.isEditMode ? 'Antrenmanı Düzenle' : 'Antrenman Oluştur',
-            style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title,
+                    style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+                if (subtitle != null)
+                  Text(subtitle,
+                      style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+          // Adım göstergesi
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(8)),
+            child: Text('$_currentStep/2',
+                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600,
+                    color: AppColors.primary.withOpacity(0.5))),
           ),
         ],
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // BÖLÜM BAŞLIĞI
-  // ═══════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════
+  //  █████  ██████  ██ ███    ███      ██
+  // ██   ██ ██   ██ ██ ████  ████     ███
+  // ███████ ██   ██ ██ ██ ████ ██      ██
+  // ██   ██ ██   ██ ██ ██  ██  ██      ██
+  // ██   ██ ██████  ██ ██      ██      ██
+  // ═══════════════════════════════════════════════════════
+
+  Widget _buildStep1() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionTitle('ANTRENMAN BİLGİLERİ'),
+          const SizedBox(height: 10),
+          _buildNameField(),
+          const SizedBox(height: 12),
+          _buildDescField(),
+          const SizedBox(height: 24),
+          _buildSectionTitle('ANTRENMAN TİPİ'),
+          const SizedBox(height: 10),
+          _buildTypeSelector(),
+          const SizedBox(height: 24),
+          _buildSectionTitle('ETİKETLER'),
+          const SizedBox(height: 10),
+          _buildTagAccordion(),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
 
   Widget _buildSectionTitle(String title) {
     return Text(title,
         style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700,
             color: AppColors.primary.withOpacity(0.4), letterSpacing: 1.5));
   }
-
-  // ═══════════════════════════════════════════════════
-  // TEXT INPUTS — Beyaz arka plan, siyah metin
-  // ═══════════════════════════════════════════════════
 
   Widget _buildNameField() {
     return TextField(
@@ -288,17 +423,13 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       decoration: InputDecoration(
         hintText: 'Antrenman İsmi',
         hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.grey.shade400),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200)),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.black54)),
+        filled: true, fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade200)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade200)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.black54)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
@@ -311,25 +442,17 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       decoration: InputDecoration(
         hintText: 'Açıklama (opsiyonel)',
         hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.grey.shade400),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200)),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.black54)),
+        filled: true, fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade200)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade200)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.black54)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
-
-  // ═══════════════════════════════════════════════════
-  // TİP SEÇİCİ
-  // ═══════════════════════════════════════════════════
 
   Widget _buildTypeSelector() {
     return Row(
@@ -346,65 +469,37 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
     return GestureDetector(
       onTap: () { setState(() => _workoutType = index); _markDirty(); },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        height: 46,
+        duration: const Duration(milliseconds: 200), height: 46,
         decoration: BoxDecoration(
           color: isSelected ? Colors.white : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
-          border: isSelected ? null : Border.all(color: AppColors.primary.withOpacity(0.3)),
-        ),
+          border: isSelected ? null : Border.all(color: AppColors.primary.withOpacity(0.3))),
         child: Center(
           child: Text(label,
               style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.black : Colors.white)),
-        ),
+                  color: isSelected ? Colors.black : Colors.white))),
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // ETİKET ACCORDION — 3 sütunlu grid'ler
-  // ═══════════════════════════════════════════════════
+  // ── Etiket accordion ──
 
   Widget _buildTagAccordion() {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(14)),
       child: Column(
         children: [
-          _buildSingleGridTile(
-            title: 'SEVİYE', options: _seviyeler,
-            selected: _selectedSeviye,
-            onSelect: (v) => setState(() { _selectedSeviye = v; _markDirty(); }),
-          ),
+          _buildSingleGridTile('SEVİYE', _seviyeler, _selectedSeviye,
+              (v) => setState(() { _selectedSeviye = v; _markDirty(); })),
           _divider(),
-          _buildMultiGridTile(
-            title: 'ODAK BÖLGE', options: _odakBolgeleri,
-            selected: _selectedOdakBolge,
-            onToggle: (v) {
-              setState(() {
-                if (_selectedOdakBolge.contains(v)) {
-                  // En az 1 seçim kalmalı
-                  if (_selectedOdakBolge.length > 1) _selectedOdakBolge.remove(v);
-                } else {
-                  _selectedOdakBolge.add(v);
-                }
-              });
-              _markDirty();
-            },
-          ),
+          _buildMultiGridTile('ODAK BÖLGE', _odakBolgeleri, _selectedOdakBolge,
+              (v) { setState(() { _selectedOdakBolge.contains(v) ? (_selectedOdakBolge.length > 1 ? _selectedOdakBolge.remove(v) : null) : _selectedOdakBolge.add(v); }); _markDirty(); }),
           _divider(),
-          _buildSingleGridTile(
-            title: 'HEDEF', options: _hedefler,
-            selected: _selectedHedef,
-            onSelect: (v) => setState(() { _selectedHedef = v; _markDirty(); }),
-          ),
+          _buildSingleGridTile('HEDEF', _hedefler, _selectedHedef,
+              (v) => setState(() { _selectedHedef = v; _markDirty(); })),
           _divider(),
-          _buildSingleGridTile(
-            title: 'KATEGORİ', options: _kategoriler,
-            selected: _selectedKategori,
-            onSelect: (v) => setState(() { _selectedKategori = v; _markDirty(); }),
-          ),
+          _buildSingleGridTile('KATEGORİ', _kategoriler, _selectedKategori,
+              (v) => setState(() { _selectedKategori = v; _markDirty(); })),
           _divider(),
           _buildDurationGridTile(),
         ],
@@ -414,11 +509,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
 
   Widget _divider() => Divider(height: 1, color: AppColors.primary.withOpacity(0.08), indent: 16, endIndent: 16);
 
-  // ── Tekli seçim grid tile ──
-  Widget _buildSingleGridTile({
-    required String title, required List<String> options,
-    required String selected, required void Function(String) onSelect,
-  }) {
+  Widget _buildSingleGridTile(String title, List<String> options, String selected, void Function(String) onSelect) {
     return Theme(
       data: ThemeData(dividerColor: Colors.transparent),
       child: ExpansionTile(
@@ -431,20 +522,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         ]),
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
-        children: [
-          _buildFixedGrid(items: options,
-            isSelected: (opt) => selected == opt, onTap: onSelect),
-        ],
+        children: [_buildFixedGrid(options, (o) => selected == o, onSelect)],
       ),
     );
   }
 
-  // ── Çoklu seçim grid tile ──
-  Widget _buildMultiGridTile({
-    required String title, required List<String> options,
-    required Set<String> selected, required void Function(String) onToggle,
-  }) {
-    final summary = selected.join(', ');
+  Widget _buildMultiGridTile(String title, List<String> options, Set<String> selected, void Function(String) onToggle) {
     return Theme(
       data: ThemeData(dividerColor: Colors.transparent),
       child: ExpansionTile(
@@ -453,22 +536,16 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         title: Row(children: [
           Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           const Spacer(),
-          Flexible(
-            child: Text(summary, overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
-          ),
+          Flexible(child: Text(selected.join(', '), overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5)))),
         ]),
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
-        children: [
-          _buildFixedGrid(items: options,
-            isSelected: (opt) => selected.contains(opt), onTap: onToggle),
-        ],
+        children: [_buildFixedGrid(options, (o) => selected.contains(o), onToggle)],
       ),
     );
   }
 
-  // ── Süre tile ──
   Widget _buildDurationGridTile() {
     return Theme(
       data: ThemeData(dividerColor: Colors.transparent),
@@ -484,94 +561,205 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
         children: [
           _buildFixedGrid(
-            items: _sureler.map((dk) => '$dk dk').toList(),
-            isSelected: (opt) => opt == '$_selectedSure dk',
-            onTap: (opt) {
-              final val = int.tryParse(opt.replaceAll(' dk', ''));
-              if (val != null) setState(() { _selectedSure = val; _markDirty(); });
-            },
+            _sureler.map((dk) => '$dk dk').toList(),
+            (o) => o == '$_selectedSure dk',
+            (o) { final v = int.tryParse(o.replaceAll(' dk', '')); if (v != null) setState(() { _selectedSure = v; _markDirty(); }); },
           ),
         ],
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // SABİT 3 SÜTUNLU GRID BUILDER
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildFixedGrid({
-    required List<String> items,
-    required bool Function(String) isSelected,
-    required void Function(String) onTap,
-  }) {
-    const columns = 3;
+  Widget _buildFixedGrid(List<String> items, bool Function(String) isSelected, void Function(String) onTap) {
+    const cols = 3;
     final rows = <Widget>[];
-    for (var i = 0; i < items.length; i += columns) {
-      final rowItems = <Widget>[];
-      for (var j = 0; j < columns; j++) {
+    for (var i = 0; i < items.length; i += cols) {
+      final r = <Widget>[];
+      for (var j = 0; j < cols; j++) {
         if (i + j < items.length) {
-          final opt = items[i + j];
-          final sel = isSelected(opt);
-          rowItems.add(
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onTap(opt),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: sel ? Colors.white : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: sel ? null : Border.all(color: AppColors.primary.withOpacity(0.25)),
-                  ),
-                  child: Center(
-                    child: Text(opt, textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500,
-                            color: sel ? Colors.black : AppColors.primary.withOpacity(0.7))),
-                  ),
-                ),
-              ),
+          final o = items[i + j];
+          final s = isSelected(o);
+          r.add(Expanded(child: GestureDetector(
+            onTap: () => onTap(o),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150), height: 38,
+              decoration: BoxDecoration(
+                color: s ? Colors.white : Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                border: s ? null : Border.all(color: AppColors.primary.withOpacity(0.25))),
+              child: Center(child: Text(o, textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500,
+                      color: s ? Colors.black : AppColors.primary.withOpacity(0.7)))),
             ),
-          );
-          if (j < columns - 1) rowItems.add(const SizedBox(width: 8));
+          )));
+          if (j < cols - 1) r.add(const SizedBox(width: 8));
         } else {
-          rowItems.add(const Expanded(child: SizedBox()));
-          if (j < columns - 1) rowItems.add(const SizedBox(width: 8));
+          r.add(const Expanded(child: SizedBox()));
+          if (j < cols - 1) r.add(const SizedBox(width: 8));
         }
       }
-      rows.add(Row(children: rowItems));
-      if (i + columns < items.length) rows.add(const SizedBox(height: 8));
+      rows.add(Row(children: r));
+      if (i + cols < items.length) rows.add(const SizedBox(height: 8));
     }
     return Column(children: rows);
   }
 
-  // ═══════════════════════════════════════════════════
-  // DEVAM ET BUTONU — Validasyonlu
-  // ═══════════════════════════════════════════════════
-
   Widget _buildContinueButton() {
-    final isActive = _isFormValid;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-        child: SizedBox(
-          width: double.infinity, height: 54,
-          child: ElevatedButton(
-            onPressed: isActive ? _goToBuilder : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isActive ? Colors.white : AppColors.surfaceHigh,
-              foregroundColor: isActive ? Colors.black : Colors.grey.shade600,
-              disabledBackgroundColor: AppColors.surfaceHigh,
-              disabledForegroundColor: Colors.grey.shade600,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              elevation: 0),
-            child: Text('DEVAM ET',
-                style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
-          ),
-        ),
-      ),
+    final active = _isFormValid;
+    return SafeArea(top: false, child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
+        onPressed: active ? _goToStep2 : null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: active ? Colors.white : AppColors.surfaceHigh,
+          foregroundColor: active ? Colors.black : Colors.grey.shade600,
+          disabledBackgroundColor: AppColors.surfaceHigh,
+          disabledForegroundColor: Colors.grey.shade600,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
+        child: Text('DEVAM ET', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+      )),
+    ));
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  █████  ██████  ██ ███    ███     ██████
+  // ██   ██ ██   ██ ██ ████  ████          ██
+  // ███████ ██   ██ ██ ██ ████ ██      █████
+  // ██   ██ ██   ██ ██ ██  ██  ██     ██
+  // ██   ██ ██████  ██ ██      ██     ███████
+  // ═══════════════════════════════════════════════════════
+
+  Widget _buildStep2() {
+    return Column(
+      children: [
+        _buildActionButtons(),
+        const SizedBox(height: 16),
+        Expanded(child: _buildItemList()),
+      ],
     );
+  }
+
+  Widget _buildActionButtons() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(children: [
+        Expanded(child: GestureDetector(
+          onTap: _addExercise,
+          child: Container(height: 50,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.fitness_center_rounded, color: Colors.black, size: 18),
+              const SizedBox(width: 8),
+              Text('Egzersiz Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black)),
+            ])),
+        )),
+        const SizedBox(width: 12),
+        Expanded(child: GestureDetector(
+          onTap: _addRest,
+          child: Container(height: 50,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.timer_rounded, color: Colors.black, size: 18),
+              const SizedBox(width: 8),
+              Text('Dinlenme Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black)),
+            ])),
+        )),
+      ]),
+    );
+  }
+
+  Widget _buildItemList() {
+    if (_items.isEmpty) {
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.add_circle_outline_rounded, size: 64, color: AppColors.primary.withOpacity(0.15)),
+        const SizedBox(height: 16),
+        Text('Egzersiz veya dinlenme ekleyerek\nantrenmanını oluştur',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(fontSize: 14, color: AppColors.primary.withOpacity(0.4), height: 1.5)),
+      ]));
+    }
+
+    return ReorderableListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      itemCount: _items.length, onReorder: _onReorder,
+      proxyDecorator: (child, _, __) => Material(color: Colors.transparent, child: Transform.scale(scale: 1.03, child: child)),
+      itemBuilder: (context, index) {
+        final item = _items[index];
+        return Padding(
+          key: ValueKey(item.uniqueKey), padding: const EdgeInsets.only(bottom: 10),
+          child: item is ExerciseItem ? _buildExerciseCard(item, index) : _buildRestCard(item as RestItem, index),
+        );
+      },
+    );
+  }
+
+  Widget _buildExerciseCard(ExerciseItem item, int index) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        Icon(Icons.drag_handle_rounded, color: Colors.grey.shade300, size: 22),
+        const SizedBox(width: 10),
+        Container(width: 44, height: 44,
+          decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
+          child: item.exercise.imageUrl != null
+              ? ClipRRect(borderRadius: BorderRadius.circular(10),
+                  child: Image.network(item.exercise.imageUrl!, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 20)))
+              : Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 20)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item.exercise.name, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text(item.summary, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
+        ])),
+        GestureDetector(onTap: () => _duplicateItem(index),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.grey.shade400))),
+        const SizedBox(width: 4),
+        GestureDetector(onTap: () => _removeItem(index),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade300))),
+      ]),
+    );
+  }
+
+  Widget _buildRestCard(RestItem item, int index) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        Icon(Icons.drag_handle_rounded, color: Colors.grey.shade300, size: 22),
+        const SizedBox(width: 10),
+        Container(width: 36, height: 36,
+          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+          child: Icon(Icons.timer_rounded, color: Colors.blue.shade400, size: 18)),
+        const SizedBox(width: 12),
+        Expanded(child: Text('${item.seconds} sn dinlen',
+            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87))),
+        GestureDetector(onTap: () => _duplicateItem(index),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.grey.shade400))),
+        const SizedBox(width: 4),
+        GestureDetector(onTap: () => _removeItem(index),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade300))),
+      ]),
+    );
+  }
+
+  Widget _buildSaveButton() {
+    final active = _items.isNotEmpty;
+    return SafeArea(top: false, child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
+        onPressed: active ? _save : null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: active ? Colors.white : AppColors.surfaceHigh,
+          foregroundColor: active ? Colors.black : Colors.grey.shade600,
+          disabledBackgroundColor: AppColors.surfaceHigh,
+          disabledForegroundColor: Colors.grey.shade600,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
+        child: Text(widget.isEditMode ? 'GÜNCELLE' : 'KAYDET',
+            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+      )),
+    ));
   }
 }
