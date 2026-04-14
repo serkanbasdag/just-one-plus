@@ -1,14 +1,17 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — GoRouter Yapılandırması
-// Feature-First yapısına uygun route tanımları.
+// Riverpod ile rol bazlı yönlendirme (redirect guard).
+// refreshListenable pattern — router instance stabil kalır.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import 'theme/app_colors.dart';
+import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/screens/onboarding_screen.dart';
+import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
+import '../features/member/presentation/screens/member_home_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -17,6 +20,8 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
+  static const String adminDashboard = '/admin-dashboard';
+  static const String memberHome = '/member-home';
   static const String workouts = '/workouts';
   static const String workoutDetail = '/workouts/:id';
   static const String community = '/community';
@@ -26,74 +31,112 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
 }
 
-/// Uygulama çapında navigasyon yönlendiricisi.
-/// Başlangıç rotası OnboardingScreen olarak ayarlanmıştır.
-final GoRouter appRouter = GoRouter(
-  initialLocation: AppRoutes.onboarding,
-  debugLogDiagnostics: true,
-  routes: [
-    // ── Onboarding — Başlangıç ekranı ──
-    GoRoute(
-      path: AppRoutes.onboarding,
-      name: 'onboarding',
-      builder: (context, state) => const OnboardingScreen(),
-    ),
+// ── Auth State → ChangeNotifier köprüsü ──
 
-    // ── Auth Route'ları ──
-    GoRoute(
-      path: AppRoutes.login,
-      name: 'login',
-      builder: (context, state) => const Scaffold(
-        body: Center(child: Text('Giriş Ekranı — Yakında')),
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.register,
-      name: 'register',
-      builder: (context, state) => const Scaffold(
-        body: Center(child: Text('Kayıt Ekranı — Yakında')),
-      ),
-    ),
+/// GoRouter'ın `refreshListenable`'ı için Riverpod auth state'ini
+/// dinleyen ChangeNotifier. Router instance'ı stabil kalır,
+/// sadece redirect mantığı yeniden çalışır.
+class _AuthRouterNotifier extends ChangeNotifier {
+  final Ref _ref;
+  late AuthState _authState;
 
-    // ── Ana Ekran ──
-    GoRoute(
-      path: AppRoutes.home,
-      name: 'home',
-      builder: (context, state) => Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.check_circle_outline_rounded,
-                color: Colors.white,
-                size: 64,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Hoş Geldin!',
-                style: GoogleFonts.outfit(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Ana Sayfa — Yakında',
-                style: GoogleFonts.inter(
-                  fontSize: 15,
-                  color: Colors.white54,
-                ),
-              ),
-            ],
-          ),
+  _AuthRouterNotifier(this._ref) {
+    _authState = _ref.read(authControllerProvider);
+    _ref.listen<AuthState>(authControllerProvider, (_, next) {
+      _authState = next;
+      notifyListeners();
+    });
+  }
+
+  AuthState get state => _authState;
+}
+
+/// Router notifier provider — tek instance.
+final _authRouterNotifierProvider = Provider<_AuthRouterNotifier>((ref) {
+  return _AuthRouterNotifier(ref);
+});
+
+/// GoRouter provider — Riverpod ile auth state'i dinler.
+/// Auth durumuna göre otomatik yönlendirme yapar.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final notifier = ref.read(_authRouterNotifierProvider);
+
+  return GoRouter(
+    initialLocation: AppRoutes.onboarding,
+    debugLogDiagnostics: true,
+    refreshListenable: notifier,
+
+    // ── Auth Redirect Guard ──
+    redirect: (context, state) {
+      final authState = notifier.state;
+      final isAuthenticated = authState.status == AuthStatus.authenticated;
+      final currentPath = state.matchedLocation;
+
+      // Giriş yapılmışsa → rolüne göre yönlendir
+      if (isAuthenticated) {
+        // Onboarding veya login sayfasındaysa → rol bazlı dashboard'a yönlendir
+        if (currentPath == AppRoutes.onboarding ||
+            currentPath == AppRoutes.login) {
+          if (authState.role == 'admin') {
+            return AppRoutes.adminDashboard;
+          } else if (authState.role == 'member') {
+            return AppRoutes.memberHome;
+          }
+        }
+        return null; // Zaten doğru yerdeyse dokunma
+      }
+
+      // Giriş yapılmamışsa → korumalı sayfalara erişimi engelle
+      final publicRoutes = [
+        AppRoutes.onboarding,
+        AppRoutes.login,
+        AppRoutes.register,
+      ];
+
+      if (!publicRoutes.contains(currentPath)) {
+        return AppRoutes.onboarding;
+      }
+
+      return null; // Public route'taysa dokunma
+    },
+
+    routes: [
+      // ── Onboarding — Başlangıç ekranı ──
+      GoRoute(
+        path: AppRoutes.onboarding,
+        name: 'onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+
+      // ── Admin Dashboard ──
+      GoRoute(
+        path: AppRoutes.adminDashboard,
+        name: 'admin-dashboard',
+        builder: (context, state) => const AdminDashboardScreen(),
+      ),
+
+      // ── Member Home ──
+      GoRoute(
+        path: AppRoutes.memberHome,
+        name: 'member-home',
+        builder: (context, state) => const MemberHomeScreen(),
+      ),
+
+      // ── Auth Route'ları (Placeholder) ──
+      GoRoute(
+        path: AppRoutes.login,
+        name: 'login',
+        builder: (context, state) => const Scaffold(
+          body: Center(child: Text('Giriş Ekranı — Yakında')),
         ),
       ),
-    ),
-  ],
-
-  // TODO: Auth redirect guard eklenecek
-  // redirect: (context, state) { ... },
-);
+      GoRoute(
+        path: AppRoutes.register,
+        name: 'register',
+        builder: (context, state) => const Scaffold(
+          body: Center(child: Text('Kayıt Ekranı — Yakında')),
+        ),
+      ),
+    ],
+  );
+});

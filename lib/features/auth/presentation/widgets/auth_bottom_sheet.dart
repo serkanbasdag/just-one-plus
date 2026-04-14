@@ -6,7 +6,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -190,7 +189,7 @@ class _AuthBottomSheetContentState
                 ),
                 const SizedBox(height: 20),
 
-                // ── Kayıt linki ──
+                // ── Kayıt linki — Şimdilik "Yakında" ──
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -201,17 +200,12 @@ class _AuthBottomSheetContentState
                         color: Colors.white.withOpacity(0.5),
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () {
-                        // TODO: Kayıt akışı eklenecek
-                      },
-                      child: Text(
-                        'Kayıt Ol',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
+                    Text(
+                      'Yakında',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withOpacity(0.3),
                       ),
                     ),
                   ],
@@ -297,7 +291,9 @@ class _AuthBottomSheetContentState
     );
   }
 
-  /// Giriş işlemi — AuthController üzerinden.
+  /// Giriş işlemi — AuthController üzerinden mock login.
+  /// Başarılı girişte bottom sheet kapanır, router redirect
+  /// otomatik olarak rol bazlı yönlendirme yapar.
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -310,21 +306,22 @@ class _AuthBottomSheetContentState
           );
 
       if (mounted) {
-        // Bottom sheet'i kapat
+        // Bottom sheet'i kapat — router redirect yönlendirmeyi halleder
         Navigator.of(context).pop();
-        // /home rotasına yönlendir
-        context.go('/home');
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Giriş başarısız: ${e.toString()}',
+              'Hatalı e-posta veya şifre.',
               style: GoogleFonts.inter(fontSize: 14),
             ),
-            backgroundColor: AppColors.surfaceHigh,
+            backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         );
       }

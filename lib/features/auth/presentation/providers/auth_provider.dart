@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Auth Controller (Riverpod)
-// Supabase email/şifre auth state yönetimi.
+// Mock login ile rol bazlı yönlendirme testi.
+// Supabase entegrasyonu ileride aktif edilecek.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 // ── Auth Durumları ──
 
@@ -26,102 +26,80 @@ enum AuthStatus {
   error,
 }
 
-/// Auth state — durum + hata mesajı.
+/// Auth state — durum + kullanıcı rolü + hata mesajı.
 class AuthState {
   final AuthStatus status;
   final String? errorMessage;
-  final User? user;
+  final String? role; // 'admin' veya 'member'
+  final String? email;
 
   const AuthState({
     this.status = AuthStatus.initial,
     this.errorMessage,
-    this.user,
+    this.role,
+    this.email,
   });
 
   AuthState copyWith({
     AuthStatus? status,
     String? errorMessage,
-    User? user,
+    String? role,
+    String? email,
   }) {
     return AuthState(
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,
-      user: user ?? this.user,
+      role: role ?? this.role,
+      email: email ?? this.email,
     );
   }
 }
 
 // ── Auth Controller ──
 
-/// Supabase auth işlemlerini yöneten StateNotifier.
+/// Mock auth işlemlerini yöneten StateNotifier.
+/// Test aşamasında Supabase yerine sabit kimlik bilgileri kullanılır.
 class AuthController extends StateNotifier<AuthState> {
-  AuthController() : super(const AuthState()) {
-    _init();
-  }
+  AuthController() : super(const AuthState(status: AuthStatus.unauthenticated));
 
-  final _supabase = Supabase.instance.client;
-
-  /// Başlangıçta mevcut oturumu kontrol et.
-  void _init() {
-    final session = _supabase.auth.currentSession;
-    if (session != null) {
-      state = AuthState(
-        status: AuthStatus.authenticated,
-        user: _supabase.auth.currentUser,
-      );
-    } else {
-      state = const AuthState(status: AuthStatus.unauthenticated);
-    }
-
-    // Oturum değişikliklerini dinle
-    _supabase.auth.onAuthStateChange.listen((data) {
-      final event = data.event;
-      if (event == AuthChangeEvent.signedIn) {
-        state = AuthState(
-          status: AuthStatus.authenticated,
-          user: data.session?.user,
-        );
-      } else if (event == AuthChangeEvent.signedOut) {
-        state = const AuthState(status: AuthStatus.unauthenticated);
-      }
-    });
-  }
-
-  /// Email + şifre ile giriş yap.
+  /// Email + şifre ile mock giriş yap.
+  ///
+  /// Test kullanıcıları:
+  /// - admin@test.com / 123456 → role: admin
+  /// - member@test.com / 123456 → role: member
   Future<void> login({
     required String email,
     required String password,
   }) async {
     state = state.copyWith(status: AuthStatus.loading);
 
-    try {
-      final response = await _supabase.auth.signInWithPassword(
-        email: email,
-        password: password,
-      );
+    // Gerçekçi bir gecikme simüle et
+    await Future.delayed(const Duration(milliseconds: 600));
 
+    // ── Mock kullanıcı doğrulama ──
+    if (email == 'admin@test.com' && password == '123456') {
       state = AuthState(
         status: AuthStatus.authenticated,
-        user: response.user,
+        role: 'admin',
+        email: email,
       );
-    } on AuthException catch (e) {
+    } else if (email == 'member@test.com' && password == '123456') {
       state = AuthState(
-        status: AuthStatus.error,
-        errorMessage: e.message,
+        status: AuthStatus.authenticated,
+        role: 'member',
+        email: email,
       );
-      rethrow;
-    } catch (e) {
-      state = AuthState(
+    } else {
+      state = const AuthState(
         status: AuthStatus.error,
-        errorMessage: 'Beklenmeyen bir hata oluştu.',
+        errorMessage: 'Hatalı e-posta veya şifre.',
       );
-      rethrow;
+      throw Exception('Hatalı e-posta veya şifre.');
     }
   }
 
   /// Oturumu kapat.
   Future<void> logout() async {
-    await _supabase.auth.signOut();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 }
