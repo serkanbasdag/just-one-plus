@@ -450,7 +450,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildExerciseLibraryCard() {
-    return Container(
+    return GestureDetector(
+      onTap: () => context.push(AppRoutes.exerciseLibrary),
+      child: Container(
       width: double.infinity,
       height: 180,
       decoration: BoxDecoration(
@@ -513,6 +515,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

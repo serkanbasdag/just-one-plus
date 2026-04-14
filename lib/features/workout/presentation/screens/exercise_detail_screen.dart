@@ -1,0 +1,430 @@
+// ─────────────────────────────────────────────────────
+// Just One+ — Egzersiz Detay Ekranı
+// Temiz beyaz ansiklopedi görünümü, video placeholder,
+// egzersiz açıklaması ve hedef kas anatomisi.
+// ─────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../domain/models/exercise_model.dart';
+
+class ExerciseDetailScreen extends StatefulWidget {
+  final ExerciseModel exercise;
+
+  const ExerciseDetailScreen({super.key, required this.exercise});
+
+  @override
+  State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
+}
+
+class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
+  bool _isFavorite = false;
+
+  ExerciseModel get _ex => widget.exercise;
+
+  /// Egzersiz açıklamaları (mock — ileride API'den gelecek)
+  String get _description {
+    final descriptions = {
+      'Bench Press':
+          'Sırt üstü bench\'e uzanın. Barı göğüs hizasında kavrayın. '
+              'Barı kontrollü şekilde göğsünüze indirin, ardından yukarı itin. '
+              'Dirseklerinizi 45 derece açıda tutun. Nefes kontrolünü sağlayın: '
+              'indirirken nefes alın, iterken verin.',
+      'Squat':
+          'Ayaklarınızı omuz genişliğinde açın. Barı trapezlerinize yerleştirin. '
+              'Kalçanızı geriye iterek diz kırışımının altına inin. '
+              'Sırtınızı düz tutun, dizleriniz ayak uçlarınızı geçmesin. '
+              'Topuklarınıza basarak yukarı kalkın.',
+      'Deadlift':
+          'Barın önünde ayaklarınız kalça genişliğinde durun. '
+              'Eğilerek barı kavrayın. Sırtınızı düz tutarak kalçanızı iterek kalkın. '
+              'Bar vücudunuza yakın hareket etmeli. '
+              'Tam dik pozisyona geldiğinizde kalçanızı sıkın.',
+    };
+    return descriptions[_ex.name] ??
+        '${_ex.name} egzersizi ${_ex.targetMuscle.toLowerCase()} bölgesini hedef alır. '
+            '${_ex.equipment} ekipmanı kullanılarak gerçekleştirilir. '
+            'Hareketi kontrollü ve doğru formda yapmanız, '
+            'hem veriminizi artırır hem de sakatlanma riskini azaltır. '
+            'Her sette tam hareket açıklığı (ROM) sağlamaya özen gösterin.';
+  }
+
+  /// Ekipman ikonları
+  IconData get _equipmentIcon {
+    switch (_ex.equipment) {
+      case 'Barbell':
+        return Icons.fitness_center_rounded;
+      case 'Dumbbell':
+        return Icons.fitness_center_rounded;
+      case 'Kablo':
+        return Icons.cable_rounded;
+      case 'Makine':
+        return Icons.precision_manufacturing_rounded;
+      case 'Bodyweight':
+        return Icons.accessibility_new_rounded;
+      default:
+        return Icons.fitness_center_rounded;
+    }
+  }
+
+  /// Egzersiz tipi ikonları
+  IconData get _typeIcon {
+    switch (_ex.targetMuscle) {
+      case 'Göğüs':
+        return Icons.expand_rounded;
+      case 'Sırt':
+        return Icons.swap_vert_rounded;
+      case 'Bacak':
+        return Icons.directions_walk_rounded;
+      case 'Omuz':
+        return Icons.open_with_rounded;
+      case 'Kol':
+        return Icons.front_hand_rounded;
+      case 'Core':
+        return Icons.self_improvement_rounded;
+      default:
+        return Icons.fitness_center_rounded;
+    }
+  }
+
+  void _share() {
+    Share.share(
+      'Just One+ Egzersiz: ${_ex.name}\n'
+      'Hedef: ${_ex.targetMuscle}\n'
+      'Ekipman: ${_ex.equipment}',
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BUILD
+  // ═══════════════════════════════════════════════════
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          // ── Header ──
+          SliverToBoxAdapter(child: _buildHeader()),
+          // ── Video Placeholder ──
+          SliverToBoxAdapter(child: _buildVideoArea()),
+          // ── İçerik ──
+          SliverToBoxAdapter(child: _buildContent()),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // HEADER — Geri + Favori + Paylaş
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildHeader() {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Geri butonu
+            GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: Colors.black,
+                  size: 18,
+                ),
+              ),
+            ),
+
+            // Sağ üst ikonlar
+            Row(
+              children: [
+                // Favori
+                GestureDetector(
+                  onTap: () => setState(() => _isFavorite = !_isFavorite),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      transitionBuilder: (child, anim) =>
+                          ScaleTransition(scale: anim, child: child),
+                      child: Icon(
+                        _isFavorite
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        key: ValueKey(_isFavorite),
+                        color: _isFavorite ? Colors.red : Colors.black,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // Paylaş
+                GestureDetector(
+                  onTap: _share,
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.share_rounded,
+                      color: Colors.black,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // VİDEO / GÖRSEL ALANI
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildVideoArea() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+      height: 220,
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Egzersiz ikon placeholder
+          Icon(
+            _equipmentIcon,
+            size: 80,
+            color: Colors.grey.shade300,
+          ),
+          // Play butonu
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.7),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.15),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.play_arrow_rounded,
+              color: Colors.white,
+              size: 32,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // İÇERİK — Ad, Tip/Ekipman, Nasıl Yapılır, Hedef
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildContent() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Egzersiz Adı ──
+          Text(
+            _ex.name,
+            style: GoogleFonts.outfit(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // ── Tip + Ekipman kartları ──
+          Row(
+            children: [
+              Expanded(child: _buildInfoCard('EGZERSİZ TİPİ', _ex.targetMuscle, _typeIcon)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildInfoCard('EKİPMAN', _ex.equipment, _equipmentIcon)),
+            ],
+          ),
+          const SizedBox(height: 32),
+
+          // ── Nasıl Yapılır ──
+          Text(
+            'NASIL YAPILIR',
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade400,
+              letterSpacing: 1.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _description,
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              color: Colors.grey.shade700,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 32),
+
+          // ── Hedef Bölge ──
+          Text(
+            'HEDEF BÖLGE',
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade400,
+              letterSpacing: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _buildTargetMuscleVisual(),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BİLGİ KARTI (Tip / Ekipman)
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildInfoCard(String label, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade400,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(icon, size: 20, color: Colors.black87),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  value,
+                  style: GoogleFonts.outfit(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // HEDEF KAS ANATOMİSİ (Placeholder)
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildTargetMuscleVisual() {
+    // Kas grubuna göre vücut bölgelerini vurgulayan gösterge
+    final muscleColors = {
+      'Göğüs': const Color(0xFFE53935),
+      'Sırt': const Color(0xFF1E88E5),
+      'Bacak': const Color(0xFF43A047),
+      'Omuz': const Color(0xFFFB8C00),
+      'Kol': const Color(0xFF8E24AA),
+      'Core': const Color(0xFF00ACC1),
+    };
+
+    final color = muscleColors[_ex.targetMuscle] ?? Colors.grey;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.15)),
+      ),
+      child: Column(
+        children: [
+          // Vücut ikonu
+          Icon(
+            Icons.accessibility_new_rounded,
+            size: 80,
+            color: color.withOpacity(0.5),
+          ),
+          const SizedBox(height: 16),
+          // Vurgulanan bölge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              _ex.targetMuscle,
+              style: GoogleFonts.outfit(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Birincil hedef kas grubu',
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              color: Colors.grey.shade500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

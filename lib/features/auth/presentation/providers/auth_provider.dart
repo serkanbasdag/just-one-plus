@@ -30,7 +30,7 @@ enum AuthStatus {
 class AuthState {
   final AuthStatus status;
   final String? errorMessage;
-  final String? role; // 'admin' veya 'member'
+  final String? role; // 'trainer' veya 'member'
   final String? email;
 
   const AuthState({
@@ -65,7 +65,7 @@ class AuthController extends StateNotifier<AuthState> {
   /// Email + şifre ile mock giriş yap.
   ///
   /// Test kullanıcıları:
-  /// - admin@test.com / 123456 → role: admin
+  /// - trainer@test.com / 123456 → role: trainer
   /// - member@test.com / 123456 → role: member
   Future<void> login({
     required String email,
@@ -77,10 +77,10 @@ class AuthController extends StateNotifier<AuthState> {
     await Future.delayed(const Duration(milliseconds: 600));
 
     // ── Mock kullanıcı doğrulama ──
-    if (email == 'admin@test.com' && password == '123456') {
+    if (email == 'trainer@test.com' && password == '123456') {
       state = AuthState(
         status: AuthStatus.authenticated,
-        role: 'admin',
+        role: 'trainer',
         email: email,
       );
     } else if (email == 'member@test.com' && password == '123456') {

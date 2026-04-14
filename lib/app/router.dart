@@ -13,6 +13,7 @@ import '../features/auth/presentation/screens/onboarding_screen.dart';
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../features/member/presentation/screens/member_home_screen.dart';
 import '../features/workout/presentation/screens/active_workout_screen.dart';
+import '../features/workout/presentation/screens/exercise_library_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -21,7 +22,7 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
-  static const String adminDashboard = '/admin-dashboard';
+  static const String trainerDashboard = '/trainer-dashboard';
   static const String memberHome = '/member-home';
   static const String workouts = '/workouts';
   static const String workoutDetail = '/workouts/:id';
@@ -31,6 +32,7 @@ abstract final class AppRoutes {
   static const String paywall = '/subscription/paywall';
   static const String settings = '/settings';
   static const String activeWorkout = '/active-workout';
+  static const String exerciseLibrary = '/exercise-library';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -79,8 +81,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // Onboarding veya login sayfasındaysa → rol bazlı dashboard'a yönlendir
         if (currentPath == AppRoutes.onboarding ||
             currentPath == AppRoutes.login) {
-          if (authState.role == 'admin') {
-            return AppRoutes.adminDashboard;
+          if (authState.role == 'trainer') {
+            return AppRoutes.trainerDashboard;
           } else if (authState.role == 'member') {
             return AppRoutes.memberHome;
           }
@@ -110,10 +112,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OnboardingScreen(),
       ),
 
-      // ── Admin Dashboard ──
+      // ── Trainer Dashboard ──
       GoRoute(
-        path: AppRoutes.adminDashboard,
-        name: 'admin-dashboard',
+        path: AppRoutes.trainerDashboard,
+        name: 'trainer-dashboard',
         builder: (context, state) => const AdminDashboardScreen(),
       ),
 
@@ -129,6 +131,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.activeWorkout,
         name: 'active-workout',
         builder: (context, state) => const ActiveWorkoutScreen(),
+      ),
+
+      // ── Exercise Library ──
+      GoRoute(
+        path: AppRoutes.exerciseLibrary,
+        name: 'exercise-library',
+        builder: (context, state) => const ExerciseLibraryScreen(),
       ),
 
       // ── Auth Route'ları (Placeholder) ──
