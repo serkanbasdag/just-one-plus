@@ -354,9 +354,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Kronometre — flex:1
+                  // Kronometre — flex:3
                   Expanded(
-                    flex: 1,
+                    flex: 3,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -370,8 +370,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        SizedBox(
-                          width: 90,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Text(
                             _elapsedTime,
                             style: GoogleFonts.outfit(
@@ -379,6 +380,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                               letterSpacing: 2,
+                              height: 1.0,
                             ),
                           ),
                         ),
@@ -386,9 +388,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                     ),
                   ),
 
-                  // Müzik Çalar — flex:2 (merkez)
+                  // Müzik Çalar — flex:4 (merkez)
                   Expanded(
-                    flex: 2,
+                    flex: 4,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -477,9 +479,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                     ),
                   ),
 
-                  // Ağırlık — flex:1
+                  // Ağırlık — flex:3
                   Expanded(
-                    flex: 1,
+                    flex: 3,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
