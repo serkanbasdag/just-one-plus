@@ -30,6 +30,9 @@ dependencies:
   cached_network_image: ^3.4.1
   equatable: ^2.0.8
 
+  # Paylaşım
+  share_plus: ^10.1.4
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

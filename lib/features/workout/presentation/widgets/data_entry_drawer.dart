@@ -94,6 +94,24 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
     );
   }
 
+  void _showLimitWarning() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Maksimum limite ulaşıldı',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        backgroundColor: Colors.red.shade600,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -268,17 +286,33 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
         step = 100;
     }
 
+    // Tip bazlı limitler
+    int maxVal;
+    switch (_selectedType) {
+      case ExerciseInputType.reps:
+        maxVal = 100;
+      case ExerciseInputType.duration:
+        maxVal = 3600; // 60 dakika
+      case ExerciseInputType.distance:
+        maxVal = 50000; // 50 km
+    }
+
     return _buildStepperRow(
       label: label,
       displayValue: displayValue,
       onDecrement: () {
         setState(() {
-          _primaryValue = (_primaryValue - step).clamp(0, 9999);
+          _primaryValue = (_primaryValue - step).clamp(0, maxVal);
         });
       },
       onIncrement: () {
+        final newVal = _primaryValue + step;
+        if (newVal > maxVal) {
+          _showLimitWarning();
+          return;
+        }
         setState(() {
-          _primaryValue = (_primaryValue + step).clamp(0, 9999);
+          _primaryValue = newVal.clamp(0, maxVal);
         });
       },
     );
@@ -294,12 +328,17 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
       displayValue: _weight.toStringAsFixed(1),
       onDecrement: () {
         setState(() {
-          _weight = (_weight - 2.5).clamp(0, 999);
+          _weight = (_weight - 2.5).clamp(0, 500);
         });
       },
       onIncrement: () {
+        final newVal = _weight + 2.5;
+        if (newVal > 500) {
+          _showLimitWarning();
+          return;
+        }
         setState(() {
-          _weight = (_weight + 2.5).clamp(0, 999);
+          _weight = newVal.clamp(0, 500);
         });
       },
     );

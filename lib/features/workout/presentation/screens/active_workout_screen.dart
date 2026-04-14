@@ -9,9 +9,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/models/exercise_model.dart';
+import '../../data/local_workout_repository.dart';
 import '../widgets/exercise_selection_sheet.dart';
 import '../widgets/data_entry_drawer.dart';
 
@@ -35,6 +37,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   // ── Antrenman bilgileri ──
   String _workoutName = '${_dayName()} Antrenmanı';
   String _workoutNote = '';
+
+  // ── Müzik çalar state ──
+  bool _isMusicPlaying = false;
+
+  // ── Offline/Sync ──
+  final LocalWorkoutRepository _localRepo = LocalWorkoutRepository();
+  bool get _isOnline => _localRepo.isOnline;
 
   // ── Eklenen egzersizler (boş başlar) ──
   final List<_ExerciseEntry> _exercises = [];
@@ -158,6 +167,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     _stopwatch.stop();
     _timer.cancel();
 
+    final shareText =
+        'Just One+ ile harika bir antrenman tamamladım! '
+        'Süre: $_elapsedTime, Tonaj: ${_totalVolume.toStringAsFixed(0)} Kg';
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -185,6 +198,34 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           ],
         ),
         actions: [
+          // Paylaş butonu
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: OutlinedButton.icon(
+              onPressed: () => Share.share(shareText),
+              icon: const Icon(Icons.share_rounded, size: 18),
+              label: Text(
+                'Paylaş',
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: BorderSide(
+                  color: AppColors.primary.withOpacity(0.3),
+                  width: 1,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Tamam butonu
           SizedBox(
             width: double.infinity,
             height: 48,
@@ -293,6 +334,17 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                       color: AppColors.primary.withOpacity(0.45),
                       size: 16,
                     ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Sync ikonu
+                  Icon(
+                    _isOnline
+                        ? Icons.cloud_done_outlined
+                        : Icons.cloud_off_outlined,
+                    color: _isOnline
+                        ? AppColors.primary.withOpacity(0.45)
+                        : Colors.red.withOpacity(0.6),
+                    size: 16,
                   ),
                 ],
               ),
@@ -427,21 +479,19 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                   color: Colors.black,
                 ),
                 decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.white,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: Colors.black.withOpacity(0.12),
-                    ),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: Colors.black.withOpacity(0.12),
-                    ),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -472,6 +522,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                   color: Colors.black87,
                 ),
                 decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.white,
                   hintText: 'Antrenman hakkında notlarını yaz...',
                   hintStyle: GoogleFonts.inter(
                     fontSize: 14,
@@ -480,15 +532,11 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                   contentPadding: const EdgeInsets.all(16),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: Colors.black.withOpacity(0.12),
-                    ),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: Colors.black.withOpacity(0.12),
-                    ),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -581,10 +629,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   Widget _buildExerciseList() {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Now Playing müzik çalar
+          _buildNowPlayingBar(),
+          const SizedBox(height: 16),
 
           // Egzersiz kartları
           ...List.generate(_exercises.length, (i) {
@@ -596,6 +647,97 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           }),
           const SizedBox(height: 12),
           _buildAddExerciseButton(),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // NOW PLAYING BAR — Kompakt müzik kontrolü
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildNowPlayingBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0C0C0C),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.primary.withOpacity(0.08),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          // Albüm kapağı placeholder
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(8),
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.primary.withOpacity(0.3),
+                  AppColors.primary.withOpacity(0.1),
+                ],
+              ),
+            ),
+            child: Icon(
+              Icons.music_note_rounded,
+              color: AppColors.primary.withOpacity(0.6),
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Şarkı bilgisi
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Workout Mix',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  'Spotify',
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    color: AppColors.primary.withOpacity(0.45),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Play/Pause
+          GestureDetector(
+            onTap: () => setState(() => _isMusicPlaying = !_isMusicPlaying),
+            child: Icon(
+              _isMusicPlaying
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Next
+          GestureDetector(
+            onTap: () {},
+            child: Icon(
+              Icons.skip_next_rounded,
+              color: AppColors.primary.withOpacity(0.6),
+              size: 24,
+            ),
+          ),
         ],
       ),
     );
