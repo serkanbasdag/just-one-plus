@@ -32,6 +32,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  // ── Pre-caching: Tüm görselleri ekran açılırken belleğe yükle ──
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (final item in OnboardingConstants.onboardingItems) {
+      precacheImage(AssetImage(item.imageUrl), context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     const items = OnboardingConstants.onboardingItems;
@@ -45,6 +54,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           PageView.builder(
             controller: _pageController,
             itemCount: items.length,
+            allowImplicitScrolling: true, // Komşu sayfaları önceden renderla
             onPageChanged: (index) {
               setState(() => _currentPage = index);
             },
