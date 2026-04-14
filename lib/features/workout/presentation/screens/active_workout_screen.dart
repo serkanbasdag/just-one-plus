@@ -1,8 +1,7 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Aktif Antrenman Kokpiti (Revize)
-// Boş başlayan serbest antrenman akışı.
-// Egzersiz seçim kütüphanesinden hareket eklenir.
-// Kompakt kart + genişletilebilir set tablosu.
+// Just One+ — Aktif Antrenman Kokpiti (v3 — White Card UI)
+// Beyaz egzersiz kartları, swipe-to-delete,
+// smart data drawer ile stepper veri girişi.
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
@@ -14,8 +13,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/models/exercise_model.dart';
 import '../widgets/exercise_selection_sheet.dart';
+import '../widgets/data_entry_drawer.dart';
 
-/// Aktif Antrenman Kokpiti — Performans izleme ekranı.
+/// Aktif Antrenman Kokpiti — Beyaz kart tabanlı performans ekranı.
 class ActiveWorkoutScreen extends StatefulWidget {
   const ActiveWorkoutScreen({super.key});
 
@@ -52,14 +52,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   void dispose() {
     _timer.cancel();
     _stopwatch.stop();
-    // TextField controller'ları temizle
-    for (final entry in _exercises) {
-      for (final set in entry.sets) {
-        set.weightController.dispose();
-        set.repsController.dispose();
-        set.rpeController.dispose();
-      }
-    }
     super.dispose();
   }
 
@@ -74,43 +66,80 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   Future<void> _addExercise() async {
     final selected = await showExerciseSelectionSheet(context);
     if (selected != null && mounted) {
+      final entry = _ExerciseEntry(exercise: selected);
+
+      // Direkt drawer aç
+      if (!mounted) return;
+      final result = await showDataEntryDrawer(
+        context,
+        exerciseName: selected.name,
+      );
+
+      if (result != null) {
+        entry.data = result;
+      }
+
       setState(() {
-        _exercises.add(_ExerciseEntry(
-          exercise: selected,
-          sets: [
-            _SetRowData(setNumber: 1),
-          ],
-        ));
+        _exercises.add(entry);
+        _recalculateVolume();
       });
     }
   }
 
-  // ── Set ekleme ──
-  void _addSetToExercise(int exerciseIndex) {
-    setState(() {
-      final entry = _exercises[exerciseIndex];
-      entry.sets.add(_SetRowData(setNumber: entry.sets.length + 1));
-    });
+  // ── Data drawer aç (düzenle/kopyala) ──
+  Future<void> _openDataDrawer(int index) async {
+    final entry = _exercises[index];
+    final result = await showDataEntryDrawer(
+      context,
+      exerciseName: entry.exercise.name,
+      currentData: entry.data,
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        entry.data = result;
+        _recalculateVolume();
+      });
+    }
   }
 
-  // ── Set onaylama + tonaj hesabı ──
-  void _toggleSetCompletion(int exerciseIndex, int setIndex) {
+  // ── Kopyala (aynı hareketten bir tane daha ekle) ──
+  Future<void> _duplicateExercise(int index) async {
+    final entry = _exercises[index];
+    final newEntry = _ExerciseEntry(exercise: entry.exercise);
+
+    // Data drawer aç
+    if (!mounted) return;
+    final result = await showDataEntryDrawer(
+      context,
+      exerciseName: entry.exercise.name,
+      currentData: entry.data,
+    );
+
+    if (result != null && mounted) {
+      newEntry.data = result;
+      setState(() {
+        _exercises.insert(index + 1, newEntry);
+        _recalculateVolume();
+      });
+    }
+  }
+
+  // ── Silme ──
+  void _removeExercise(int index) {
     setState(() {
-      final set = _exercises[exerciseIndex].sets[setIndex];
-      set.isCompleted = !set.isCompleted;
+      _exercises.removeAt(index);
       _recalculateVolume();
     });
   }
 
+  // ── Tonaj hesapla ──
   void _recalculateVolume() {
     _totalVolume = 0;
     for (final entry in _exercises) {
-      for (final set in entry.sets) {
-        if (set.isCompleted) {
-          final w = double.tryParse(set.weightController.text) ?? 0;
-          final r = int.tryParse(set.repsController.text) ?? 0;
-          _totalVolume += w * r;
-        }
+      if (entry.data != null &&
+          entry.data!.type == ExerciseInputType.reps) {
+        _totalVolume += entry.data!.primaryValue * entry.data!.weight;
       }
     }
   }
@@ -119,15 +148,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   void _finishWorkout() {
     _stopwatch.stop();
     _timer.cancel();
-
-    final completedSets = _exercises.fold<int>(
-      0,
-      (sum, e) => sum + e.sets.where((s) => s.isCompleted).length,
-    );
-    final totalSets = _exercises.fold<int>(
-      0,
-      (sum, e) => sum + e.sets.length,
-    );
 
     showDialog(
       context: context,
@@ -145,16 +165,14 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildSummaryRow('Süre', _elapsedTime),
+            _summaryRow('Süre', _elapsedTime),
             const SizedBox(height: 8),
-            _buildSummaryRow(
+            _summaryRow(
               'Toplam Tonaj',
               '${_totalVolume.toStringAsFixed(0)} Kg',
             ),
             const SizedBox(height: 8),
-            _buildSummaryRow('Egzersiz', '${_exercises.length}'),
-            const SizedBox(height: 8),
-            _buildSummaryRow('Set', '$completedSets/$totalSets'),
+            _summaryRow('Hareket', '${_exercises.length}'),
           ],
         ),
         actions: [
@@ -187,7 +205,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     );
   }
 
-  Widget _buildSummaryRow(String label, String value) {
+  Widget _summaryRow(String label, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -207,36 +225,22 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     );
   }
 
+  // ═══════════════════════════════════════════════════
+  // BUILD
+  // ═══════════════════════════════════════════════════
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Column(
         children: [
-          // ── Sticky Header ──
           _buildStickyHeader(),
-
-          // ── Scrollable Body ──
           Expanded(
             child: _exercises.isEmpty
                 ? _buildEmptyState()
-                : SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildWorkoutTitle(),
-                        const SizedBox(height: 20),
-                        ..._buildExerciseCards(),
-                        const SizedBox(height: 20),
-                        _buildAddExerciseButton(),
-                      ],
-                    ),
-                  ),
+                : _buildExerciseList(),
           ),
-
-          // ── Footer — Antrenmanı Bitir ──
           _buildFooter(),
         ],
       ),
@@ -256,7 +260,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
           child: Row(
             children: [
-              // ── Geri butonu ──
+              // Geri butonu
               GestureDetector(
                 onTap: () => context.pop(),
                 child: Container(
@@ -275,7 +279,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
               ),
               const SizedBox(width: 20),
 
-              // ── Kronometre ──
+              // Kronometre
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,7 +307,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                 ),
               ),
 
-              // ── Tonaj ──
+              // Tonaj
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -335,31 +339,85 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // EMPTY STATE — Hiç egzersiz eklenmediğinde
+  // EMPTY STATE
   // ═══════════════════════════════════════════════════
 
   Widget _buildEmptyState() {
     return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.fitness_center_rounded,
+              size: 64,
+              color: AppColors.primary.withOpacity(0.15),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'İlk egzersizini ekleyerek\nbaşla',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.outfit(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary.withOpacity(0.35),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 32),
+            _buildAddExerciseButton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // EGZERSİZ LİSTESİ — Beyaz kartlar
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildExerciseList() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.fitness_center_rounded,
-            size: 64,
-            color: AppColors.primary.withOpacity(0.15),
+          // Başlık
+          Row(
+            children: [
+              Text(
+                'Serbest Antrenman',
+                style: GoogleFonts.outfit(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: () {},
+                child: Icon(
+                  Icons.edit_outlined,
+                  color: AppColors.primary.withOpacity(0.4),
+                  size: 18,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
-          Text(
-            'İlk egzersizini ekleyerek\nbaşla',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primary.withOpacity(0.35),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 32),
+
+          // Egzersiz kartları
+          ...List.generate(_exercises.length, (i) {
+            final entry = _exercises[i];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildDismissibleCard(entry, i),
+            );
+          }),
+          const SizedBox(height: 12),
           _buildAddExerciseButton(),
         ],
       ),
@@ -367,51 +425,123 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ANTRENMAN BAŞLIĞI
+  // DISMISSIBLE CARD — Sağa kaydırarak silme
   // ═══════════════════════════════════════════════════
 
-  Widget _buildWorkoutTitle() {
-    return Row(
-      children: [
-        Text(
-          'Serbest Antrenman',
-          style: GoogleFonts.outfit(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-            letterSpacing: -0.3,
-          ),
+  Widget _buildDismissibleCard(_ExerciseEntry entry, int index) {
+    return Dismissible(
+      key: ValueKey('${entry.exercise.id}_$index'),
+      direction: DismissDirection.startToEnd,
+      onDismissed: (_) => _removeExercise(index),
+      background: Container(
+        decoration: BoxDecoration(
+          color: Colors.red.shade600,
+          borderRadius: BorderRadius.circular(12),
         ),
-        const SizedBox(width: 10),
-        GestureDetector(
-          onTap: () {},
-          child: Icon(
-            Icons.edit_outlined,
-            color: AppColors.primary.withOpacity(0.4),
-            size: 18,
-          ),
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 24),
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          color: Colors.white,
+          size: 28,
         ),
-      ],
+      ),
+      child: _buildWhiteCard(entry, index),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // EGZERSİZ KARTLARI — Kompakt + Genişletilebilir
+  // BEYAZ KART — Premium egzersiz kartı
   // ═══════════════════════════════════════════════════
 
-  List<Widget> _buildExerciseCards() {
-    return List.generate(_exercises.length, (i) {
-      final entry = _exercises[i];
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: _ExerciseExpandableCard(
-          entry: entry,
-          exerciseIndex: i,
-          onAddSet: () => _addSetToExercise(i),
-          onToggleSet: (setIdx) => _toggleSetCompletion(i, setIdx),
+  Widget _buildWhiteCard(_ExerciseEntry entry, int index) {
+    final exercise = entry.exercise;
+    final data = entry.data;
+
+    return GestureDetector(
+      onTap: () => _openDataDrawer(index),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.white.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-      );
-    });
+        child: Row(
+          children: [
+            // ── Sol: Egzersiz görseli placeholder ──
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.06),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.fitness_center_rounded,
+                color: Colors.black.withOpacity(0.4),
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+
+            // ── Orta: İsim + Özet bilgi ──
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    exercise.name,
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    data?.summaryText ?? 'Veri girmek için dokun',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: data != null
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: data != null
+                          ? Colors.black.withOpacity(0.7)
+                          : Colors.black.withOpacity(0.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Sağ: Kopyala ikonu ──
+            GestureDetector(
+              onTap: () => _duplicateExercise(index),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.06),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.copy_rounded,
+                  color: Colors.black.withOpacity(0.4),
+                  size: 18,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // ═══════════════════════════════════════════════════
@@ -419,32 +549,27 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildAddExerciseButton() {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: _exercises.isEmpty ? 40 : 0,
-      ),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: OutlinedButton.icon(
-          onPressed: _addExercise,
-          icon: const Icon(Icons.add_rounded, size: 20),
-          label: Text(
-            'Egzersiz Ekle',
-            style: GoogleFonts.outfit(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: OutlinedButton.icon(
+        onPressed: _addExercise,
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: Text(
+          'Egzersiz Ekle',
+          style: GoogleFonts.outfit(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
           ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.primary,
-            side: BorderSide(
-              color: AppColors.primary.withOpacity(0.3),
-              width: 1.5,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: BorderSide(
+            color: AppColors.primary.withOpacity(0.3),
+            width: 1.5,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
@@ -492,328 +617,12 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
 }
 
 // ═══════════════════════════════════════════════════
-// GENİŞLEYEBİLİR EGZERSİZ KARTI
+// VERİ MODELİ — Ekran-local mutable state
 // ═══════════════════════════════════════════════════
 
-class _ExerciseExpandableCard extends StatefulWidget {
-  final _ExerciseEntry entry;
-  final int exerciseIndex;
-  final VoidCallback onAddSet;
-  final ValueChanged<int> onToggleSet;
-
-  const _ExerciseExpandableCard({
-    required this.entry,
-    required this.exerciseIndex,
-    required this.onAddSet,
-    required this.onToggleSet,
-  });
-
-  @override
-  State<_ExerciseExpandableCard> createState() =>
-      _ExerciseExpandableCardState();
-}
-
-class _ExerciseExpandableCardState extends State<_ExerciseExpandableCard> {
-  bool _isExpanded = true; // İlk eklediğinde açık gelsin
-
-  @override
-  Widget build(BuildContext context) {
-    final exercise = widget.entry.exercise;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.08),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        children: [
-          // ── Kompakt Başlık (her zaman görünür) ──
-          GestureDetector(
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  // ── Sol: İkon ──
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceHigh,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.fitness_center_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-
-                  // ── Orta: İsim + bilgi ──
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exercise.name,
-                          style: GoogleFonts.outfit(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${exercise.targetMuscle} • ${widget.entry.sets.length} set',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: AppColors.primary.withOpacity(0.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // ── Sağ: Expand/Collapse ──
-                  AnimatedRotation(
-                    turns: _isExpanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.primary.withOpacity(0.4),
-                      size: 24,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Genişletilebilir Set Tablosu ──
-          AnimatedCrossFade(
-            firstChild: const SizedBox.shrink(),
-            secondChild: _buildSetTable(),
-            crossFadeState: _isExpanded
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 250),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSetTable() {
-    return Column(
-      children: [
-        Divider(
-          color: AppColors.primary.withOpacity(0.08),
-          height: 1,
-        ),
-
-        // ── Tablo başlıkları ──
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Row(
-            children: [
-              _header('SET', flex: 1),
-              _header('GEÇMİŞ', flex: 2),
-              _header('KG', flex: 2),
-              _header('TEKRAR', flex: 2),
-              _header('RPE', flex: 1),
-              const SizedBox(width: 40),
-            ],
-          ),
-        ),
-
-        // ── Set satırları ──
-        ...List.generate(
-          widget.entry.sets.length,
-          (i) => _buildSetRow(i),
-        ),
-
-        // ── + Set Ekle ──
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: GestureDetector(
-            onTap: widget.onAddSet,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.add_rounded,
-                  color: AppColors.primary.withOpacity(0.5),
-                  size: 18,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Set Ekle',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.primary.withOpacity(0.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _header(String label, {required int flex}) {
-    return Expanded(
-      flex: flex,
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.inter(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: AppColors.primary.withOpacity(0.35),
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSetRow(int index) {
-    final set = widget.entry.sets[index];
-    final done = set.isCompleted;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: done ? AppColors.primary.withOpacity(0.05) : Colors.transparent,
-      child: Row(
-        children: [
-          // Set numarası
-          Expanded(
-            flex: 1,
-            child: Text(
-              '${set.setNumber}',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: done ? AppColors.primary : Colors.white,
-              ),
-            ),
-          ),
-
-          // Ghost data
-          Expanded(
-            flex: 2,
-            child: Text(
-              '—',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontStyle: FontStyle.italic,
-                color: AppColors.primary.withOpacity(0.35),
-              ),
-            ),
-          ),
-
-          // Kg input
-          Expanded(flex: 2, child: _miniInput(set.weightController, 'Kg')),
-
-          // Rep input
-          Expanded(flex: 2, child: _miniInput(set.repsController, 'Rep')),
-
-          // RPE input
-          Expanded(flex: 1, child: _miniInput(set.rpeController, '')),
-
-          // Onay
-          GestureDetector(
-            onTap: () => widget.onToggleSet(index),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: done ? AppColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: done
-                      ? AppColors.primary
-                      : AppColors.primary.withOpacity(0.2),
-                  width: 1.5,
-                ),
-              ),
-              child: Icon(
-                Icons.check_rounded,
-                size: 18,
-                color: done
-                    ? Colors.black
-                    : AppColors.primary.withOpacity(0.2),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _miniInput(TextEditingController controller, String hint) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: TextField(
-        controller: controller,
-        textAlign: TextAlign.center,
-        keyboardType: TextInputType.number,
-        style: GoogleFonts.outfit(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: GoogleFonts.inter(
-            fontSize: 12,
-            color: AppColors.primary.withOpacity(0.2),
-          ),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          isDense: true,
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════
-// VERİ MODELLERİ (Ekran-local mutable state)
-// ═══════════════════════════════════════════════════
-
-/// Bir egzersiz ve ona ait setlerin ekran-local yönetimi.
 class _ExerciseEntry {
   final ExerciseModel exercise;
-  final List<_SetRowData> sets;
+  ExerciseEntryResult? data;
 
-  _ExerciseEntry({
-    required this.exercise,
-    required this.sets,
-  });
-}
-
-/// Tek bir set satırının mutable veri modeli.
-class _SetRowData {
-  final int setNumber;
-  bool isCompleted;
-
-  final TextEditingController weightController;
-  final TextEditingController repsController;
-  final TextEditingController rpeController;
-
-  _SetRowData({
-    required this.setNumber,
-    this.isCompleted = false,
-  })  : weightController = TextEditingController(),
-        repsController = TextEditingController(),
-        rpeController = TextEditingController();
+  _ExerciseEntry({required this.exercise, this.data});
 }

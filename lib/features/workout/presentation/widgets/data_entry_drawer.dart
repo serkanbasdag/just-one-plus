@@ -1,0 +1,422 @@
+// ─────────────────────────────────────────────────────
+// Just One+ — Smart Data Entry Drawer (Bottom Sheet)
+// Stepper bazlı veri girişi: Tekrar/Süre/Mesafe + Ağırlık.
+// Beyaz arka planlı, dokunmatik dostu premium tasarım.
+// ─────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Egzersiz tipi — veri giriş alanlarını belirler.
+enum ExerciseInputType { reps, duration, distance }
+
+/// Drawer'dan dönen veri.
+class ExerciseEntryResult {
+  final ExerciseInputType type;
+  final int primaryValue; // Tekrar sayısı, saniye veya metre
+  final double weight; // Kg
+
+  const ExerciseEntryResult({
+    required this.type,
+    required this.primaryValue,
+    required this.weight,
+  });
+
+  /// Kart özet metni (ör: "12 × 30 kg", "00:45", "500 m")
+  String get summaryText {
+    switch (type) {
+      case ExerciseInputType.reps:
+        return '$primaryValue × ${weight.toStringAsFixed(0)} kg';
+      case ExerciseInputType.duration:
+        final min = primaryValue ~/ 60;
+        final sec = primaryValue % 60;
+        return '${min.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+      case ExerciseInputType.distance:
+        return '${primaryValue}m • ${weight.toStringAsFixed(0)} kg';
+    }
+  }
+}
+
+/// Smart Data Entry Drawer'ını açar.
+///
+/// Seçilen hareketin adı ve mevcut verileri parametre olarak alır.
+/// Kullanıcı "KAYDET"e bastığında [ExerciseEntryResult] döner.
+Future<ExerciseEntryResult?> showDataEntryDrawer(
+  BuildContext context, {
+  required String exerciseName,
+  ExerciseEntryResult? currentData,
+}) {
+  return showModalBottomSheet<ExerciseEntryResult>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _DataEntryDrawer(
+      exerciseName: exerciseName,
+      initialData: currentData,
+    ),
+  );
+}
+
+class _DataEntryDrawer extends StatefulWidget {
+  final String exerciseName;
+  final ExerciseEntryResult? initialData;
+
+  const _DataEntryDrawer({
+    required this.exerciseName,
+    this.initialData,
+  });
+
+  @override
+  State<_DataEntryDrawer> createState() => _DataEntryDrawerState();
+}
+
+class _DataEntryDrawerState extends State<_DataEntryDrawer> {
+  late ExerciseInputType _selectedType;
+  late int _primaryValue;
+  late double _weight;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedType = widget.initialData?.type ?? ExerciseInputType.reps;
+    _primaryValue = widget.initialData?.primaryValue ?? 12;
+    _weight = widget.initialData?.weight ?? 20;
+  }
+
+  void _save() {
+    Navigator.of(context).pop(
+      ExerciseEntryResult(
+        type: _selectedType,
+        primaryValue: _primaryValue,
+        weight: _weight,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            0,
+            24,
+            MediaQuery.of(context).viewInsets.bottom + 16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Tutamaç ──
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+
+              // ── Üst Bar: Kapat + Başlık ──
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const SizedBox(width: 36),
+                  Expanded(
+                    child: Text(
+                      widget.exerciseName,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.outfit(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: Colors.black.withOpacity(0.5),
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+
+              // ── Egzersiz Tipi Segmenti ──
+              _buildTypeSegment(),
+              const SizedBox(height: 32),
+
+              // ── Birincil Veri (Tekrar / Süre / Mesafe) ──
+              _buildPrimarySection(),
+              const SizedBox(height: 28),
+
+              // ── Ağırlık ──
+              if (_selectedType != ExerciseInputType.duration) ...[
+                _buildWeightSection(),
+                const SizedBox(height: 32),
+              ],
+
+              // ── Kaydet Butonu ──
+              _buildSaveButton(),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // TİP SEÇİMİ — 3 segment
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildTypeSegment() {
+    return Row(
+      children: ExerciseInputType.values.map((type) {
+        final isSelected = type == _selectedType;
+        return Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => _selectedType = type),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: EdgeInsets.only(
+                right: type != ExerciseInputType.distance ? 8 : 0,
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.black : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected
+                      ? Colors.black
+                      : Colors.black.withOpacity(0.15),
+                  width: 1.5,
+                ),
+              ),
+              child: Text(
+                _typeLabel(type),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? Colors.white : Colors.black54,
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  String _typeLabel(ExerciseInputType type) {
+    switch (type) {
+      case ExerciseInputType.reps:
+        return 'Tekrar';
+      case ExerciseInputType.duration:
+        return 'Süre';
+      case ExerciseInputType.distance:
+        return 'Mesafe';
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BİRİNCİL VERİ — Stepper
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildPrimarySection() {
+    String label;
+    String displayValue;
+    int step;
+
+    switch (_selectedType) {
+      case ExerciseInputType.reps:
+        label = 'TEKRAR SAYISI';
+        displayValue = '$_primaryValue';
+        step = 1;
+      case ExerciseInputType.duration:
+        label = 'SÜRE (SANİYE)';
+        final min = _primaryValue ~/ 60;
+        final sec = _primaryValue % 60;
+        displayValue =
+            '${min.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+        step = 5;
+      case ExerciseInputType.distance:
+        label = 'MESAFE (METRE)';
+        displayValue = '$_primaryValue';
+        step = 50;
+    }
+
+    return _buildStepperRow(
+      label: label,
+      displayValue: displayValue,
+      onDecrement: () {
+        setState(() {
+          _primaryValue = (_primaryValue - step).clamp(0, 9999);
+        });
+      },
+      onIncrement: () {
+        setState(() {
+          _primaryValue = (_primaryValue + step).clamp(0, 9999);
+        });
+      },
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // AĞIRLIK — Stepper
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildWeightSection() {
+    return _buildStepperRow(
+      label: 'AĞIRLIK (KG)',
+      displayValue: _weight.toStringAsFixed(1),
+      onDecrement: () {
+        setState(() {
+          _weight = (_weight - 2.5).clamp(0, 999);
+        });
+      },
+      onIncrement: () {
+        setState(() {
+          _weight = (_weight + 2.5).clamp(0, 999);
+        });
+      },
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // GENERİK STEPPER ROW
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildStepperRow({
+    required String label,
+    required String displayValue,
+    required VoidCallback onDecrement,
+    required VoidCallback onIncrement,
+  }) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: Colors.black.withOpacity(0.4),
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // ── (-) butonu ──
+            _buildRoundButton(
+              icon: Icons.remove_rounded,
+              onTap: onDecrement,
+              color: Colors.red.shade600,
+            ),
+            const SizedBox(width: 32),
+
+            // ── Değer ──
+            SizedBox(
+              width: 120,
+              child: Text(
+                displayValue,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 48,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.black,
+                  letterSpacing: -1,
+                ),
+              ),
+            ),
+            const SizedBox(width: 32),
+
+            // ── (+) butonu ──
+            _buildRoundButton(
+              icon: Icons.add_rounded,
+              onTap: onIncrement,
+              color: Colors.black,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoundButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    required Color color,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Icon(icon, color: Colors.white, size: 28),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // KAYDET BUTONU
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildSaveButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        onPressed: _save,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: Text(
+          'KAYDET',
+          style: GoogleFonts.outfit(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1,
+          ),
+        ),
+      ),
+    );
+  }
+}
