@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Aktif Antrenman Kokpiti
-// Canlı kronometre, ghost data tablosu, RPE girişi.
-// Premium Pure Black/Silver performans ekranı.
+// Just One+ — Aktif Antrenman Kokpiti (Revize)
+// Boş başlayan serbest antrenman akışı.
+// Egzersiz seçim kütüphanesinden hareket eklenir.
+// Kompakt kart + genişletilebilir set tablosu.
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
@@ -11,7 +12,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../data/mock_workout_data.dart';
+import '../../domain/models/exercise_model.dart';
+import '../widgets/exercise_selection_sheet.dart';
 
 /// Aktif Antrenman Kokpiti — Performans izleme ekranı.
 class ActiveWorkoutScreen extends StatefulWidget {
@@ -30,27 +32,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   // ── Toplam tonaj ──
   double _totalVolume = 0;
 
-  // ── Mock set verileri (düzenlenebilir) ──
-  final List<_SetRowData> _sets = [
-    _SetRowData(
-      setNumber: 1,
-      ghostWeight: 100,
-      ghostReps: 8,
-      isCompleted: false,
-    ),
-    _SetRowData(
-      setNumber: 2,
-      ghostWeight: 100,
-      ghostReps: 8,
-      isCompleted: false,
-    ),
-    _SetRowData(
-      setNumber: 3,
-      ghostWeight: 95,
-      ghostReps: 10,
-      isCompleted: false,
-    ),
-  ];
+  // ── Eklenen egzersizler (boş başlar) ──
+  final List<_ExerciseEntry> _exercises = [];
 
   @override
   void initState() {
@@ -69,6 +52,14 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   void dispose() {
     _timer.cancel();
     _stopwatch.stop();
+    // TextField controller'ları temizle
+    for (final entry in _exercises) {
+      for (final set in entry.sets) {
+        set.weightController.dispose();
+        set.repsController.dispose();
+        set.rpeController.dispose();
+      }
+    }
     super.dispose();
   }
 
@@ -79,37 +70,64 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     return '$hours:$minutes:$seconds';
   }
 
-  void _toggleSetCompletion(int index) {
-    setState(() {
-      final set = _sets[index];
-      set.isCompleted = !set.isCompleted;
+  // ── Egzersiz ekleme ──
+  Future<void> _addExercise() async {
+    final selected = await showExerciseSelectionSheet(context);
+    if (selected != null && mounted) {
+      setState(() {
+        _exercises.add(_ExerciseEntry(
+          exercise: selected,
+          sets: [
+            _SetRowData(setNumber: 1),
+          ],
+        ));
+      });
+    }
+  }
 
-      // Tonaj hesapla
-      _totalVolume = 0;
-      for (final s in _sets) {
-        if (s.isCompleted) {
-          final w = double.tryParse(s.weightController.text) ?? 0;
-          final r = int.tryParse(s.repsController.text) ?? 0;
+  // ── Set ekleme ──
+  void _addSetToExercise(int exerciseIndex) {
+    setState(() {
+      final entry = _exercises[exerciseIndex];
+      entry.sets.add(_SetRowData(setNumber: entry.sets.length + 1));
+    });
+  }
+
+  // ── Set onaylama + tonaj hesabı ──
+  void _toggleSetCompletion(int exerciseIndex, int setIndex) {
+    setState(() {
+      final set = _exercises[exerciseIndex].sets[setIndex];
+      set.isCompleted = !set.isCompleted;
+      _recalculateVolume();
+    });
+  }
+
+  void _recalculateVolume() {
+    _totalVolume = 0;
+    for (final entry in _exercises) {
+      for (final set in entry.sets) {
+        if (set.isCompleted) {
+          final w = double.tryParse(set.weightController.text) ?? 0;
+          final r = int.tryParse(set.repsController.text) ?? 0;
           _totalVolume += w * r;
         }
       }
-    });
+    }
   }
 
-  void _addSet() {
-    setState(() {
-      _sets.add(_SetRowData(
-        setNumber: _sets.length + 1,
-        ghostWeight: null,
-        ghostReps: null,
-        isCompleted: false,
-      ));
-    });
-  }
-
+  // ── Antrenmanı bitir ──
   void _finishWorkout() {
     _stopwatch.stop();
     _timer.cancel();
+
+    final completedSets = _exercises.fold<int>(
+      0,
+      (sum, e) => sum + e.sets.where((s) => s.isCompleted).length,
+    );
+    final totalSets = _exercises.fold<int>(
+      0,
+      (sum, e) => sum + e.sets.length,
+    );
 
     showDialog(
       context: context,
@@ -129,9 +147,14 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           children: [
             _buildSummaryRow('Süre', _elapsedTime),
             const SizedBox(height: 8),
-            _buildSummaryRow('Toplam Tonaj', '${_totalVolume.toStringAsFixed(0)} Kg'),
+            _buildSummaryRow(
+              'Toplam Tonaj',
+              '${_totalVolume.toStringAsFixed(0)} Kg',
+            ),
             const SizedBox(height: 8),
-            _buildSummaryRow('Tamamlanan Set', '${_sets.where((s) => s.isCompleted).length}/${_sets.length}'),
+            _buildSummaryRow('Egzersiz', '${_exercises.length}'),
+            const SizedBox(height: 8),
+            _buildSummaryRow('Set', '$completedSets/$totalSets'),
           ],
         ),
         actions: [
@@ -170,10 +193,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       children: [
         Text(
           label,
-          style: GoogleFonts.inter(
-            color: AppColors.primary,
-            fontSize: 14,
-          ),
+          style: GoogleFonts.inter(color: AppColors.primary, fontSize: 14),
         ),
         Text(
           value,
@@ -198,20 +218,22 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
 
           // ── Scrollable Body ──
           Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildWorkoutTitle(),
-                  const SizedBox(height: 24),
-                  _buildExerciseCard(),
-                  const SizedBox(height: 16),
-                  _buildAddExerciseButton(),
-                ],
-              ),
-            ),
+            child: _exercises.isEmpty
+                ? _buildEmptyState()
+                : SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildWorkoutTitle(),
+                        const SizedBox(height: 20),
+                        ..._buildExerciseCards(),
+                        const SizedBox(height: 20),
+                        _buildAddExerciseButton(),
+                      ],
+                    ),
+                  ),
           ),
 
           // ── Footer — Antrenmanı Bitir ──
@@ -222,7 +244,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // STICKY HEADER — Kronometre + Tonaj
+  // STICKY HEADER — Büyük Kronometre + Tonaj
   // ═══════════════════════════════════════════════════
 
   Widget _buildStickyHeader() {
@@ -231,54 +253,75 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // ── Sol: Geri + Kronometre ──
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => context.pop(),
-                    child: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
+              // ── Geri butonu ──
+              GestureDetector(
+                onTap: () => context.pop(),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(width: 16),
-                  Icon(
-                    Icons.timer_outlined,
-                    color: AppColors.primary.withOpacity(0.7),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: AppColors.primary,
                     size: 18,
                   ),
-                  const SizedBox(width: 8),
+                ),
+              ),
+              const SizedBox(width: 20),
+
+              // ── Kronometre ──
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SÜRE',
+                      style: GoogleFonts.inter(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary.withOpacity(0.4),
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _elapsedTime,
+                      style: GoogleFonts.outfit(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // ── Tonaj ──
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
                   Text(
-                    _elapsedTime,
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                    'TONAJ',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary.withOpacity(0.4),
                       letterSpacing: 1.5,
                     ),
                   ),
-                ],
-              ),
-
-              // ── Sağ: Toplam Tonaj ──
-              Row(
-                children: [
-                  Icon(
-                    Icons.fitness_center_rounded,
-                    color: AppColors.primary.withOpacity(0.7),
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
+                  const SizedBox(height: 2),
                   Text(
                     '${_totalVolume.toStringAsFixed(0)} Kg',
                     style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
                       color: Colors.white,
                     ),
                   ),
@@ -292,16 +335,48 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ANTRENMAN BAŞLIĞI — İsim + Düzenle
+  // EMPTY STATE — Hiç egzersiz eklenmediğinde
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.fitness_center_rounded,
+            size: 64,
+            color: AppColors.primary.withOpacity(0.15),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'İlk egzersizini ekleyerek\nbaşla',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary.withOpacity(0.35),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 32),
+          _buildAddExerciseButton(),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ANTRENMAN BAŞLIĞI
   // ═══════════════════════════════════════════════════
 
   Widget _buildWorkoutTitle() {
     return Row(
       children: [
         Text(
-          'Salı Antrenmanı',
+          'Serbest Antrenman',
           style: GoogleFonts.outfit(
-            fontSize: 26,
+            fontSize: 24,
             fontWeight: FontWeight.w800,
             color: Colors.white,
             letterSpacing: -0.3,
@@ -312,7 +387,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           onTap: () {},
           child: Icon(
             Icons.edit_outlined,
-            color: AppColors.primary.withOpacity(0.5),
+            color: AppColors.primary.withOpacity(0.4),
             size: 18,
           ),
         ),
@@ -321,252 +396,22 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // EGZERSİZ KARTI — Tablo + Set satırları
+  // EGZERSİZ KARTLARI — Kompakt + Genişletilebilir
   // ═══════════════════════════════════════════════════
 
-  Widget _buildExerciseCard() {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.08),
-          width: 1,
+  List<Widget> _buildExerciseCards() {
+    return List.generate(_exercises.length, (i) {
+      final entry = _exercises[i];
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: _ExerciseExpandableCard(
+          entry: entry,
+          exerciseIndex: i,
+          onAddSet: () => _addSetToExercise(i),
+          onToggleSet: (setIdx) => _toggleSetCompletion(i, setIdx),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Egzersiz başlığı ──
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.fitness_center_rounded,
-                    color: AppColors.primary,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      MockWorkoutData.exercises[0].name,
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      '${MockWorkoutData.exercises[0].targetMuscle} • ${MockWorkoutData.exercises[0].equipment}',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: AppColors.primary.withOpacity(0.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // ── Tablo başlıkları ──
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                _tableHeader('SET', flex: 1),
-                _tableHeader('GEÇMİŞ', flex: 2),
-                _tableHeader('KG', flex: 2),
-                _tableHeader('TEKRAR', flex: 2),
-                _tableHeader('RPE', flex: 1),
-                const SizedBox(width: 36), // Onay butonu alanı
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-
-          // ── Set satırları ──
-          ...List.generate(_sets.length, (i) => _buildSetRow(i)),
-
-          // ── + Set Ekle ──
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: GestureDetector(
-              onTap: _addSet,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_rounded,
-                    color: AppColors.primary.withOpacity(0.6),
-                    size: 18,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Set Ekle',
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.primary.withOpacity(0.6),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _tableHeader(String label, {required int flex}) {
-    return Expanded(
-      flex: flex,
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.inter(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: AppColors.primary.withOpacity(0.4),
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSetRow(int index) {
-    final set = _sets[index];
-    final isCompleted = set.isCompleted;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: isCompleted
-            ? AppColors.primary.withOpacity(0.05)
-            : Colors.transparent,
-      ),
-      child: Row(
-        children: [
-          // ── Set numarası ──
-          Expanded(
-            flex: 1,
-            child: Text(
-              '${set.setNumber}',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: isCompleted
-                    ? AppColors.primary
-                    : Colors.white,
-              ),
-            ),
-          ),
-
-          // ── Geçmiş (Ghost Data) ──
-          Expanded(
-            flex: 2,
-            child: Text(
-              set.ghostWeight != null
-                  ? '${set.ghostWeight!.toStringAsFixed(0)}kg × ${set.ghostReps}'
-                  : '—',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                fontStyle: FontStyle.italic,
-                color: AppColors.primary.withOpacity(0.5),
-              ),
-            ),
-          ),
-
-          // ── Kg input ──
-          Expanded(
-            flex: 2,
-            child: _buildMiniInput(set.weightController, 'Kg'),
-          ),
-
-          // ── Tekrar input ──
-          Expanded(
-            flex: 2,
-            child: _buildMiniInput(set.repsController, 'Rep'),
-          ),
-
-          // ── RPE input ──
-          Expanded(
-            flex: 1,
-            child: _buildMiniInput(set.rpeController, ''),
-          ),
-
-          // ── Onay butonu ──
-          GestureDetector(
-            onTap: () => _toggleSetCompletion(index),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: isCompleted
-                    ? AppColors.primary
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isCompleted
-                      ? AppColors.primary
-                      : AppColors.primary.withOpacity(0.25),
-                  width: 1.5,
-                ),
-              ),
-              child: Icon(
-                Icons.check_rounded,
-                size: 18,
-                color: isCompleted
-                    ? Colors.black
-                    : AppColors.primary.withOpacity(0.3),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMiniInput(TextEditingController controller, String hint) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: TextField(
-        controller: controller,
-        textAlign: TextAlign.center,
-        keyboardType: TextInputType.number,
-        style: GoogleFonts.outfit(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: GoogleFonts.inter(
-            fontSize: 12,
-            color: AppColors.primary.withOpacity(0.25),
-          ),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          isDense: true,
-        ),
-      ),
-    );
+      );
+    });
   }
 
   // ═══════════════════════════════════════════════════
@@ -574,27 +419,32 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildAddExerciseButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: OutlinedButton.icon(
-        onPressed: () {},
-        icon: const Icon(Icons.add_rounded, size: 20),
-        label: Text(
-          'Egzersiz Ekle',
-          style: GoogleFonts.outfit(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: _exercises.isEmpty ? 40 : 0,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: OutlinedButton.icon(
+          onPressed: _addExercise,
+          icon: const Icon(Icons.add_rounded, size: 20),
+          label: Text(
+            'Egzersiz Ekle',
+            style: GoogleFonts.outfit(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: BorderSide(
-            color: AppColors.primary.withOpacity(0.3),
-            width: 1.5,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            side: BorderSide(
+              color: AppColors.primary.withOpacity(0.3),
+              width: 1.5,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
         ),
       ),
@@ -642,13 +492,318 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
 }
 
 // ═══════════════════════════════════════════════════
-// SET ROW DATA — Her satırın mutable veri modeli
+// GENİŞLEYEBİLİR EGZERSİZ KARTI
 // ═══════════════════════════════════════════════════
 
+class _ExerciseExpandableCard extends StatefulWidget {
+  final _ExerciseEntry entry;
+  final int exerciseIndex;
+  final VoidCallback onAddSet;
+  final ValueChanged<int> onToggleSet;
+
+  const _ExerciseExpandableCard({
+    required this.entry,
+    required this.exerciseIndex,
+    required this.onAddSet,
+    required this.onToggleSet,
+  });
+
+  @override
+  State<_ExerciseExpandableCard> createState() =>
+      _ExerciseExpandableCardState();
+}
+
+class _ExerciseExpandableCardState extends State<_ExerciseExpandableCard> {
+  bool _isExpanded = true; // İlk eklediğinde açık gelsin
+
+  @override
+  Widget build(BuildContext context) {
+    final exercise = widget.entry.exercise;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.primary.withOpacity(0.08),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          // ── Kompakt Başlık (her zaman görünür) ──
+          GestureDetector(
+            onTap: () => setState(() => _isExpanded = !_isExpanded),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  // ── Sol: İkon ──
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceHigh,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.fitness_center_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+
+                  // ── Orta: İsim + bilgi ──
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          exercise.name,
+                          style: GoogleFonts.outfit(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${exercise.targetMuscle} • ${widget.entry.sets.length} set',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: AppColors.primary.withOpacity(0.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // ── Sağ: Expand/Collapse ──
+                  AnimatedRotation(
+                    turns: _isExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.primary.withOpacity(0.4),
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Genişletilebilir Set Tablosu ──
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: _buildSetTable(),
+            crossFadeState: _isExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 250),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSetTable() {
+    return Column(
+      children: [
+        Divider(
+          color: AppColors.primary.withOpacity(0.08),
+          height: 1,
+        ),
+
+        // ── Tablo başlıkları ──
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(
+            children: [
+              _header('SET', flex: 1),
+              _header('GEÇMİŞ', flex: 2),
+              _header('KG', flex: 2),
+              _header('TEKRAR', flex: 2),
+              _header('RPE', flex: 1),
+              const SizedBox(width: 40),
+            ],
+          ),
+        ),
+
+        // ── Set satırları ──
+        ...List.generate(
+          widget.entry.sets.length,
+          (i) => _buildSetRow(i),
+        ),
+
+        // ── + Set Ekle ──
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: GestureDetector(
+            onTap: widget.onAddSet,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.add_rounded,
+                  color: AppColors.primary.withOpacity(0.5),
+                  size: 18,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Set Ekle',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.primary.withOpacity(0.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _header(String label, {required int flex}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: GoogleFonts.inter(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: AppColors.primary.withOpacity(0.35),
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSetRow(int index) {
+    final set = widget.entry.sets[index];
+    final done = set.isCompleted;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      color: done ? AppColors.primary.withOpacity(0.05) : Colors.transparent,
+      child: Row(
+        children: [
+          // Set numarası
+          Expanded(
+            flex: 1,
+            child: Text(
+              '${set.setNumber}',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.outfit(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: done ? AppColors.primary : Colors.white,
+              ),
+            ),
+          ),
+
+          // Ghost data
+          Expanded(
+            flex: 2,
+            child: Text(
+              '—',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: AppColors.primary.withOpacity(0.35),
+              ),
+            ),
+          ),
+
+          // Kg input
+          Expanded(flex: 2, child: _miniInput(set.weightController, 'Kg')),
+
+          // Rep input
+          Expanded(flex: 2, child: _miniInput(set.repsController, 'Rep')),
+
+          // RPE input
+          Expanded(flex: 1, child: _miniInput(set.rpeController, '')),
+
+          // Onay
+          GestureDetector(
+            onTap: () => widget.onToggleSet(index),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: done ? AppColors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: done
+                      ? AppColors.primary
+                      : AppColors.primary.withOpacity(0.2),
+                  width: 1.5,
+                ),
+              ),
+              child: Icon(
+                Icons.check_rounded,
+                size: 18,
+                color: done
+                    ? Colors.black
+                    : AppColors.primary.withOpacity(0.2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniInput(TextEditingController controller, String hint) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: TextField(
+        controller: controller,
+        textAlign: TextAlign.center,
+        keyboardType: TextInputType.number,
+        style: GoogleFonts.outfit(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: GoogleFonts.inter(
+            fontSize: 12,
+            color: AppColors.primary.withOpacity(0.2),
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+          isDense: true,
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// VERİ MODELLERİ (Ekran-local mutable state)
+// ═══════════════════════════════════════════════════
+
+/// Bir egzersiz ve ona ait setlerin ekran-local yönetimi.
+class _ExerciseEntry {
+  final ExerciseModel exercise;
+  final List<_SetRowData> sets;
+
+  _ExerciseEntry({
+    required this.exercise,
+    required this.sets,
+  });
+}
+
+/// Tek bir set satırının mutable veri modeli.
 class _SetRowData {
   final int setNumber;
-  final double? ghostWeight;
-  final int? ghostReps;
   bool isCompleted;
 
   final TextEditingController weightController;
@@ -657,8 +812,6 @@ class _SetRowData {
 
   _SetRowData({
     required this.setNumber,
-    this.ghostWeight,
-    this.ghostReps,
     this.isCompleted = false,
   })  : weightController = TextEditingController(),
         repsController = TextEditingController(),

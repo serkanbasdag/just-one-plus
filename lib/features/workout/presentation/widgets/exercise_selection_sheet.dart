@@ -1,0 +1,477 @@
+// ─────────────────────────────────────────────────────
+// Just One+ — Egzersiz Seçim Kütüphanesi (Bottom Sheet)
+// Arama + Filtre + Egzersiz listesi.
+// Pure Black/Silver premium alt sayfa tasarımı.
+// ─────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../../../app/theme/app_colors.dart';
+import '../../data/mock_workout_data.dart';
+import '../../domain/models/exercise_model.dart';
+
+/// Egzersiz seçim modalı.
+///
+/// `showExerciseSelectionSheet` fonksiyonu ile açılır.
+/// Seçilen egzersiz [ExerciseModel] olarak döner.
+Future<ExerciseModel?> showExerciseSelectionSheet(BuildContext context) {
+  return showModalBottomSheet<ExerciseModel>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => const _ExerciseSelectionSheet(),
+  );
+}
+
+class _ExerciseSelectionSheet extends StatefulWidget {
+  const _ExerciseSelectionSheet();
+
+  @override
+  State<_ExerciseSelectionSheet> createState() =>
+      _ExerciseSelectionSheetState();
+}
+
+class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String? _selectedMuscle;
+  String? _selectedEquipment;
+
+  // ── Filtre seçenekleri ──
+  static const List<String> _muscleFilters = [
+    'Tümü',
+    'Göğüs',
+    'Sırt',
+    'Bacak',
+    'Omuz',
+    'Kol',
+    'Core',
+  ];
+
+  static const List<String> _equipmentFilters = [
+    'Tümü',
+    'Barbell',
+    'Dumbbell',
+    'Kablo',
+    'Makine',
+    'Bodyweight',
+  ];
+
+  List<ExerciseModel> get _filteredExercises {
+    return MockWorkoutData.exercises.where((e) {
+      // Arama filtresi
+      if (_searchQuery.isNotEmpty &&
+          !e.name.toLowerCase().contains(_searchQuery.toLowerCase()) &&
+          !e.targetMuscle.toLowerCase().contains(_searchQuery.toLowerCase())) {
+        return false;
+      }
+      // Kas grubu filtresi
+      if (_selectedMuscle != null &&
+          _selectedMuscle != 'Tümü' &&
+          e.targetMuscle != _selectedMuscle) {
+        return false;
+      }
+      // Ekipman filtresi
+      if (_selectedEquipment != null &&
+          _selectedEquipment != 'Tümü' &&
+          e.equipment != _selectedEquipment) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.9,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          // ── Tutamaç ──
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: 12, bottom: 8),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+
+          // ── Başlık ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Egzersiz Seç',
+                  style: GoogleFonts.outfit(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceHigh,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: AppColors.primary.withOpacity(0.6),
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Arama Çubuğu ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: _buildSearchBar(),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Filtre Butonları ──
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              children: [
+                _buildFilterChipGroup(
+                  label: 'Odak Bölge',
+                  options: _muscleFilters,
+                  selected: _selectedMuscle,
+                  onSelected: (val) =>
+                      setState(() => _selectedMuscle = val),
+                ),
+                const SizedBox(width: 10),
+                _buildFilterChipGroup(
+                  label: 'Ekipman',
+                  options: _equipmentFilters,
+                  selected: _selectedEquipment,
+                  onSelected: (val) =>
+                      setState(() => _selectedEquipment = val),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Egzersiz Listesi ──
+          Expanded(
+            child: _filteredExercises.isEmpty
+                ? _buildEmptySearch()
+                : ListView.separated(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, bottomPadding + 20),
+                    itemCount: _filteredExercises.length,
+                    separatorBuilder: (_, __) => Divider(
+                      color: AppColors.primary.withOpacity(0.08),
+                      height: 1,
+                    ),
+                    itemBuilder: (context, index) {
+                      return _buildExerciseRow(_filteredExercises[index]);
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ARAMA ÇUBUĞU
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildSearchBar() {
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (val) => setState(() => _searchQuery = val),
+        style: GoogleFonts.inter(color: Colors.white, fontSize: 15),
+        cursorColor: AppColors.primary,
+        decoration: InputDecoration(
+          hintText: 'Egzersiz ara...',
+          hintStyle: GoogleFonts.inter(
+            color: AppColors.primary.withOpacity(0.35),
+            fontSize: 15,
+          ),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            color: AppColors.primary.withOpacity(0.4),
+            size: 22,
+          ),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? GestureDetector(
+                  onTap: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                  child: Icon(
+                    Icons.clear_rounded,
+                    color: AppColors.primary.withOpacity(0.4),
+                    size: 20,
+                  ),
+                )
+              : null,
+          border: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // FİLTRE BUTONLARI
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildFilterChipGroup({
+    required String label,
+    required List<String> options,
+    required String? selected,
+    required ValueChanged<String> onSelected,
+  }) {
+    final isActive = selected != null && selected != 'Tümü';
+    final displayLabel = selected ?? label;
+
+    return GestureDetector(
+      onTap: () => _showFilterMenu(
+        label: label,
+        options: options,
+        selected: selected,
+        onSelected: onSelected,
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isActive
+              ? AppColors.primary.withOpacity(0.15)
+              : AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isActive
+                ? AppColors.primary.withOpacity(0.4)
+                : AppColors.primary.withOpacity(0.1),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              displayLabel,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: isActive
+                    ? Colors.white
+                    : AppColors.primary.withOpacity(0.6),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: isActive
+                  ? Colors.white
+                  : AppColors.primary.withOpacity(0.4),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showFilterMenu({
+    required String label,
+    required List<String> options,
+    required String? selected,
+    required ValueChanged<String> onSelected,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceHighest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Tutamaç
+            Container(
+              margin: const EdgeInsets.only(top: 12, bottom: 16),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Text(
+              label,
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...options.map((option) {
+              final isSelected = option == selected;
+              return ListTile(
+                title: Text(
+                  option,
+                  style: GoogleFonts.inter(
+                    color: isSelected ? Colors.white : AppColors.primary,
+                    fontWeight:
+                        isSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+                trailing: isSelected
+                    ? const Icon(Icons.check_rounded,
+                        color: AppColors.primary, size: 20)
+                    : null,
+                onTap: () {
+                  onSelected(option);
+                  Navigator.of(ctx).pop();
+                },
+              );
+            }),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // EGZERSİZ SATIRI
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildExerciseRow(ExerciseModel exercise) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          // ── Sol: Placeholder görsel ──
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.fitness_center_rounded,
+              color: AppColors.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 14),
+
+          // ── Orta: İsim + Kas grubu ──
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  exercise.name,
+                  style: GoogleFonts.outfit(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${exercise.targetMuscle} • ${exercise.equipment}',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: AppColors.primary.withOpacity(0.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Sağ: + Ekle butonu ──
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(exercise),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.add_rounded,
+                color: AppColors.primary,
+                size: 22,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BOŞ ARAMA SONUCU
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildEmptySearch() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.search_off_rounded,
+            size: 48,
+            color: AppColors.primary.withOpacity(0.25),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Sonuç bulunamadı',
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              color: AppColors.primary.withOpacity(0.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
