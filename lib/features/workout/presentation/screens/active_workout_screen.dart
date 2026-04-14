@@ -29,11 +29,20 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   late final Timer _timer;
   String _elapsedTime = '00:00:00';
 
-  // ── Toplam tonaj ──
+  // ── Toplam ağırlık ──
   double _totalVolume = 0;
+
+  // ── Antrenman bilgileri ──
+  String _workoutName = '${_dayName()} Antrenmanı';
+  String _workoutNote = '';
 
   // ── Eklenen egzersizler (boş başlar) ──
   final List<_ExerciseEntry> _exercises = [];
+
+  static String _dayName() {
+    const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+    return days[DateTime.now().weekday - 1];
+  }
 
   @override
   void initState() {
@@ -248,7 +257,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // STICKY HEADER — Büyük Kronometre + Tonaj
+  // STICKY HEADER — Başlık + Kronometre + Ağırlık
   // ═══════════════════════════════════════════════════
 
   Widget _buildStickyHeader() {
@@ -257,79 +266,271 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
             children: [
-              // Geri butonu
-              GestureDetector(
-                onTap: () => context.pop(),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.primary,
-                    size: 18,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 20),
-
-              // Kronometre
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'SÜRE',
-                      style: GoogleFonts.inter(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary.withOpacity(0.4),
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _elapsedTime,
-                      style: GoogleFonts.outfit(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Tonaj
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              // ── Üst: Antrenman Başlığı + Edit ──
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    'TONAJ',
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary.withOpacity(0.4),
-                      letterSpacing: 1.5,
+                  Flexible(
+                    child: Text(
+                      _workoutName,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${_totalVolume.toStringAsFixed(0)} Kg',
-                    style: GoogleFonts.outfit(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _showEditDrawer,
+                    child: Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.primary.withOpacity(0.45),
+                      size: 16,
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 14),
+
+              // ── Alt: Kronometre (sol) + Ağırlık (sağ) ──
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Kronometre
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SÜRE',
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary.withOpacity(0.4),
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _elapsedTime,
+                        style: GoogleFonts.outfit(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Ağırlık
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'AĞIRLIK',
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary.withOpacity(0.4),
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_totalVolume.toStringAsFixed(0)} Kg',
+                        style: GoogleFonts.outfit(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ANTRENMAN BİLGİLERİ DRAWER
+  // ═══════════════════════════════════════════════════
+
+  void _showEditDrawer() {
+    final nameController = TextEditingController(text: _workoutName);
+    final noteController = TextEditingController(text: _workoutNote);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(ctx).viewInsets.bottom,
+        ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Tutamaç
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 20),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Text(
+                'Antrenman Bilgileri',
+                style: GoogleFonts.outfit(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // İsim alanı
+              Text(
+                'Antrenman İsmi',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: nameController,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                ),
+                decoration: InputDecoration(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Colors.black.withOpacity(0.12),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Colors.black.withOpacity(0.12),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: Colors.black,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Açıklama alanı
+              Text(
+                'Açıklama',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: noteController,
+                maxLines: 4,
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  color: Colors.black87,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Antrenman hakkında notlarını yaz...',
+                  hintStyle: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: Colors.black26,
+                  ),
+                  contentPadding: const EdgeInsets.all(16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Colors.black.withOpacity(0.12),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Colors.black.withOpacity(0.12),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: Colors.black,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Kaydet
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      _workoutName = nameController.text.trim().isEmpty
+                          ? '${_dayName()} Antrenmanı'
+                          : nameController.text.trim();
+                      _workoutNote = noteController.text;
+                    });
+                    Navigator.of(ctx).pop();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    'Kaydet',
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -384,30 +585,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Başlık
-          Row(
-            children: [
-              Text(
-                'Serbest Antrenman',
-                style: GoogleFonts.outfit(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                onTap: () {},
-                child: Icon(
-                  Icons.edit_outlined,
-                  color: AppColors.primary.withOpacity(0.4),
-                  size: 18,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
 
           // Egzersiz kartları
           ...List.generate(_exercises.length, (i) {
@@ -431,15 +608,15 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   Widget _buildDismissibleCard(_ExerciseEntry entry, int index) {
     return Dismissible(
       key: ValueKey('${entry.exercise.id}_$index'),
-      direction: DismissDirection.startToEnd,
+      direction: DismissDirection.endToStart,
       onDismissed: (_) => _removeExercise(index),
       background: Container(
         decoration: BoxDecoration(
           color: Colors.red.shade600,
           borderRadius: BorderRadius.circular(12),
         ),
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.only(left: 24),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
         child: const Icon(
           Icons.delete_outline_rounded,
           color: Colors.white,

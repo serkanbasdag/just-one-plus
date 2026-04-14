@@ -32,7 +32,8 @@ class ExerciseEntryResult {
         final sec = primaryValue % 60;
         return '${min.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
       case ExerciseInputType.distance:
-        return '${primaryValue}m • ${weight.toStringAsFixed(0)} kg';
+        final km = (primaryValue / 1000).toStringAsFixed(1);
+        return '$km km';
     }
   }
 }
@@ -169,8 +170,8 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
               _buildPrimarySection(),
               const SizedBox(height: 28),
 
-              // ── Ağırlık ──
-              if (_selectedType != ExerciseInputType.duration) ...[
+              // ── Ağırlık (sadece Tekrar için) ──
+              if (_selectedType == ExerciseInputType.reps) ...[
                 _buildWeightSection(),
                 const SizedBox(height: 32),
               ],
@@ -261,9 +262,10 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
             '${min.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
         step = 5;
       case ExerciseInputType.distance:
-        label = 'MESAFE (METRE)';
-        displayValue = '$_primaryValue';
-        step = 50;
+        label = 'MESAFE (KM)';
+        final km = (_primaryValue / 1000).toStringAsFixed(1);
+        displayValue = km;
+        step = 100;
     }
 
     return _buildStepperRow(
@@ -339,14 +341,17 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
             // ── Değer ──
             SizedBox(
               width: 120,
-              child: Text(
-                displayValue,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
-                  fontSize: 48,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.black,
-                  letterSpacing: -1,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  displayValue,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    fontSize: 48,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black,
+                    letterSpacing: -1,
+                  ),
                 ),
               ),
             ),
