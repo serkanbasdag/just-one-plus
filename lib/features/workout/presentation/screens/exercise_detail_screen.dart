@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Egzersiz Detay Ekranı
-// Temiz beyaz ansiklopedi görünümü, video placeholder,
-// egzersiz açıklaması ve hedef kas anatomisi.
+// CMS (Web Panel) uyumlu — tüm veriler ExerciseModel'den gelir.
+// Hiçbir metin veya görsel hardcoded değildir.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -24,33 +24,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   ExerciseModel get _ex => widget.exercise;
 
-  /// Egzersiz açıklamaları (mock — ileride API'den gelecek)
-  String get _description {
-    final descriptions = {
-      'Bench Press':
-          'Sırt üstü bench\'e uzanın. Barı göğüs hizasında kavrayın. '
-              'Barı kontrollü şekilde göğsünüze indirin, ardından yukarı itin. '
-              'Dirseklerinizi 45 derece açıda tutun. Nefes kontrolünü sağlayın: '
-              'indirirken nefes alın, iterken verin.',
-      'Squat':
-          'Ayaklarınızı omuz genişliğinde açın. Barı trapezlerinize yerleştirin. '
-              'Kalçanızı geriye iterek diz kırışımının altına inin. '
-              'Sırtınızı düz tutun, dizleriniz ayak uçlarınızı geçmesin. '
-              'Topuklarınıza basarak yukarı kalkın.',
-      'Deadlift':
-          'Barın önünde ayaklarınız kalça genişliğinde durun. '
-              'Eğilerek barı kavrayın. Sırtınızı düz tutarak kalçanızı iterek kalkın. '
-              'Bar vücudunuza yakın hareket etmeli. '
-              'Tam dik pozisyona geldiğinizde kalçanızı sıkın.',
-    };
-    return descriptions[_ex.name] ??
-        '${_ex.name} egzersizi ${_ex.targetMuscle.toLowerCase()} bölgesini hedef alır. '
-            '${_ex.equipment} ekipmanı kullanılarak gerçekleştirilir. '
-            'Hareketi kontrollü ve doğru formda yapmanız, '
-            'hem veriminizi artırır hem de sakatlanma riskini azaltır. '
-            'Her sette tam hareket açıklığı (ROM) sağlamaya özen gösterin.';
-  }
-
   /// Ekipman ikonları
   IconData get _equipmentIcon {
     switch (_ex.equipment) {
@@ -71,18 +44,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   /// Egzersiz tipi ikonları
   IconData get _typeIcon {
-    switch (_ex.targetMuscle) {
-      case 'Göğüs':
-        return Icons.expand_rounded;
-      case 'Sırt':
-        return Icons.swap_vert_rounded;
-      case 'Bacak':
-        return Icons.directions_walk_rounded;
-      case 'Omuz':
-        return Icons.open_with_rounded;
-      case 'Kol':
-        return Icons.front_hand_rounded;
-      case 'Core':
+    switch (_ex.exerciseType) {
+      case 'Kuvvet':
+        return Icons.fitness_center_rounded;
+      case 'Kardiyo':
+        return Icons.monitor_heart_rounded;
+      case 'İzometrik':
+        return Icons.timer_rounded;
+      case 'Esneklik':
         return Icons.self_improvement_rounded;
       default:
         return Icons.fitness_center_rounded;
@@ -93,7 +62,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     Share.share(
       'Just One+ Egzersiz: ${_ex.name}\n'
       'Hedef: ${_ex.targetMuscle}\n'
-      'Ekipman: ${_ex.equipment}',
+      'Ekipman: ${_ex.equipment}\n'
+      'Tip: ${_ex.exerciseType}',
     );
   }
 
@@ -108,11 +78,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
-          // ── Header ──
           SliverToBoxAdapter(child: _buildHeader()),
-          // ── Video Placeholder ──
           SliverToBoxAdapter(child: _buildVideoArea()),
-          // ── İçerik ──
           SliverToBoxAdapter(child: _buildContent()),
         ],
       ),
@@ -131,7 +98,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Geri butonu
             GestureDetector(
               onTap: () => Navigator.of(context).pop(),
               child: Container(
@@ -148,11 +114,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 ),
               ),
             ),
-
-            // Sağ üst ikonlar
             Row(
               children: [
-                // Favori
                 GestureDetector(
                   onTap: () => setState(() => _isFavorite = !_isFavorite),
                   child: Container(
@@ -178,7 +141,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                // Paylaş
                 GestureDetector(
                   onTap: _share,
                   child: Container(
@@ -204,10 +166,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // VİDEO / GÖRSEL ALANI
+  // VİDEO / GÖRSEL ALANI — CMS verisiyle
   // ═══════════════════════════════════════════════════
 
   Widget _buildVideoArea() {
+    final hasVideo = _ex.videoUrl != null && _ex.videoUrl!.isNotEmpty;
+    final hasImage = _ex.imageUrl != null && _ex.imageUrl!.isNotEmpty;
+
     return Container(
       margin: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       height: 220,
@@ -215,43 +180,106 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         color: Colors.grey.shade100,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Egzersiz ikon placeholder
-          Icon(
-            _equipmentIcon,
-            size: 80,
-            color: Colors.grey.shade300,
-          ),
-          // Play butonu
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.7),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Arka plan görseli (model'den)
+            if (hasImage)
+              Image.network(
+                _ex.imageUrl!,
+                width: double.infinity,
+                height: 220,
+                fit: BoxFit.cover,
+                loadingBuilder: (ctx, child, progress) {
+                  if (progress == null) return child;
+                  return _buildImagePlaceholder();
+                },
+                errorBuilder: (_, __, ___) => _buildImagePlaceholder(),
+              )
+            else
+              _buildImagePlaceholder(),
+
+            // Video varsa Play butonu göster
+            if (hasVideo)
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.7),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.15),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: const Icon(
-              Icons.play_arrow_rounded,
-              color: Colors.white,
-              size: 32,
-            ),
-          ),
-        ],
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 32,
+                ),
+              ),
+
+            // Video badge
+            if (hasVideo)
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.videocam_rounded,
+                        color: Colors.white,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Video',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImagePlaceholder() {
+    return Container(
+      width: double.infinity,
+      height: 220,
+      color: Colors.grey.shade100,
+      child: Icon(
+        _equipmentIcon,
+        size: 64,
+        color: Colors.grey.shade300,
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // İÇERİK — Ad, Tip/Ekipman, Nasıl Yapılır, Hedef
+  // İÇERİK — Tüm veriler model'den
   // ═══════════════════════════════════════════════════
 
   Widget _buildContent() {
@@ -271,36 +299,50 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           ),
           const SizedBox(height: 20),
 
-          // ── Tip + Ekipman kartları ──
+          // ── Tip + Ekipman ── (model'den)
           Row(
             children: [
-              Expanded(child: _buildInfoCard('EGZERSİZ TİPİ', _ex.targetMuscle, _typeIcon)),
+              Expanded(
+                child: _buildInfoCard(
+                  'EGZERSİZ TİPİ',
+                  _ex.exerciseType,
+                  _typeIcon,
+                ),
+              ),
               const SizedBox(width: 12),
-              Expanded(child: _buildInfoCard('EKİPMAN', _ex.equipment, _equipmentIcon)),
+              Expanded(
+                child: _buildInfoCard(
+                  'EKİPMAN',
+                  _ex.equipment,
+                  _equipmentIcon,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 32),
 
-          // ── Nasıl Yapılır ──
-          Text(
-            'NASIL YAPILIR',
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade400,
-              letterSpacing: 1.5,
+          // ── Nasıl Yapılır ── (model'den)
+          if (_ex.instructions.isNotEmpty) ...[
+            Text(
+              'NASIL YAPILIR',
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Colors.grey.shade400,
+                letterSpacing: 1.5,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _description,
-            style: GoogleFonts.inter(
-              fontSize: 15,
-              color: Colors.grey.shade700,
-              height: 1.6,
+            const SizedBox(height: 12),
+            Text(
+              _ex.instructions,
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                color: Colors.grey.shade700,
+                height: 1.6,
+              ),
             ),
-          ),
-          const SizedBox(height: 32),
+            const SizedBox(height: 32),
+          ],
 
           // ── Hedef Bölge ──
           Text(
@@ -320,7 +362,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // BİLGİ KARTI (Tip / Ekipman)
+  // BİLGİ KARTI
   // ═══════════════════════════════════════════════════
 
   Widget _buildInfoCard(String label, String value, IconData icon) {
@@ -366,7 +408,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // HEDEF KAS ANATOMİSİ (Placeholder)
+  // HEDEF KAS ANATOMİSİ — CMS verisiyle
   // ═══════════════════════════════════════════════════
 
   Widget _buildTargetMuscleVisual() {
@@ -380,56 +422,42 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     };
 
     final color = muscleColors[_ex.targetMuscle] ?? Colors.grey;
-
-    // Kas grubuna göre farklı picsum seed (tutarlı görseller)
-    final seedMap = {
-      'Göğüs': 237, 'Sırt': 433, 'Bacak': 871,
-      'Omuz': 342, 'Kol': 659, 'Core': 823,
-    };
-    final seed = seedMap[_ex.targetMuscle] ?? 100;
+    final hasAnatomicalImage =
+        _ex.anatomicalImageUrl != null && _ex.anatomicalImageUrl!.isNotEmpty;
 
     return Column(
       children: [
-        // Anatomik görsel placeholder (ileride Admin'den gelecek)
+        // Anatomik görsel (model'den)
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Stack(
             children: [
-              // Profesyonel placeholder görsel
-              Image.network(
-                'https://picsum.photos/seed/$seed/600/400',
-                width: double.infinity,
-                height: 220,
-                fit: BoxFit.cover,
-                loadingBuilder: (ctx, child, progress) {
-                  if (progress == null) return child;
-                  return Container(
-                    width: double.infinity,
-                    height: 220,
-                    color: Colors.grey.shade100,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.grey.shade300,
+              if (hasAnatomicalImage)
+                Image.network(
+                  _ex.anatomicalImageUrl!,
+                  width: double.infinity,
+                  height: 220,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (ctx, child, progress) {
+                    if (progress == null) return child;
+                    return Container(
+                      width: double.infinity,
+                      height: 220,
+                      color: Colors.grey.shade100,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.grey.shade300,
+                        ),
                       ),
-                    ),
-                  );
-                },
-                errorBuilder: (_, __, ___) {
-                  return Container(
-                    width: double.infinity,
-                    height: 220,
-                    color: Colors.grey.shade100,
-                    child: Icon(
-                      Icons.image_outlined,
-                      size: 48,
-                      color: Colors.grey.shade300,
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                  errorBuilder: (_, __, ___) => _buildAnatomyPlaceholder(color),
+                )
+              else
+                _buildAnatomyPlaceholder(color),
 
-              // Alt gradient overlay
+              // Alt gradient
               Positioned(
                 bottom: 0,
                 left: 0,
@@ -449,7 +477,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 ),
               ),
 
-              // "Ileride Admin'den gelecek" etiketi
+              // Sağ üst etiket
               Positioned(
                 top: 12,
                 right: 12,
@@ -477,7 +505,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Hedef kas etiketi (Chip)
+        // Hedef kas etiketi
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
@@ -488,7 +516,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Renkli nokta
               Container(
                 width: 10,
                 height: 10,
@@ -518,6 +545,32 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildAnatomyPlaceholder(Color color) {
+    return Container(
+      width: double.infinity,
+      height: 220,
+      color: color.withOpacity(0.06),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.accessibility_new_rounded,
+            size: 64,
+            color: color.withOpacity(0.3),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Görsel yükleniyor...',
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              color: color.withOpacity(0.4),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
