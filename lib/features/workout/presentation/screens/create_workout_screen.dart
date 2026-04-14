@@ -2,6 +2,7 @@
 // Just One+ — Antrenman Oluşturucu (Workout Builder)
 // Egzersiz + Dinlenme karma listesi, ReorderableListView,
 // sürükle-bırak sıralama, kopyala/sil aksiyonları.
+// DRY: Egzersiz seçimi ExerciseLibraryScreen üzerinden yapılır.
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
 
@@ -10,8 +11,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/models/exercise_model.dart';
-import '../../data/mock_workout_data.dart';
+import '../widgets/data_entry_drawer.dart';
 import '../widgets/rest_entry_drawer.dart';
+import 'exercise_library_screen.dart';
 
 /// Karma liste öğesi — Egzersiz veya Dinlenme.
 abstract class WorkoutBuilderItem {
@@ -20,14 +22,17 @@ abstract class WorkoutBuilderItem {
 
 class ExerciseItem extends WorkoutBuilderItem {
   final ExerciseModel exercise;
-  final int sets;
+  final ExerciseEntryResult entryData;
   final String _key;
 
-  ExerciseItem({required this.exercise, this.sets = 3})
+  ExerciseItem({required this.exercise, required this.entryData})
       : _key = '${exercise.id}_${DateTime.now().microsecondsSinceEpoch}';
 
   @override
   String get uniqueKey => _key;
+
+  /// Özet metni (ör: "12 × 30 kg")
+  String get summary => entryData.summaryText;
 }
 
 class RestItem extends WorkoutBuilderItem {
@@ -50,20 +55,27 @@ class CreateWorkoutScreen extends StatefulWidget {
 
 class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   final List<WorkoutBuilderItem> _items = [];
-  final TextEditingController _nameController = TextEditingController();
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
 
   // ═══════════════════════════════════════════════════
   // AKSİYONLAR
   // ═══════════════════════════════════════════════════
 
-  void _addExercise() {
-    _showExercisePickerSheet();
+  /// Egzersiz Kütüphanesi'ni seçim modunda açar.
+  /// Kullanıcı egzersiz seçip veri girişi yaptıktan sonra geri döner.
+  Future<void> _addExercise() async {
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => const ExerciseLibraryScreen(isSelectionMode: true),
+      ),
+    );
+
+    if (result != null && mounted) {
+      final exercise = result['exercise'] as ExerciseModel;
+      final entry = result['entry'] as ExerciseEntryResult;
+      setState(() {
+        _items.add(ExerciseItem(exercise: exercise, entryData: entry));
+      });
+    }
   }
 
   Future<void> _addRest() async {
@@ -81,7 +93,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       if (item is ExerciseItem) {
         _items.insert(
           index + 1,
-          ExerciseItem(exercise: item.exercise, sets: item.sets),
+          ExerciseItem(exercise: item.exercise, entryData: item.entryData),
         );
       } else if (item is RestItem) {
         _items.insert(index + 1, RestItem(seconds: item.seconds));
@@ -120,25 +132,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
     }
     // İleride Supabase'e kaydedilecek — şimdilik geri dön
     Navigator.of(context).pop(_items);
-  }
-
-  // ═══════════════════════════════════════════════════
-  // EGZERSİZ SEÇİCİ SHEET
-  // ═══════════════════════════════════════════════════
-
-  void _showExercisePickerSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _ExercisePickerSheet(
-        onSelected: (exercise) {
-          setState(() {
-            _items.add(ExerciseItem(exercise: exercise));
-          });
-        },
-      ),
-    );
   }
 
   // ═══════════════════════════════════════════════════
@@ -204,7 +197,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ÜST AKSİYON BUTONLARI
+  // ÜST AKSİYON BUTONLARI — Beyaz zemin, siyah yazı
   // ═══════════════════════════════════════════════════
 
   Widget _buildActionButtons() {
@@ -212,24 +205,22 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          // Egzersiz Ekle
+          // Egzersiz Ekle — BEYAZ
           Expanded(
             child: GestureDetector(
               onTap: _addExercise,
               child: Container(
                 height: 50,
                 decoration: BoxDecoration(
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.primary.withOpacity(0.4),
-                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.fitness_center_rounded,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.black,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -238,7 +229,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     ),
                   ],
@@ -248,24 +239,22 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           ),
           const SizedBox(width: 12),
 
-          // Dinlenme Ekle
+          // Dinlenme Ekle — BEYAZ
           Expanded(
             child: GestureDetector(
               onTap: _addRest,
               child: Container(
                 height: 50,
                 decoration: BoxDecoration(
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.primary.withOpacity(0.4),
-                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.timer_rounded,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.black,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -274,7 +263,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     ),
                   ],
@@ -344,7 +333,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // EGZERSİZ KARTI
+  // EGZERSİZ KARTI — Görselli + Dinamik özet
   // ═══════════════════════════════════════════════════
 
   Widget _buildExerciseCard(ExerciseItem item, int index) {
@@ -393,7 +382,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           ),
           const SizedBox(width: 12),
 
-          // İsim + Set özeti
+          // İsim + Dinamik özet (entry data'dan)
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +399,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${item.sets} set × 12 tekrar',
+                  item.summary,
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     color: Colors.grey.shade500,
@@ -563,166 +552,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════
-// EGZERSİZ SEÇİCİ BOTTOM SHEET
-// ═══════════════════════════════════════════════════
-
-class _ExercisePickerSheet extends StatefulWidget {
-  final void Function(ExerciseModel exercise) onSelected;
-
-  const _ExercisePickerSheet({required this.onSelected});
-
-  @override
-  State<_ExercisePickerSheet> createState() => _ExercisePickerSheetState();
-}
-
-class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
-  String _search = '';
-  final _controller = TextEditingController();
-
-  List<ExerciseModel> get _filtered {
-    if (_search.isEmpty) return MockWorkoutData.exercises;
-    return MockWorkoutData.exercises
-        .where((e) =>
-            e.name.toLowerCase().contains(_search.toLowerCase()) ||
-            e.targetMuscle.toLowerCase().contains(_search.toLowerCase()))
-        .toList();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        children: [
-          // Drag handle
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 8),
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-
-          // Başlık
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            child: Text(
-              'Egzersiz Seç',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Colors.black,
-              ),
-            ),
-          ),
-
-          // Arama
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: TextField(
-                controller: _controller,
-                onChanged: (v) => setState(() => _search = v),
-                style: GoogleFonts.inter(fontSize: 14, color: Colors.black),
-                decoration: InputDecoration(
-                  hintText: 'Egzersiz ara...',
-                  hintStyle: GoogleFonts.inter(
-                    fontSize: 14,
-                    color: Colors.grey.shade400,
-                  ),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    size: 20,
-                    color: Colors.grey.shade400,
-                  ),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Liste
-          Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              itemCount: _filtered.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                color: Colors.grey.shade200,
-              ),
-              itemBuilder: (context, index) {
-                final exercise = _filtered[index];
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.fitness_center_rounded,
-                      color: Colors.grey.shade400,
-                      size: 20,
-                    ),
-                  ),
-                  title: Text(
-                    exercise.name,
-                    style: GoogleFonts.outfit(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${exercise.targetMuscle} • ${exercise.equipment}',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: Colors.grey.shade500,
-                    ),
-                  ),
-                  trailing: Icon(
-                    Icons.add_circle_outline_rounded,
-                    color: Colors.grey.shade400,
-                    size: 22,
-                  ),
-                  onTap: () {
-                    widget.onSelected(exercise);
-                    Navigator.of(context).pop();
-                  },
-                );
-              },
-            ),
-          ),
-        ],
       ),
     );
   }

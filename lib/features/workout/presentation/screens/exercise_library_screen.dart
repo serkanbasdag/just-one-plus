@@ -10,10 +10,15 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../data/mock_workout_data.dart';
+import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
 
 class ExerciseLibraryScreen extends StatefulWidget {
-  const ExerciseLibraryScreen({super.key});
+  /// true ise: kart tıklandığında detay yerine data entry drawer açılır
+  /// ve seçilen egzersiz + giriş verisi geri döndürülür.
+  final bool isSelectionMode;
+
+  const ExerciseLibraryScreen({super.key, this.isSelectionMode = false});
 
   @override
   State<ExerciseLibraryScreen> createState() => _ExerciseLibraryScreenState();
@@ -409,12 +414,28 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   Widget _buildExerciseCard(ExerciseModel exercise, bool isFav) {
     return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ExerciseDetailScreen(exercise: exercise),
-          ),
-        );
+      onTap: () async {
+        if (widget.isSelectionMode) {
+          // Seçim modu — data entry drawer aç
+          final entryResult = await showDataEntryDrawer(
+            context,
+            exerciseName: exercise.name,
+          );
+          if (entryResult != null && mounted) {
+            // Egzersiz + giriş verisini geri döndür
+            Navigator.of(context).pop({
+              'exercise': exercise,
+              'entry': entryResult,
+            });
+          }
+        } else {
+          // Normal mod — detay ekranına git
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ExerciseDetailScreen(exercise: exercise),
+            ),
+          );
+        }
       },
       child: Container(
         padding: const EdgeInsets.all(12),
