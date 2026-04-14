@@ -16,9 +16,23 @@
 - `AuthState` + `AuthStatus` enum
 
 ## Routing
-- GoRouter — `AppRoutes` sabitleri
+- GoRouter — `AppRoutes` sabitleri + `refreshListenable` pattern
 - İlk rota: `/` → `OnboardingScreen`
-- Auth sonrası: `/home`
+- Auth redirect guard: role bazlı yönlendirme
+  - `admin` → `/admin-dashboard` → `AdminDashboardScreen`
+  - `member` → `/member-home` → `MemberHomeScreen`
+- `_AuthRouterNotifier` — auth state → ChangeNotifier köprüsü
+- `appRouterProvider` — Riverpod Provider (stabil GoRouter instance)
+
+## Feature Yapısı (Güncel)
+- `lib/features/auth/` — Onboarding + Auth akışı
+- `lib/features/admin/presentation/screens/` — Admin dashboard (mock)
+- `lib/features/member/presentation/screens/` — Member home (mock)
+
+## Mock Login (Test Aşaması)
+- `admin@test.com` / `123456` → role: admin
+- `member@test.com` / `123456` → role: member
+- Supabase auth geçici olarak devre dışı (mock mode)
 
 ## Önemli Paketler
 - `smooth_page_indicator` — onboarding PageView indicator
