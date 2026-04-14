@@ -445,18 +445,52 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         ),
         child: Row(
           children: [
-            // Sol: Egzersiz görseli placeholder
+            // Sol: Dinamik egzersiz görseli (CMS'den)
             Container(
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.primary.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                _getEquipmentIcon(exercise.equipment),
-                color: Colors.grey.shade400,
-                size: 26,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
+                    ? Image.network(
+                        exercise.imageUrl!,
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (ctx, child, progress) {
+                          if (progress == null) return child;
+                          return Container(
+                            color: AppColors.primary.withOpacity(0.15),
+                            child: Center(
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.5,
+                                  color: AppColors.primary.withOpacity(0.5),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        errorBuilder: (_, __, ___) => Container(
+                          color: AppColors.primary.withOpacity(0.15),
+                          child: Icon(
+                            _getEquipmentIcon(exercise.equipment),
+                            color: AppColors.primary.withOpacity(0.5),
+                            size: 22,
+                          ),
+                        ),
+                      )
+                    : Icon(
+                        _getEquipmentIcon(exercise.equipment),
+                        color: AppColors.primary.withOpacity(0.5),
+                        size: 22,
+                      ),
               ),
             ),
             const SizedBox(width: 14),
