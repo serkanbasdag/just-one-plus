@@ -370,7 +370,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildTargetMuscleVisual() {
-    // Kas grubuna göre vücut bölgelerini vurgulayan gösterge
     final muscleColors = {
       'Göğüs': const Color(0xFFE53935),
       'Sırt': const Color(0xFF1E88E5),
@@ -382,49 +381,143 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
     final color = muscleColors[_ex.targetMuscle] ?? Colors.grey;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.15)),
-      ),
-      child: Column(
-        children: [
-          // Vücut ikonu
-          Icon(
-            Icons.accessibility_new_rounded,
-            size: 80,
-            color: color.withOpacity(0.5),
-          ),
-          const SizedBox(height: 16),
-          // Vurgulanan bölge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              _ex.targetMuscle,
-              style: GoogleFonts.outfit(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: color,
+    // Kas grubuna göre farklı picsum seed (tutarlı görseller)
+    final seedMap = {
+      'Göğüs': 237, 'Sırt': 433, 'Bacak': 871,
+      'Omuz': 342, 'Kol': 659, 'Core': 823,
+    };
+    final seed = seedMap[_ex.targetMuscle] ?? 100;
+
+    return Column(
+      children: [
+        // Anatomik görsel placeholder (ileride Admin'den gelecek)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            children: [
+              // Profesyonel placeholder görsel
+              Image.network(
+                'https://picsum.photos/seed/$seed/600/400',
+                width: double.infinity,
+                height: 220,
+                fit: BoxFit.cover,
+                loadingBuilder: (ctx, child, progress) {
+                  if (progress == null) return child;
+                  return Container(
+                    width: double.infinity,
+                    height: 220,
+                    color: Colors.grey.shade100,
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.grey.shade300,
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (_, __, ___) {
+                  return Container(
+                    width: double.infinity,
+                    height: 220,
+                    color: Colors.grey.shade100,
+                    child: Icon(
+                      Icons.image_outlined,
+                      size: 48,
+                      color: Colors.grey.shade300,
+                    ),
+                  );
+                },
               ),
-            ),
+
+              // Alt gradient overlay
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: 80,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.5),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // "Ileride Admin'den gelecek" etiketi
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Anatomik Görsel',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withOpacity(0.7),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Birincil hedef kas grubu',
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: Colors.grey.shade500,
-            ),
+        ),
+        const SizedBox(height: 14),
+
+        // Hedef kas etiketi (Chip)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade200),
           ),
-        ],
-      ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Renkli nokta
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                _ex.targetMuscle,
+                style: GoogleFonts.outfit(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '• Birincil hedef',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

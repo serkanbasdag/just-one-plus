@@ -129,10 +129,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     setState(() {
       if (_favoriteIds.contains(exercise.id)) {
         _favoriteIds.remove(exercise.id);
-        _showSnackBar('Favorilerden Çıkarıldı', Icons.heart_broken_rounded);
+        _showSnackBar('${exercise.name} favorilerden çıkarıldı', Icons.heart_broken_rounded);
       } else {
         _favoriteIds.add(exercise.id);
-        _showSnackBar('Favorilere Eklendi', Icons.favorite_rounded);
+        _showSnackBar('${exercise.name} favorilere eklendi', Icons.favorite_rounded);
       }
     });
   }
