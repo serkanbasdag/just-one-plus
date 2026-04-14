@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Antrenman Ekranı
+// SegmentedControl ile Antrenman/Programlar sekmeleri.
 // 4'lü Aksiyon Grid, Hemen Başla Banner, Top 10 Carousel.
 // Egzersiz Kütüphanesi + 3-2-1 Geri Sayım Animasyonu.
 // Pure Black/White/Silver premium tasarım dili.
@@ -25,6 +26,12 @@ class WorkoutScreen extends StatefulWidget {
 }
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
+  // ── Sekme durumu ──
+  int _selectedTab = 0; // 0 = Antrenman, 1 = Programlar
+
+  // ── Kullanıcının oluşturduğu antrenmanlar (ileride Supabase'den gelecek) ──
+  final List<Map<String, dynamic>> _myWorkouts = [];
+
   // ── 4'lü Aksiyon Grid Verisi ──
   static const List<Map<String, dynamic>> _actionGridItems = [
     {
@@ -53,36 +60,29 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 20),
-                  _buildSearchBar(),
-                  const SizedBox(height: 24),
-                  _buildStartNowBanner(),
-                  const SizedBox(height: 24),
-                  _buildActionGrid(),
-                ],
-              ),
+      child: Column(
+        children: [
+          // ── Header + Segmented Control ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 16),
+                _buildSegmentedControl(),
+              ],
             ),
-            const SizedBox(height: 28),
-            _buildTop10Section(),
-            const SizedBox(height: 28),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-              child: _buildExerciseLibraryCard(),
-            ),
-            const SizedBox(height: 100),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Sekme İçeriği ──
+          Expanded(
+            child: _selectedTab == 0
+                ? _buildAntrenmanTab()
+                : _buildProgramlarTab(),
+          ),
+        ],
       ),
     );
   }
@@ -120,6 +120,184 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         color: Colors.white,
         letterSpacing: -0.5,
       ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SEGMENTED CONTROL — Antrenman / Programlar
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildSegmentedControl() {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          _buildSegmentTab('Antrenman', 0),
+          _buildSegmentTab('Programlar', 1),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegmentTab(String label, int index) {
+    final isSelected = _selectedTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedTab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.surfaceHighest : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                color: isSelected
+                    ? Colors.white
+                    : AppColors.primary.withOpacity(0.5),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ANTRENMAN SEKMESİ
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildAntrenmanTab() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: 20),
+                // Oluşturulan antrenman yoksa → Empty State + Buton
+                if (_myWorkouts.isEmpty) _buildEmptyStateAndCreateButton(),
+                if (_myWorkouts.isEmpty) const SizedBox(height: 24),
+                _buildStartNowBanner(),
+                const SizedBox(height: 24),
+                _buildActionGrid(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 28),
+          _buildTop10Section(),
+          const SizedBox(height: 28),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            child: _buildExerciseLibraryCard(),
+          ),
+          const SizedBox(height: 100),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // PROGRAMLAR SEKMESİ — Placeholder
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildProgramlarTab() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Icon(
+              Icons.schedule_rounded,
+              size: 40,
+              color: AppColors.primary.withOpacity(0.3),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Çok Yakında',
+            style: GoogleFonts.outfit(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Programlar modülü üzerinde çalışıyoruz.\nKısa sürede burada olacak!',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: AppColors.primary.withOpacity(0.4),
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BOŞ DURUM + ANTRENMAN OLUŞTUR BUTONU
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildEmptyStateAndCreateButton() {
+    return Column(
+      children: [
+        const SizedBox(height: 8),
+        Text(
+          'Oluşturduğun antrenman bulunmamaktadır.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.primary.withOpacity(0.4),
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+        const SizedBox(height: 16),
+        GestureDetector(
+          onTap: () => context.push(AppRoutes.createWorkout),
+          child: Container(
+            width: double.infinity,
+            height: 52,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Center(
+              child: Text(
+                'ANTRENMAN OLUŞTUR',
+                style: GoogleFonts.outfit(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -184,13 +362,24 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return Wrap(
       spacing: 12,
       runSpacing: 12,
-      children: _actionGridItems.map((item) {
+      children: _actionGridItems.asMap().entries.map((entry) {
+        final index = entry.key;
+        final item = entry.value;
         return SizedBox(
           width: cardWidth,
           height: 130,
-          child: _buildActionCard(
-            title: item['title'] as String,
-            imagePath: item['image'] as String,
+          child: GestureDetector(
+            onTap: () {
+              if (index == 0) {
+                // BENİM OLUŞTURDUKLARIM → Create Workout
+                context.push(AppRoutes.createWorkout);
+              }
+              // Diğer kartlar ileride eklenecek
+            },
+            child: _buildActionCard(
+              title: item['title'] as String,
+              imagePath: item['image'] as String,
+            ),
           ),
         );
       }).toList(),
@@ -453,69 +642,69 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return GestureDetector(
       onTap: () => context.push(AppRoutes.exerciseLibrary),
       child: Container(
-      width: double.infinity,
-      height: 180,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        image: const DecorationImage(
-          image: AssetImage('assets/images/bg2.jpg'),
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(
-            Colors.black38,
-            BlendMode.darken,
-          ),
-        ),
-      ),
-      child: Container(
+        width: double.infinity,
+        height: 180,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.transparent,
-              Colors.black.withOpacity(0.5),
-              Colors.black.withOpacity(0.9),
-            ],
-            stops: const [0.2, 0.55, 1.0],
+          image: const DecorationImage(
+            image: AssetImage('assets/images/bg2.jpg'),
+            fit: BoxFit.cover,
+            colorFilter: ColorFilter.mode(
+              Colors.black38,
+              BlendMode.darken,
+            ),
           ),
         ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.menu_book_rounded,
-                  color: AppColors.primary.withOpacity(0.7),
-                  size: 22,
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'EGZERSİZ KÜTÜPHANESİ',
-                  style: GoogleFonts.outfit(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 1.2,
-                  ),
-                ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.black.withOpacity(0.5),
+                Colors.black.withOpacity(0.9),
               ],
+              stops: const [0.2, 0.55, 1.0],
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Tüm hareketleri keşfet',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                color: Colors.white.withOpacity(0.6),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.menu_book_rounded,
+                    color: AppColors.primary.withOpacity(0.7),
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'EGZERSİZ KÜTÜPHANESİ',
+                    style: GoogleFonts.outfit(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                'Tüm hareketleri keşfet',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.white.withOpacity(0.6),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
