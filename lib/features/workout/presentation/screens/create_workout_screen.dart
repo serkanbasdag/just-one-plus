@@ -3,6 +3,7 @@
 // Egzersiz + Dinlenme karma listesi, ReorderableListView,
 // sürükle-bırak sıralama, kopyala/sil aksiyonları.
 // DRY: Egzersiz seçimi ExerciseLibraryScreen üzerinden yapılır.
+// Dirty check + PopScope çıkış onayı.
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
 
@@ -47,7 +48,10 @@ class RestItem extends WorkoutBuilderItem {
 }
 
 class CreateWorkoutScreen extends StatefulWidget {
-  const CreateWorkoutScreen({super.key});
+  /// true ise düzenleme modunda açılır (buton metinleri değişir).
+  final bool isEditMode;
+
+  const CreateWorkoutScreen({super.key, this.isEditMode = false});
 
   @override
   State<CreateWorkoutScreen> createState() => _CreateWorkoutScreenState();
@@ -56,12 +60,21 @@ class CreateWorkoutScreen extends StatefulWidget {
 class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   final List<WorkoutBuilderItem> _items = [];
 
+  /// Kullanıcı bir değişiklik yaptı mı?
+  bool _isDirty = false;
+
+  // ═══════════════════════════════════════════════════
+  // DIRTY SETTER — Her mutasyonda çağrılır
+  // ═══════════════════════════════════════════════════
+
+  void _markDirty() {
+    if (!_isDirty) setState(() => _isDirty = true);
+  }
+
   // ═══════════════════════════════════════════════════
   // AKSİYONLAR
   // ═══════════════════════════════════════════════════
 
-  /// Egzersiz Kütüphanesi'ni seçim modunda açar.
-  /// Kullanıcı egzersiz seçip veri girişi yaptıktan sonra geri döner.
   Future<void> _addExercise() async {
     final result = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
@@ -75,6 +88,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       setState(() {
         _items.add(ExerciseItem(exercise: exercise, entryData: entry));
       });
+      _markDirty();
     }
   }
 
@@ -84,6 +98,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       setState(() {
         _items.add(RestItem(seconds: result.seconds));
       });
+      _markDirty();
     }
   }
 
@@ -99,10 +114,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         _items.insert(index + 1, RestItem(seconds: item.seconds));
       }
     });
+    _markDirty();
   }
 
   void _removeItem(int index) {
     setState(() => _items.removeAt(index));
+    _markDirty();
   }
 
   void _onReorder(int oldIndex, int newIndex) {
@@ -111,6 +128,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       final item = _items.removeAt(oldIndex);
       _items.insert(newIndex, item);
     });
+    _markDirty();
   }
 
   void _save() {
@@ -130,30 +148,172 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       );
       return;
     }
-    // İleride Supabase'e kaydedilecek — şimdilik geri dön
     Navigator.of(context).pop(_items);
   }
 
   // ═══════════════════════════════════════════════════
-  // BUILD
+  // GERİ TUŞU / ÇIKIŞ ONAYI
+  // ═══════════════════════════════════════════════════
+
+  Future<void> _handleBackPress() async {
+    if (!_isDirty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _showExitConfirmDialog();
+  }
+
+  Future<void> _showExitConfirmDialog() async {
+    final saveLabel = widget.isEditMode ? 'GÜNCELLE' : 'KAYDET';
+    final exitLabel =
+        widget.isEditMode ? 'GÜNCELLEMEDEN ÇIK' : 'KAYDETMEDEN ÇIK';
+
+    await showDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (ctx) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Başlık
+                Text(
+                  'Emin misin?',
+                  style: GoogleFonts.outfit(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Açıklama
+                Text(
+                  'Çıkış yaparsan antrenman kaydedilmeyecektir.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: Colors.grey.shade600,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // 1) KAYDET / GÜNCELLE — siyah buton
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop(); // dialog kapat
+                      _save(); // kaydet ve çık
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.black,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text(
+                      saveLabel,
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // 2) KAYDETMEDEN ÇIK / GÜNCELLEMEDEN ÇIK — outline buton
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop(); // dialog kapat
+                      Navigator.of(context).pop(); // sayfadan çık
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.black,
+                      side: BorderSide(
+                        color: AppColors.primary.withOpacity(0.4),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      exitLabel,
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+
+                // 3) Vazgeç — düz metin butonu
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(
+                    'Vazgeç',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.grey.shade500,
+                      decoration: TextDecoration.underline,
+                      decorationColor: Colors.grey.shade400,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BUILD — PopScope ile sarmalanmış
   // ═══════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 16),
-            _buildActionButtons(),
-            const SizedBox(height: 16),
-            Expanded(child: _buildItemList()),
-          ],
+    return PopScope(
+      canPop: !_isDirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _showExitConfirmDialog();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 16),
+              _buildActionButtons(),
+              const SizedBox(height: 16),
+              Expanded(child: _buildItemList()),
+            ],
+          ),
         ),
+        bottomNavigationBar: _buildSaveButton(),
       ),
-      bottomNavigationBar: _buildSaveButton(),
     );
   }
 
@@ -167,7 +327,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: _handleBackPress,
             child: Container(
               width: 38,
               height: 38,
@@ -184,7 +344,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           ),
           const SizedBox(width: 14),
           Text(
-            'Antrenman Oluştur',
+            widget.isEditMode ? 'Antrenmanı Düzenle' : 'Antrenman Oluştur',
             style: GoogleFonts.outfit(
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -205,7 +365,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          // Egzersiz Ekle — BEYAZ
+          // Egzersiz Ekle
           Expanded(
             child: GestureDetector(
               onTap: _addExercise,
@@ -239,7 +399,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           ),
           const SizedBox(width: 12),
 
-          // Dinlenme Ekle — BEYAZ
+          // Dinlenme Ekle
           Expanded(
             child: GestureDetector(
               onTap: _addRest,
@@ -333,7 +493,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // EGZERSİZ KARTI — Görselli + Dinamik özet
+  // EGZERSİZ KARTI
   // ═══════════════════════════════════════════════════
 
   Widget _buildExerciseCard(ExerciseItem item, int index) {
@@ -345,15 +505,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       ),
       child: Row(
         children: [
-          // Sürükle ikonu
           Icon(
             Icons.drag_handle_rounded,
             color: Colors.grey.shade300,
             size: 22,
           ),
           const SizedBox(width: 10),
-
-          // Egzersiz görseli
           Container(
             width: 44,
             height: 44,
@@ -381,8 +538,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                   ),
           ),
           const SizedBox(width: 12),
-
-          // İsim + Dinamik özet (entry data'dan)
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -408,8 +563,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
               ],
             ),
           ),
-
-          // Kopyala
           GestureDetector(
             onTap: () => _duplicateItem(index),
             child: Padding(
@@ -422,8 +575,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             ),
           ),
           const SizedBox(width: 4),
-
-          // Sil
           GestureDetector(
             onTap: () => _removeItem(index),
             child: Padding(
@@ -453,15 +604,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       ),
       child: Row(
         children: [
-          // Sürükle ikonu
           Icon(
             Icons.drag_handle_rounded,
             color: Colors.grey.shade300,
             size: 22,
           ),
           const SizedBox(width: 10),
-
-          // Saat ikonu
           Container(
             width: 36,
             height: 36,
@@ -476,8 +624,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             ),
           ),
           const SizedBox(width: 12),
-
-          // Süre
           Expanded(
             child: Text(
               '${item.seconds} sn dinlen',
@@ -488,8 +634,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
               ),
             ),
           ),
-
-          // Kopyala
           GestureDetector(
             onTap: () => _duplicateItem(index),
             child: Padding(
@@ -502,8 +646,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             ),
           ),
           const SizedBox(width: 4),
-
-          // Sil
           GestureDetector(
             onTap: () => _removeItem(index),
             child: Padding(
@@ -543,7 +685,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
               elevation: 0,
             ),
             child: Text(
-              'KAYDET',
+              widget.isEditMode ? 'GÜNCELLE' : 'KAYDET',
               style: GoogleFonts.outfit(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
