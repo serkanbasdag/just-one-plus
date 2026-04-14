@@ -8,64 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../data/mock_workout_data.dart';
+import '../../domain/models/workout_session_model.dart';
 
 /// Premium Antrenman Ana Ekranı.
 class WorkoutScreen extends StatelessWidget {
   const WorkoutScreen({super.key});
-
-  // ── Mock Top 10 Antrenman Verisi ──
-  static const List<Map<String, String>> _top10Items = [
-    {
-      'title': 'Full Body Burner',
-      'subtitle': '45 dk • Yüksek Yoğunluk',
-      'image': 'assets/images/bg1.jpg',
-    },
-    {
-      'title': 'Üst Vücut Gücü',
-      'subtitle': '35 dk • Orta Seviye',
-      'image': 'assets/images/bg2.jpg',
-    },
-    {
-      'title': 'HIIT Kardiyo',
-      'subtitle': '25 dk • İleri Seviye',
-      'image': 'assets/images/bg3.jpg',
-    },
-    {
-      'title': 'Core & Stability',
-      'subtitle': '30 dk • Başlangıç',
-      'image': 'assets/images/bg1.jpg',
-    },
-    {
-      'title': 'Alt Vücut Fokus',
-      'subtitle': '40 dk • Orta Seviye',
-      'image': 'assets/images/bg2.jpg',
-    },
-    {
-      'title': 'Tabata Inferno',
-      'subtitle': '20 dk • Yüksek Yoğunluk',
-      'image': 'assets/images/bg3.jpg',
-    },
-    {
-      'title': 'Fonksiyonel Güç',
-      'subtitle': '50 dk • İleri Seviye',
-      'image': 'assets/images/bg1.jpg',
-    },
-    {
-      'title': 'Esneklik & Mobilite',
-      'subtitle': '30 dk • Her Seviye',
-      'image': 'assets/images/bg2.jpg',
-    },
-    {
-      'title': 'Push-Pull Split',
-      'subtitle': '45 dk • Orta Seviye',
-      'image': 'assets/images/bg3.jpg',
-    },
-    {
-      'title': 'Sabah Enerjisi',
-      'subtitle': '20 dk • Başlangıç',
-      'image': 'assets/images/bg1.jpg',
-    },
-  ];
 
   // ── 4'lü Aksiyon Grid Verisi ──
   static const List<Map<String, dynamic>> _actionGridItems = [
@@ -97,19 +45,27 @@ class WorkoutScreen extends StatelessWidget {
       bottom: false,
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
-            const SizedBox(height: 20),
-            _buildSearchBar(),
-            const SizedBox(height: 24),
-            _buildActionGrid(),
-            const SizedBox(height: 24),
-            _buildStartNowBanner(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 20),
+                  _buildSearchBar(),
+                  const SizedBox(height: 24),
+                  _buildStartNowBanner(),
+                  const SizedBox(height: 24),
+                  _buildActionGrid(),
+                ],
+              ),
+            ),
             const SizedBox(height: 28),
             _buildTop10Section(),
+            const SizedBox(height: 100),
           ],
         ),
       ),
@@ -325,56 +281,60 @@ class WorkoutScreen extends StatelessWidget {
   // ═══════════════════════════════════════════════════
 
   Widget _buildTop10Section() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Başlık ──
-        Text(
-          'TOP 10 ANTRENMAN',
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            letterSpacing: 1.2,
-          ),
-        ),
-        const SizedBox(height: 16),
+    const workouts = MockWorkoutData.top10Workouts;
 
-        // ── Yatay kaydırmalı kart listesi ──
-        SizedBox(
-          height: 220,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: _top10Items.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (context, index) {
-              final item = _top10Items[index];
-              return _buildTop10Card(
-                rank: index + 1,
-                title: item['title']!,
-                subtitle: item['subtitle']!,
-                imagePath: item['image']!,
-              );
-            },
+    return Container(
+      width: double.infinity,
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(20, 28, 0, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Başlık ──
+          Text(
+            'TOP 10 ANTRENMAN',
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+              letterSpacing: 1.2,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 16),
+
+          // ── Yatay kaydırmalı kart listesi ──
+          SizedBox(
+            height: 220,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.only(right: 20),
+              itemCount: workouts.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 14),
+              itemBuilder: (context, index) {
+                final workout = workouts[index];
+                return _buildTop10Card(
+                  rank: index + 1,
+                  workout: workout,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildTop10Card({
     required int rank,
-    required String title,
-    required String subtitle,
-    required String imagePath,
+    required WorkoutSessionModel workout,
   }) {
     return Container(
       width: 170,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         image: DecorationImage(
-          image: AssetImage(imagePath),
+          image: AssetImage(workout.imageAsset ?? 'assets/images/bg1.jpg'),
           fit: BoxFit.cover,
           colorFilter: ColorFilter.mode(
             Colors.black.withOpacity(0.25),
@@ -423,7 +383,7 @@ class WorkoutScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    title,
+                    workout.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.outfit(
@@ -435,7 +395,7 @@ class WorkoutScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    subtitle,
+                    workout.subtitle ?? '${workout.estimatedMinutes} dk',
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
