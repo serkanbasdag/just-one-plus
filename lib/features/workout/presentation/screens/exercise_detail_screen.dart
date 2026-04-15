@@ -899,10 +899,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
     // Grafik rengi — Premium siyah tema
     const lineColor = Colors.black;
-    final gradientColors = [
-      Colors.grey.withOpacity(0.12),
-      Colors.grey.withOpacity(0.0),
-    ];
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 400),
@@ -935,7 +931,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 28,
+                  reservedSize: 32,
                   interval: 1,
                   getTitlesWidget: (value, meta) {
                     final idx = value.toInt();
@@ -946,9 +942,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        DateFormat('MMM', 'tr_TR').format(date),
+                        DateFormat('d MMM', 'tr_TR').format(date),
                         style: GoogleFonts.inter(
-                          fontSize: 10,
+                          fontSize: 9,
                           fontWeight: FontWeight.w500,
                           color: Colors.grey.shade500,
                         ),
@@ -960,15 +956,18 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 42,
+                  reservedSize: 44,
                   interval: _calculateInterval(effectiveMinY, effectiveMaxY),
                   getTitlesWidget: (value, meta) {
-                    return Text(
-                      value.toStringAsFixed(0),
-                      style: GoogleFonts.inter(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade400,
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        value.toStringAsFixed(0),
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey.shade400,
+                        ),
                       ),
                     );
                   },
@@ -1041,13 +1040,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: gradientColors,
+                    colors: [
+                      Colors.grey.withOpacity(0.10),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
             ],
           ),
-          duration: const Duration(milliseconds: 400),
+          duration: const Duration(milliseconds: 800),
           curve: Curves.easeInOut,
         ),
       ),
