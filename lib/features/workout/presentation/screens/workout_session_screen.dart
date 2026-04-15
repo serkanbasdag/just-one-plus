@@ -3,10 +3,12 @@
 // Önceden tanımlı egzersiz listesiyle seans yönetimi.
 // Timer: ValueNotifier izolasyonu — Stopwatch.elapsed ile senkron.
 // Wakelock: Antrenman sırasında ekran açık kalır.
+// Geri sayım: 3-2-1 overlay, kronometre sayım bittikten sonra başlar.
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -36,10 +38,18 @@ class WorkoutSessionScreen extends StatefulWidget {
   State<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
 }
 
-class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
+class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
+    with SingleTickerProviderStateMixin {
+  // ── Geri sayım state ──
+  bool _isCountingDown = true;
+  int _countdownValue = 3;
+  Timer? _countdownTimer;
+  late final AnimationController _countdownAnimController;
+  late final Animation<double> _countdownScaleAnim;
+
   // ── Kronometre — Stopwatch.elapsed ile senkron ──
   late final Stopwatch _stopwatch;
-  late final Timer _timer;
+  Timer? _timer;
 
   /// Timer değeri — sadece header rebuild eder.
   final ValueNotifier<String> _elapsedNotifier =
@@ -54,6 +64,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   // ── Egzersizler (alternatif swap için mutable kopya) ──
   late final List<ExerciseWithSets> _exercises;
 
+  // ── Tümünü Tamamla switch'i ──
+  bool _allCompleted = false;
+
   @override
   void initState() {
     super.initState();
@@ -62,10 +75,42 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     // Wakelock aç — ekran kapanmaz
     WakelockPlus.enable();
 
-    // Stopwatch başlat
-    _stopwatch = Stopwatch()..start();
+    // Stopwatch oluştur (henüz BAŞLATMA — geri sayım bitince başlayacak)
+    _stopwatch = Stopwatch();
 
-    // Timer: sadece ValueNotifier günceller, setState ÇAĞIRMAZ
+    // Geri sayım animasyonu
+    _countdownAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _countdownScaleAnim = Tween<double>(begin: 0.5, end: 1.2).animate(
+      CurvedAnimation(
+        parent: _countdownAnimController,
+        curve: Curves.elasticOut,
+      ),
+    );
+    _countdownAnimController.forward();
+
+    // Geri sayımı başlat
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_countdownValue <= 1) {
+        _countdownTimer?.cancel();
+        _startRealTimer();
+      } else {
+        setState(() => _countdownValue--);
+        _countdownAnimController
+          ..reset()
+          ..forward();
+      }
+    });
+  }
+
+  /// Geri sayım bittiğinde gerçek kronometreyi başlat.
+  void _startRealTimer() {
+    setState(() => _isCountingDown = false);
+
+    _stopwatch.start();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         _elapsedNotifier.value = _formatDuration(_stopwatch.elapsed);
@@ -75,7 +120,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
 
   @override
   void dispose() {
-    _timer.cancel();
+    _countdownTimer?.cancel();
+    _countdownAnimController.dispose();
+    _timer?.cancel();
     _stopwatch.stop();
     _elapsedNotifier.dispose();
 
@@ -100,6 +147,23 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         _completedExerciseIds.remove(exerciseId);
       } else {
         _completedExerciseIds.add(exerciseId);
+      }
+      // Switch state'ini güncelle
+      _allCompleted =
+          _completedExerciseIds.length == _exercises.length;
+    });
+  }
+
+  // ── Tümünü Tamamla ──
+  void _toggleAllComplete(bool value) {
+    setState(() {
+      _allCompleted = value;
+      if (value) {
+        for (final ews in _exercises) {
+          _completedExerciseIds.add(ews.exercise.id);
+        }
+      } else {
+        _completedExerciseIds.clear();
       }
     });
   }
@@ -142,7 +206,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   // ── Antrenmanı Bitir ──
   void _finishWorkout() {
     _stopwatch.stop();
-    _timer.cancel();
+    _timer?.cancel();
 
     final elapsed = _formatDuration(_stopwatch.elapsed);
     final completedCount = _completedExerciseIds.length;
@@ -278,24 +342,77 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Column(
+      body: Stack(
         children: [
-          // ── Timer Header ──
-          WorkoutTimerHeader(
-            elapsedNotifier: _elapsedNotifier,
-            completedCount: _completedExerciseIds.length,
-            totalCount: _exercises.length,
-            title: widget.workout.title,
+          // ── Ana İçerik ──
+          Column(
+            children: [
+              // ── Timer Header ──
+              WorkoutTimerHeader(
+                elapsedNotifier: _elapsedNotifier,
+                completedCount: _completedExerciseIds.length,
+                totalCount: _exercises.length,
+                title: widget.workout.title,
+              ),
+
+              // ── Egzersiz Listesi ──
+              Expanded(
+                child: _buildExerciseList(),
+              ),
+
+              // ── Footer — Tümünü Tamamla + Antrenmanı Bitir ──
+              _buildFooter(),
+            ],
           ),
 
-          // ── Egzersiz Listesi ──
-          Expanded(
-            child: _buildExerciseList(),
-          ),
-
-          // ── Footer — Antrenmanı Bitir ──
-          _buildFooter(),
+          // ── Geri Sayım Overlay — 3… 2… 1… ──
+          if (_isCountingDown) _buildCountdownOverlay(),
         ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // GERİ SAYIM OVERLAY
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildCountdownOverlay() {
+    return Container(
+      color: Colors.black.withOpacity(0.92),
+      child: Center(
+        child: ScaleTransition(
+          scale: _countdownScaleAnim,
+          child: Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.transparent,
+              border: Border.all(
+                color: const Color(0xFFE53935),
+                width: 5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFE53935).withOpacity(0.3),
+                  blurRadius: 40,
+                  spreadRadius: 8,
+                ),
+              ],
+            ),
+            child: Center(
+              child: Text(
+                '$_countdownValue',
+                style: GoogleFonts.outfit(
+                  fontSize: 64,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  height: 1.0,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -305,11 +422,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildExerciseList() {
+    final items = _buildListItems();
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-      itemCount: _buildListItems().length,
-      itemBuilder: (_, i) => _buildListItems()[i],
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      itemCount: items.length,
+      itemBuilder: (_, i) => items[i],
     );
   }
 
@@ -325,7 +443,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       // Egzersiz kartı
       items.add(
         Padding(
-          padding: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.only(bottom: 2),
           child: ExerciseListItem(
             exerciseWithSets: ews,
             isCompleted: _completedExerciseIds.contains(exerciseId),
@@ -346,7 +464,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // FOOTER — Antrenmanı Bitir
+  // FOOTER — Tümünü Tamamla + Antrenmanı Bitir
   // ═══════════════════════════════════════════════════
 
   Widget _buildFooter() {
@@ -355,29 +473,58 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton(
-              onPressed: _finishWorkout,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Tümünü Tamamla Switch ──
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Tümünü Tamamla',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white.withOpacity(0.6),
+                      ),
+                    ),
+                    CupertinoSwitch(
+                      value: _allCompleted,
+                      onChanged: _toggleAllComplete,
+                      activeColor: const Color(0xFFE53935),
+                    ),
+                  ],
                 ),
               ),
-              child: Text(
-                'Antrenmanı Bitir',
-                style: GoogleFonts.outfit(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
+
+              // ── Antrenmanı Bitir Butonu ──
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _finishWorkout,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    'Antrenmanı Bitir',
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),

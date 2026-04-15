@@ -121,11 +121,11 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
   Widget build(BuildContext context) {
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
+        maxHeight: MediaQuery.of(context).size.height * 0.65,
       ),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -133,7 +133,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
           // ── Tutamaç ──
           Center(
             child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
+              margin: const EdgeInsets.only(top: 10, bottom: 6),
               width: 40,
               height: 4,
               decoration: BoxDecoration(
@@ -152,7 +152,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
                   child: Text(
                     _exercise.name,
                     style: GoogleFonts.outfit(
-                      fontSize: 20,
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: Colors.black,
                     ),
@@ -179,11 +179,11 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // ── Tab Bar ──
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 24),
+            margin: const EdgeInsets.symmetric(horizontal: 20),
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
               borderRadius: BorderRadius.circular(12),
@@ -236,10 +236,10 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
   Widget _buildValueEntryTab() {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-        24,
-        24,
-        24,
-        MediaQuery.of(context).viewInsets.bottom + 24,
+        20,
+        16,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 16,
       ),
       child: Column(
         children: [
@@ -254,7 +254,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
               setState(() => _reps = (_reps + 1).clamp(1, 100));
             },
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
 
           // ── Ağırlık Stepper ──
           _buildStepperRow(
@@ -267,12 +267,12 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
               setState(() => _weight = (_weight + 2.5).clamp(0, 500));
             },
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 20),
 
           // ── KAYDET Butonu ──
           SizedBox(
             width: double.infinity,
-            height: 54,
+            height: 48,
             child: ElevatedButton(
               onPressed: _save,
               style: ElevatedButton.styleFrom(
@@ -440,7 +440,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
             letterSpacing: 1.5,
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -448,8 +448,8 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
             GestureDetector(
               onTap: onDecrement,
               child: Container(
-                width: 56,
-                height: 56,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
                   color: Colors.red.shade600,
                   shape: BoxShape.circle,
@@ -464,22 +464,22 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
                 child: const Icon(
                   Icons.remove_rounded,
                   color: Colors.white,
-                  size: 28,
+                  size: 24,
                 ),
               ),
             ),
-            const SizedBox(width: 32),
+            const SizedBox(width: 24),
 
             // Değer
             SizedBox(
-              width: 120,
+              width: 100,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   displayValue,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.outfit(
-                    fontSize: 48,
+                    fontSize: 40,
                     fontWeight: FontWeight.w800,
                     color: Colors.black,
                     letterSpacing: -1,
@@ -487,14 +487,14 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
                 ),
               ),
             ),
-            const SizedBox(width: 32),
+            const SizedBox(width: 24),
 
             // (+) butonu
             GestureDetector(
               onTap: onIncrement,
               child: Container(
-                width: 56,
-                height: 56,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
                   color: Colors.black,
                   shape: BoxShape.circle,
@@ -509,7 +509,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
                 child: const Icon(
                   Icons.add_rounded,
                   color: Colors.white,
-                  size: 28,
+                  size: 24,
                 ),
               ),
             ),

@@ -53,12 +53,12 @@ class ExerciseListItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTapBody,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
           color: isCompleted
               ? Colors.white.withOpacity(0.95)
               : Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isCompleted
                 ? Colors.green.withOpacity(0.3)
@@ -77,10 +77,10 @@ class ExerciseListItem extends StatelessWidget {
           children: [
             // ── Sol: Egzersiz Görseli ──
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               child: Container(
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 color: Colors.black.withOpacity(0.05),
                 child: hasImage
                     ? Image.network(
@@ -92,7 +92,7 @@ class ExerciseListItem extends StatelessWidget {
                     : _buildPlaceholderIcon(),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 10),
 
             // ── Orta: İsim + Özet ──
             Expanded(
@@ -102,7 +102,7 @@ class ExerciseListItem extends StatelessWidget {
                   Text(
                     exercise.name,
                     style: GoogleFonts.outfit(
-                      fontSize: 16,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: isCompleted
                           ? Colors.black54
@@ -115,11 +115,11 @@ class ExerciseListItem extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 1),
                   Text(
                     summaryText,
                     style: GoogleFonts.inter(
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: entryData != null
                           ? FontWeight.w600
                           : FontWeight.w400,
@@ -152,7 +152,7 @@ class ExerciseListItem extends StatelessWidget {
                     color: isCompleted
                         ? const Color(0xFFE53935)
                         : Colors.grey.shade300,
-                    size: 28,
+                    size: 24,
                   ),
                 ),
               ),
@@ -167,7 +167,7 @@ class ExerciseListItem extends StatelessWidget {
     return Icon(
       Icons.fitness_center_rounded,
       color: Colors.black.withOpacity(0.25),
-      size: 22,
+      size: 18,
     );
   }
 }
@@ -190,7 +190,7 @@ class RestDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
