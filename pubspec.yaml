@@ -35,7 +35,7 @@ dependencies:
   share_plus: ^10.1.4
 
   # Grafik
-  fl_chart: ^0.70.2
+  fl_chart: ^0.68.0
 
 dev_dependencies:
   flutter_test:
