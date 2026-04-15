@@ -21,6 +21,16 @@ abstract final class MockWorkoutData {
   static final List<Map<String, dynamic>> myWorkouts = [];
 
   // ═══════════════════════════════════════════════════
+  // GLOBAL FAVORİ STATE (In-memory)
+  // ═══════════════════════════════════════════════════
+
+  /// Favorilenen antrenman isimleri (ileride ID bazlı olacak).
+  static final Set<String> favoriteWorkoutNames = {};
+
+  /// Favorilenen egzersiz ID'leri.
+  static final Set<String> favoriteExerciseIds = {};
+
+  // ═══════════════════════════════════════════════════
   // EGZERSİZ KATALOĞU
   // ═══════════════════════════════════════════════════
 

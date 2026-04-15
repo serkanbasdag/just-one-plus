@@ -27,9 +27,6 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  // ── Favoriler ──
-  final Set<String> _favoriteWorkoutNames = {};
-
   @override
   void initState() {
     super.initState();
@@ -311,11 +308,11 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
 
   void _toggleWorkoutFavorite(String workoutName) {
     setState(() {
-      if (_favoriteWorkoutNames.contains(workoutName)) {
-        _favoriteWorkoutNames.remove(workoutName);
+      if (MockWorkoutData.favoriteWorkoutNames.contains(workoutName)) {
+        MockWorkoutData.favoriteWorkoutNames.remove(workoutName);
         _showFavSnackBar('Favorilerden çıkarıldı', Icons.heart_broken_rounded);
       } else {
-        _favoriteWorkoutNames.add(workoutName);
+        MockWorkoutData.favoriteWorkoutNames.add(workoutName);
         _showFavSnackBar('Favorilere eklendi', Icons.favorite_rounded);
       }
     });
@@ -419,11 +416,11 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                         transitionBuilder: (child, anim) =>
                             ScaleTransition(scale: anim, child: child),
                         child: Icon(
-                          _favoriteWorkoutNames.contains(name)
+                          MockWorkoutData.favoriteWorkoutNames.contains(name)
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
-                          key: ValueKey(_favoriteWorkoutNames.contains(name)),
-                          color: _favoriteWorkoutNames.contains(name)
+                          key: ValueKey(MockWorkoutData.favoriteWorkoutNames.contains(name)),
+                          color: MockWorkoutData.favoriteWorkoutNames.contains(name)
                               ? Colors.red
                               : Colors.white,
                           size: 20,

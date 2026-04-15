@@ -42,9 +42,6 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     'Core',
   ];
 
-  // ── Favoriler ──
-  final Set<String> _favoriteIds = {};
-
   // ── Pagination ──
   final ScrollController _scrollController = ScrollController();
   final List<ExerciseModel> _displayedExercises = [];
@@ -74,7 +71,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
     // Favoriler filtresi
     if (_selectedFilter == 'Favorilerim') {
-      list = list.where((e) => _favoriteIds.contains(e.id)).toList();
+      list = list.where((e) => MockWorkoutData.favoriteExerciseIds.contains(e.id)).toList();
     }
 
     return list;
@@ -132,11 +129,11 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   void _toggleFavorite(ExerciseModel exercise) {
     setState(() {
-      if (_favoriteIds.contains(exercise.id)) {
-        _favoriteIds.remove(exercise.id);
+      if (MockWorkoutData.favoriteExerciseIds.contains(exercise.id)) {
+        MockWorkoutData.favoriteExerciseIds.remove(exercise.id);
         _showSnackBar('${exercise.name} favorilerden çıkarıldı', Icons.heart_broken_rounded);
       } else {
-        _favoriteIds.add(exercise.id);
+        MockWorkoutData.favoriteExerciseIds.add(exercise.id);
         _showSnackBar('${exercise.name} favorilere eklendi', Icons.favorite_rounded);
       }
     });
@@ -398,7 +395,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         }
 
         final exercise = _displayedExercises[index];
-        final isFav = _favoriteIds.contains(exercise.id);
+        final isFav = MockWorkoutData.favoriteExerciseIds.contains(exercise.id);
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
