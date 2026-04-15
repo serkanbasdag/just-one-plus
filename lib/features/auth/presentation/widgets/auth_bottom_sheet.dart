@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -185,6 +186,36 @@ class _AuthBottomSheetContentState
                               letterSpacing: 0.3,
                             ),
                           ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // ── Demo Girişi (Bypass) — DevEx ──
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop(); // Bottom sheet'i kapat
+                      context.go('/home');
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.grey,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: Colors.grey.withOpacity(0.3),
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      'Demo Girişi (Test)',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
