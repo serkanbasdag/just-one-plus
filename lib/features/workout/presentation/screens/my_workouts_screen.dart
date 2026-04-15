@@ -219,7 +219,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
     final name = workout['name'] as String? ?? 'İsimsiz Antrenman';
     final sure = workout['sure'] as int?;
     final seviye = workout['seviye'] as String?;
-    final workoutType = workout['workoutType'] as String?;
+    final workoutType = workout['workoutType'];
     final exercises = workout['exercises'] as List<dynamic>?;
     final exerciseCount = exercises?.where((e) => e['type'] == 'exercise').length ?? 0;
 
@@ -227,10 +227,10 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
     final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
     final bgImage = bgImages[index % bgImages.length];
 
-    // Antrenman tipi ikonu ve metni
+    // Antrenman tipi ikonu ve metni (workoutType int: 0=Liste, 1=Sıralı)
     String typeLabel;
     IconData typeIcon;
-    if (workoutType == 'Sıralı (Klasik)') {
+    if (workoutType == 1 || workoutType == 'Sıralı (Klasik)') {
       typeLabel = 'SIRALI';
       typeIcon = Icons.format_list_numbered;
     } else {
