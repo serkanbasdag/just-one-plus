@@ -17,6 +17,8 @@ import '../features/workout/presentation/screens/exercise_library_screen.dart';
 import '../features/workout/presentation/screens/create_workout_screen.dart';
 import '../features/workout/presentation/screens/my_workouts_screen.dart';
 import '../features/workout/presentation/screens/favorites_screen.dart';
+import '../features/workout/presentation/screens/workout_session_screen.dart';
+import '../features/workout/domain/models/workout_session_model.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -39,6 +41,7 @@ abstract final class AppRoutes {
   static const String createWorkout = '/create-workout';
   static const String myWorkouts = '/my-workouts';
   static const String favorites = '/favorites';
+  static const String workoutSession = '/workout-session';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -165,6 +168,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.favorites,
         name: 'favorites',
         builder: (context, state) => const FavoritesScreen(),
+      ),
+
+      // ── Workout Session (Planlı Antrenman) ──
+      GoRoute(
+        path: AppRoutes.workoutSession,
+        name: 'workout-session',
+        builder: (context, state) {
+          final workout = state.extra as WorkoutSessionModel;
+          return WorkoutSessionScreen(workout: workout);
+        },
       ),
 
       // ── Auth Route'ları (Placeholder) ──

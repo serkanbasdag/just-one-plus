@@ -37,6 +37,9 @@ dependencies:
   # Grafik
   fl_chart: ^0.68.0
 
+  # Ekran Açık Tutma
+  wakelock_plus: ^1.2.8
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

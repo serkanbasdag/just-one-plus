@@ -1,0 +1,234 @@
+// ─────────────────────────────────────────────────────
+// Just One+ — Exercise List Item (Session Kartı)
+// Beyaz kart tasarımlı tekil egzersiz öğesi.
+// Check/Uncheck anında — onay modalı YOKTUR.
+// ─────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../domain/models/workout_session_model.dart';
+import '../widgets/data_entry_drawer.dart';
+
+/// Antrenman oturumundaki tekil egzersiz kartı.
+///
+/// [onToggleComplete] çağrıldığında onay sorulmaz, anında toggle olur.
+/// [onTapBody] çağrıldığında BottomSheet açılır.
+class ExerciseListItem extends StatelessWidget {
+  /// Egzersiz ve set bilgileri.
+  final ExerciseWithSets exerciseWithSets;
+
+  /// Bu egzersiz tamamlandı mı?
+  final bool isCompleted;
+
+  /// BottomSheet'ten girilen veri (opsiyonel).
+  final ExerciseEntryResult? entryData;
+
+  /// Tik toggle callback'i (onay sorulmaz).
+  final VoidCallback onToggleComplete;
+
+  /// Kart gövdesine tıklama callback'i (BottomSheet açar).
+  final VoidCallback onTapBody;
+
+  const ExerciseListItem({
+    super.key,
+    required this.exerciseWithSets,
+    required this.isCompleted,
+    required this.onToggleComplete,
+    required this.onTapBody,
+    this.entryData,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final exercise = exerciseWithSets.exercise;
+    final sets = exerciseWithSets.sets;
+    final hasImage =
+        exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty;
+
+    // Özet metni: girilen veri varsa onu, yoksa set bilgisini göster
+    final summaryText = entryData?.summaryText ??
+        '${sets.length} set × ${sets.isNotEmpty ? sets.first.reps ?? 10 : 10} tekrar';
+
+    return GestureDetector(
+      onTap: onTapBody,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isCompleted
+              ? Colors.white.withOpacity(0.95)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isCompleted
+                ? Colors.green.withOpacity(0.3)
+                : Colors.transparent,
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.white.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // ── Sol: Egzersiz Görseli ──
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: 52,
+                height: 52,
+                color: Colors.black.withOpacity(0.05),
+                child: hasImage
+                    ? Image.network(
+                        exercise.imageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            _buildPlaceholderIcon(),
+                      )
+                    : _buildPlaceholderIcon(),
+              ),
+            ),
+            const SizedBox(width: 14),
+
+            // ── Orta: İsim + Özet ──
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    exercise.name,
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: isCompleted
+                          ? Colors.black54
+                          : Colors.black,
+                      decoration: isCompleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                      decorationColor: Colors.black38,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    summaryText,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: entryData != null
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: entryData != null
+                          ? Colors.black.withOpacity(0.7)
+                          : Colors.black.withOpacity(0.35),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Sağ: Check/Uncheck Toggle ──
+            GestureDetector(
+              onTap: onToggleComplete,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  transitionBuilder: (child, anim) =>
+                      ScaleTransition(scale: anim, child: child),
+                  child: Icon(
+                    isCompleted
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    key: ValueKey(isCompleted),
+                    color: isCompleted
+                        ? const Color(0xFFE53935)
+                        : Colors.grey.shade300,
+                    size: 28,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceholderIcon() {
+    return Icon(
+      Icons.fitness_center_rounded,
+      color: Colors.black.withOpacity(0.25),
+      size: 22,
+    );
+  }
+}
+
+/// Egzersizler arasındaki dinlenme ayırıcısı.
+class RestDivider extends StatelessWidget {
+  final int seconds;
+
+  const RestDivider({super.key, required this.seconds});
+
+  String get _label {
+    if (seconds >= 60) {
+      final min = seconds ~/ 60;
+      final sec = seconds % 60;
+      return sec > 0 ? '$min dk $sec sn dinlen' : '$min dk dinlen';
+    }
+    return '$seconds sn dinlen';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Divider(
+              color: Colors.white.withOpacity(0.08),
+              thickness: 1,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.timer_outlined,
+                  size: 14,
+                  color: Colors.white.withOpacity(0.25),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _label,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withOpacity(0.3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Divider(
+              color: Colors.white.withOpacity(0.08),
+              thickness: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
