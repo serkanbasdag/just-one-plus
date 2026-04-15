@@ -5,12 +5,18 @@
 // Premium açık tema tasarımı.
 // ─────────────────────────────────────────────────────
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/mock_workout_data.dart';
+import '../../domain/models/workout_session_model.dart';
+import '../../domain/models/workout_set_model.dart';
 import 'workout_series_screen.dart';
 
 class WorkoutDetailScreen extends StatefulWidget {
@@ -491,18 +497,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       child: SafeArea(
         top: false,
         child: GestureDetector(
-          onTap: () {
-            // İleride ActiveWorkoutScreen'e yönlendirilecek
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Antrenman başlatılıyor...',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
-                backgroundColor: Colors.black,
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            );
-          },
+          onTap: _startCountdown,
           child: Container(
             height: 56,
             width: double.infinity,
@@ -514,6 +509,173 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               child: Text('ANTRENMANA BAŞLA',
                 style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700,
                     color: Colors.white, letterSpacing: 1.5)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // GERİ SAYIM ANİMASYONU — 3… 2… 1… BAŞLA!
+  // ═══════════════════════════════════════════════════
+
+  void _startCountdown() {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.92),
+      pageBuilder: (dialogCtx, _, __) {
+        return _CountdownOverlay(
+          onComplete: () {
+            // Dialogu kapat
+            Navigator.of(dialogCtx).pop();
+
+            // WorkoutSessionModel oluştur ve yönlendir
+            final session = _buildWorkoutSession();
+            context.push(AppRoutes.workoutSession, extra: session);
+          },
+        );
+      },
+    );
+  }
+
+  /// Map tabanlı workout verisini WorkoutSessionModel'e dönüştürür.
+  WorkoutSessionModel _buildWorkoutSession() {
+    // Exercises listesinden ExerciseWithSets oluştur
+    final exerciseItems = <ExerciseWithSets>[];
+
+    for (final item in _exercises) {
+      if (item['type'] == 'exercise') {
+        final exerciseName = item['exerciseName'] as String? ?? '';
+
+        // Mock kataloğundan egzersizi bul
+        final matchingExercises = MockWorkoutData.exercises
+            .where((e) => e.name == exerciseName)
+            .toList();
+
+        if (matchingExercises.isNotEmpty) {
+          final exercise = matchingExercises.first;
+          final sets = item['sets'] as int? ?? 3;
+          final reps = item['reps'] as int? ?? 10;
+
+          exerciseItems.add(
+            ExerciseWithSets(
+              exercise: exercise,
+              sets: List.generate(
+                sets,
+                (i) => WorkoutSetModel(
+                  id: '${exercise.id}-set-${i + 1}',
+                  setNumber: i + 1,
+                  reps: reps,
+                ),
+              ),
+              restSeconds: item['restSeconds'] as int? ?? 90,
+            ),
+          );
+        }
+      }
+    }
+
+    return WorkoutSessionModel(
+      id: 'session-${DateTime.now().millisecondsSinceEpoch}',
+      title: _name,
+      estimatedMinutes: _sure ?? 30,
+      difficulty: _seviye ?? 'Orta Seviye',
+      exercises: exerciseItems,
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// GERİ SAYIM OVERLAY WIDGET'I
+// ═══════════════════════════════════════════════════
+
+class _CountdownOverlay extends StatefulWidget {
+  final VoidCallback onComplete;
+
+  const _CountdownOverlay({required this.onComplete});
+
+  @override
+  State<_CountdownOverlay> createState() => _CountdownOverlayState();
+}
+
+class _CountdownOverlayState extends State<_CountdownOverlay>
+    with SingleTickerProviderStateMixin {
+  int _count = 3;
+  Timer? _timer;
+  late final AnimationController _scaleController;
+  late final Animation<double> _scaleAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _scaleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _scaleAnim = Tween<double>(begin: 0.5, end: 1.2).animate(
+      CurvedAnimation(parent: _scaleController, curve: Curves.elasticOut),
+    );
+
+    _scaleController.forward();
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_count <= 1) {
+        _timer?.cancel();
+        widget.onComplete();
+      } else {
+        setState(() => _count--);
+        _scaleController
+          ..reset()
+          ..forward();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _scaleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: ScaleTransition(
+          scale: _scaleAnim,
+          child: Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.transparent,
+              border: Border.all(
+                color: const Color(0xFFE53935),
+                width: 5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFE53935).withOpacity(0.3),
+                  blurRadius: 40,
+                  spreadRadius: 8,
+                ),
+              ],
+            ),
+            child: Center(
+              child: Text(
+                '$_count',
+                style: GoogleFonts.outfit(
+                  fontSize: 64,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  height: 1.0,
+                ),
+              ),
             ),
           ),
         ),
