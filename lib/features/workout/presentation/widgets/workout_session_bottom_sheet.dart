@@ -122,9 +122,6 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
     return SafeArea(
       top: false,
       child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.60,
-        ),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -216,8 +213,9 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
             ),
             const SizedBox(height: 4),
 
-            // ── Tab İçerikleri ──
-            Flexible(
+            // ── Tab İçerikleri (sabit yükseklik) ──
+            SizedBox(
+              height: 280,
               child: TabBarView(
                 controller: _tabController,
                 children: [

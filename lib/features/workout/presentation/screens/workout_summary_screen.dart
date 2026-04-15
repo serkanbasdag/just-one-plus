@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Workout Summary Screen (Post-Workout Özet)
-// Antrenman sonrası detaylı istatistik, anatomi haritası
-// ve tamamlanan egzersiz listesi.
+// Dark Mode premium tasarım. Dinamik anatomi haritası,
+// pill mekan seçici ve tamamlanan egzersiz listesi.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../domain/models/workout_session_model.dart';
 import '../widgets/data_entry_drawer.dart';
+import 'exercise_detail_screen.dart';
 
 /// Özet ekranına aktarılan veri paketi.
 class WorkoutSummaryData {
@@ -75,176 +76,27 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     return total;
   }
 
-  // ── Mekan seçimi ──
-  void _showLocationSheet() {
-    final options = ['Kulüpte', 'Evde', 'Dışarıda'];
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Tutamaç
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 40, height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Text(
-                'Antrenmanı nerede yaptın?',
-                style: GoogleFonts.outfit(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black,
-                ),
-              ),
-            ),
-            ...options.map((opt) => ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              title: Text(
-                opt,
-                style: GoogleFonts.inter(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black,
-                ),
-              ),
-              trailing: Radio<String>(
-                value: opt,
-                groupValue: _selectedLocation,
-                activeColor: const Color(0xFFE53935),
-                onChanged: (v) {
-                  setState(() => _selectedLocation = v!);
-                  Navigator.of(ctx).pop();
-                },
-              ),
-              onTap: () {
-                setState(() => _selectedLocation = opt);
-                Navigator.of(ctx).pop();
-              },
-            )),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Özet',
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.black,
-          ),
-        ),
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.close_rounded, color: Colors.black, size: 22),
-        ),
-      ),
-      body: SingleChildScrollView(
+      backgroundColor: Colors.black,
+      body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            _buildStatsRow(),
-            _buildLocationAndShare(),
-            _buildMuscleSection(),
-            _buildExercisesList(),
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
-    );
-  }
+        slivers: [
+          // ── AppBar + Kapak Görseli ──
+          _buildSliverAppBar(),
 
-  // ═══════════════════════════════════════════════════
-  // HEADER — Kapak + İsim + Tarih
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildHeader() {
-    final now = DateTime.now();
-    final dateStr = DateFormat("d MMMM EEEE, HH:mm", 'tr_TR').format(now).toUpperCase();
-
-    return Container(
-      color: Colors.white,
-      child: Column(
-        children: [
-          // ── Kapak Görseli ──
-          if (_d.workout.imageAsset != null)
-            SizedBox(
-              width: double.infinity,
-              height: 180,
-              child: Image.asset(
-                _d.workout.imageAsset!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: Colors.grey.shade200,
-                  child: Icon(Icons.fitness_center, size: 48, color: Colors.grey.shade400),
-                ),
-              ),
-            )
-          else
-            Container(
-              width: double.infinity,
-              height: 120,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.grey.shade300, Colors.grey.shade200],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Icon(Icons.fitness_center_rounded, size: 48, color: Colors.grey.shade400),
-            ),
-
-          // ── Başlık + Tarih ──
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          SliverToBoxAdapter(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _d.workout.title,
-                  style: GoogleFonts.outfit(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.black,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  dateStr,
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade500,
-                    letterSpacing: 1,
-                  ),
-                ),
+                _buildTitleSection(),
+                _buildStatsCard(),
+                _buildLocationPills(),
+                _buildShareButton(),
+                _buildMuscleSection(),
+                _buildExercisesList(),
+                const SizedBox(height: 60),
               ],
             ),
           ),
@@ -254,30 +106,149 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // İSTATİSTİKLER — 3 Sütun
+  // SLIVER APP BAR — Kapak Görseli + Gradient
   // ═══════════════════════════════════════════════════
 
-  Widget _buildStatsRow() {
+  Widget _buildSliverAppBar() {
+    final hasImage = _d.workout.imageAsset != null;
+
+    return SliverAppBar(
+      expandedHeight: hasImage ? 220 : 120,
+      pinned: true,
+      backgroundColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
+      leading: IconButton(
+        onPressed: () => context.pop(),
+        icon: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.5),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
+        ),
+      ),
+      centerTitle: true,
+      title: Text(
+        'Özet',
+        style: GoogleFonts.outfit(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+      flexibleSpace: FlexibleSpaceBar(
+        background: hasImage
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    _d.workout.imageAsset!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: const Color(0xFF1A1A1A),
+                      child: Icon(Icons.fitness_center_rounded,
+                          size: 48, color: Colors.white.withOpacity(0.15)),
+                    ),
+                  ),
+                  // Gradient karartma
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black87,
+                          Colors.black,
+                        ],
+                        stops: [0.2, 0.75, 1.0],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF1A1A1A), Colors.black],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BAŞLIK + TARİH
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildTitleSection() {
+    final now = DateTime.now();
+    final dateStr =
+        DateFormat('d MMMM EEEE, HH:mm', 'tr_TR').format(now).toUpperCase();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      child: Column(
+        children: [
+          Text(
+            _d.workout.title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            dateStr,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.4),
+              letterSpacing: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // İSTATİSTİK KARTI — Dark Glassmorphism
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildStatsCard() {
     final minutes = _d.elapsed.inMinutes;
 
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8F8F8),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            _buildStatItem('KALORİ', '-', Colors.black),
-            _verticalDivider(),
-            _buildStatItem('SÜRE (DK)', '$minutes', const Color(0xFFE53935)),
-            _verticalDivider(),
-            _buildStatItem('PUAN', '0', Colors.black),
-          ],
-        ),
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1A1A),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withOpacity(0.03),
+            blurRadius: 16,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          _buildStatItem('KALORİ', '-', Colors.white),
+          _verticalDivider(),
+          _buildStatItem('SÜRE (DK)', '$minutes', const Color(0xFFE53935)),
+          _verticalDivider(),
+          _buildStatItem('PUAN', '0', Colors.white),
+        ],
       ),
     );
   }
@@ -300,7 +271,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             style: GoogleFonts.inter(
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: Colors.grey.shade500,
+              color: Colors.white.withOpacity(0.35),
               letterSpacing: 1,
             ),
           ),
@@ -310,93 +281,115 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   }
 
   Widget _verticalDivider() {
-    return Container(width: 1, height: 36, color: Colors.grey.shade300);
+    return Container(
+      width: 1,
+      height: 36,
+      color: Colors.white.withOpacity(0.08),
+    );
   }
 
   // ═══════════════════════════════════════════════════
-  // MEKAN SEÇİMİ + PAYLAŞ
+  // MEKAN SEÇİMİ — Pill Butonlar
   // ═══════════════════════════════════════════════════
 
-  Widget _buildLocationAndShare() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        children: [
-          // ── Mekan Seçici ──
-          GestureDetector(
-            onTap: _showLocationSheet,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8F8F8),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _selectedLocation == 'Kulüpte'
-                        ? Icons.fitness_center_rounded
-                        : _selectedLocation == 'Evde'
-                            ? Icons.home_rounded
-                            : Icons.park_rounded,
-                    size: 18,
-                    color: Colors.black54,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _selectedLocation,
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: Colors.grey.shade500,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
+  Widget _buildLocationPills() {
+    const locations = [
+      {'label': 'Kulüpte', 'icon': Icons.fitness_center_rounded},
+      {'label': 'Evde', 'icon': Icons.home_rounded},
+      {'label': 'Dışarıda', 'icon': Icons.park_rounded},
+    ];
 
-          // ── PAYLAŞ Butonu ──
-          SizedBox(
-            height: 44,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                final elapsed = _formatDuration(_d.elapsed);
-                Share.share(
-                  'Just One+ ile "${_d.workout.title}" antrenmanını tamamladım! '
-                  'Süre: $elapsed, Ağırlık: ${_totalWeight.toStringAsFixed(0)} Kg 💪🔥',
-                );
-              },
-              icon: const Icon(Icons.ios_share_rounded, size: 16),
-              label: Text(
-                'PAYLAŞ',
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Row(
+        children: locations.map((loc) {
+          final label = loc['label'] as String;
+          final icon = loc['icon'] as IconData;
+          final isSelected = _selectedLocation == label;
+
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedLocation = label),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFFE53935)
+                      : const Color(0xFF1A1A1A),
                   borderRadius: BorderRadius.circular(12),
+                  border: isSelected
+                      ? null
+                      : Border.all(color: Colors.white.withOpacity(0.06)),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 15,
+                      color: isSelected
+                          ? Colors.white
+                          : Colors.white.withOpacity(0.4),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? Colors.white
+                            : Colors.white.withOpacity(0.5),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // PAYLAŞ BUTONU
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildShareButton() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: SizedBox(
+        width: double.infinity,
+        height: 46,
+        child: ElevatedButton.icon(
+          onPressed: () {
+            final elapsed = _formatDuration(_d.elapsed);
+            Share.share(
+              'Just One+ ile "${_d.workout.title}" antrenmanını tamamladım! '
+              'Süre: $elapsed, Ağırlık: ${_totalWeight.toStringAsFixed(0)} Kg 💪🔥',
+            );
+          },
+          icon: const Icon(Icons.ios_share_rounded, size: 16),
+          label: Text(
+            'PAYLAŞ',
+            style: GoogleFonts.outfit(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+            ),
           ),
-        ],
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -412,21 +405,20 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: 28),
         _sectionTitle('ÇALIŞTIRILAN BÖLGELER'),
 
-        // ── Anatomi Haritası ──
         Container(
           width: double.infinity,
-          margin: const EdgeInsets.symmetric(horizontal: 16),
+          margin: const EdgeInsets.symmetric(horizontal: 20),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: const Color(0xFF1A1A1A),
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withOpacity(0.06)),
           ),
           child: Column(
             children: [
-              // Basit anatomi görseli (CustomPaint ile stilize vücut)
               SizedBox(
                 height: 260,
                 child: _AnatomyMap(
@@ -442,12 +434,13 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                 alignment: WrapAlignment.center,
                 children: percentages.entries.map((entry) {
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE53935).withOpacity(0.08),
+                      color: const Color(0xFFE53935).withOpacity(0.12),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: const Color(0xFFE53935).withOpacity(0.15),
+                        color: const Color(0xFFE53935).withOpacity(0.2),
                       ),
                     ),
                     child: Text(
@@ -469,7 +462,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // EGZERSİZLER — Tamamlanan Liste
+  // EGZERSİZLER — Tamamlanan Liste (Dark Card + Navigate)
   // ═══════════════════════════════════════════════════
 
   Widget _buildExercisesList() {
@@ -479,82 +472,109 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: 28),
         _sectionTitle('EGZERSİZLER'),
-
         ...completed.map((ews) {
           final data = _d.exerciseData[ews.exercise.id];
-          return Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                // ── Check İkonu ──
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFE53935),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
+          return GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ExerciseDetailScreen(exercise: ews.exercise),
                 ),
-                const SizedBox(width: 14),
-
-                // ── Egzersiz Adı ──
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ews.exercise.name,
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (data != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          data.summaryText,
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: Colors.grey.shade500,
+              );
+            },
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A1A1A),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white.withOpacity(0.06)),
+              ),
+              child: Row(
+                children: [
+                  // ── Görsel / İkon ──
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ews.exercise.imageUrl != null
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(
+                              ews.exercise.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                Icons.fitness_center_rounded,
+                                color: Colors.white.withOpacity(0.2),
+                                size: 20,
+                              ),
+                            ),
+                          )
+                        : Icon(
+                            Icons.fitness_center_rounded,
+                            color: Colors.white.withOpacity(0.2),
+                            size: 20,
                           ),
-                        ),
-                      ],
-                    ],
                   ),
-                ),
+                  const SizedBox(width: 14),
 
-                // ── Target Muscle Badge ──
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    ews.exercise.targetMuscle,
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade600,
+                  // ── Egzersiz Adı + Değer ──
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          ews.exercise.name,
+                          style: GoogleFonts.outfit(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (data != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            data.summaryText,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: Colors.white.withOpacity(0.4),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ),
-              ],
+
+                  // ── Check + Chevron ──
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE53935),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: Colors.white.withOpacity(0.2),
+                    size: 20,
+                  ),
+                ],
+              ),
             ),
           );
         }),
@@ -568,13 +588,13 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
 
   Widget _sectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
       child: Text(
         title,
         style: GoogleFonts.inter(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: Colors.grey.shade500,
+          color: Colors.white.withOpacity(0.3),
           letterSpacing: 1.5,
         ),
       ),
@@ -593,8 +613,6 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
 // DİNAMİK ANATOMİ HARİTASI (CustomPaint)
 // ═══════════════════════════════════════════════════
 
-/// Stilize insan vücut silüeti üzerinde çalıştırılan
-/// kas gruplarını kırmızı ile boyayan hafif bir widget.
 class _AnatomyMap extends StatelessWidget {
   final Set<String> highlightedMuscles;
 
@@ -614,7 +632,6 @@ class _AnatomyPainter extends CustomPainter {
 
   _AnatomyPainter({required this.highlightedMuscles});
 
-  // Kas grubu → Vücut bölgesi eşleştirme
   static const _muscleToRegion = <String, String>{
     'Göğüs': 'chest',
     'Sırt': 'back',
@@ -655,7 +672,7 @@ class _AnatomyPainter extends CustomPainter {
     final scale = size.height / 260;
 
     final defaultPaint = Paint()
-      ..color = const Color(0xFFE0E0E0)
+      ..color = const Color(0xFF2A2A2A)
       ..style = PaintingStyle.fill;
 
     final activePaint = Paint()
@@ -663,64 +680,38 @@ class _AnatomyPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
 
     final outlinePaint = Paint()
-      ..color = const Color(0xFFBDBDBD)
+      ..color = const Color(0xFF3A3A3A)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
     // ── Kafa ──
-    canvas.drawCircle(
-      Offset(cx, 22 * scale),
-      16 * scale,
-      defaultPaint,
-    );
-    canvas.drawCircle(
-      Offset(cx, 22 * scale),
-      16 * scale,
-      outlinePaint,
-    );
+    canvas.drawCircle(Offset(cx, 22 * scale), 16 * scale, defaultPaint);
+    canvas.drawCircle(Offset(cx, 22 * scale), 16 * scale, outlinePaint);
 
     // ── Boyun ──
     canvas.drawRect(
-      Rect.fromCenter(
-        center: Offset(cx, 42 * scale),
-        width: 14 * scale,
-        height: 8 * scale,
-      ),
+      Rect.fromCenter(center: Offset(cx, 42 * scale), width: 14 * scale, height: 8 * scale),
       defaultPaint,
     );
 
     // ── Omuzlar ──
     final shoulderPaint = active.contains('shoulders') ? activePaint : defaultPaint;
-    // Sol omuz
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 56 * scale, 46 * scale, 22 * scale, 18 * scale),
-        Radius.circular(6 * scale),
-      ),
-      shoulderPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 56 * scale, 46 * scale, 22 * scale, 18 * scale),
-        Radius.circular(6 * scale),
-      ),
-      outlinePaint,
-    );
-    // Sağ omuz
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 34 * scale, 46 * scale, 22 * scale, 18 * scale),
-        Radius.circular(6 * scale),
-      ),
-      shoulderPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 34 * scale, 46 * scale, 22 * scale, 18 * scale),
-        Radius.circular(6 * scale),
-      ),
-      outlinePaint,
-    );
+    for (final dx in [cx - 56 * scale, cx + 34 * scale]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(dx, 46 * scale, 22 * scale, 18 * scale),
+          Radius.circular(6 * scale),
+        ),
+        shoulderPaint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(dx, 46 * scale, 22 * scale, 18 * scale),
+          Radius.circular(6 * scale),
+        ),
+        outlinePaint,
+      );
+    }
 
     // ── Göğüs ──
     final chestPaint = active.contains('chest') ? activePaint : defaultPaint;
@@ -758,36 +749,22 @@ class _AnatomyPainter extends CustomPainter {
 
     // ── Kollar ──
     final armPaint = active.contains('arms') ? activePaint : defaultPaint;
-    // Sol kol
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 62 * scale, 66 * scale, 16 * scale, 52 * scale),
-        Radius.circular(8 * scale),
-      ),
-      armPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 62 * scale, 66 * scale, 16 * scale, 52 * scale),
-        Radius.circular(8 * scale),
-      ),
-      outlinePaint,
-    );
-    // Sağ kol
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 46 * scale, 66 * scale, 16 * scale, 52 * scale),
-        Radius.circular(8 * scale),
-      ),
-      armPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 46 * scale, 66 * scale, 16 * scale, 52 * scale),
-        Radius.circular(8 * scale),
-      ),
-      outlinePaint,
-    );
+    for (final dx in [cx - 62 * scale, cx + 46 * scale]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(dx, 66 * scale, 16 * scale, 52 * scale),
+          Radius.circular(8 * scale),
+        ),
+        armPaint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(dx, 66 * scale, 16 * scale, 52 * scale),
+          Radius.circular(8 * scale),
+        ),
+        outlinePaint,
+      );
+    }
 
     // ── Kalça / Glutes ──
     final glutePaint = active.contains('glutes') ? activePaint : defaultPaint;
@@ -808,38 +785,24 @@ class _AnatomyPainter extends CustomPainter {
 
     // ── Bacaklar ──
     final legPaint = active.contains('legs') ? activePaint : defaultPaint;
-    // Sol bacak
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 28 * scale, 150 * scale, 22 * scale, 70 * scale),
-        Radius.circular(8 * scale),
-      ),
-      legPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 28 * scale, 150 * scale, 22 * scale, 70 * scale),
-        Radius.circular(8 * scale),
-      ),
-      outlinePaint,
-    );
-    // Sağ bacak
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 6 * scale, 150 * scale, 22 * scale, 70 * scale),
-        Radius.circular(8 * scale),
-      ),
-      legPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 6 * scale, 150 * scale, 22 * scale, 70 * scale),
-        Radius.circular(8 * scale),
-      ),
-      outlinePaint,
-    );
+    for (final dx in [cx - 28 * scale, cx + 6 * scale]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(dx, 150 * scale, 22 * scale, 70 * scale),
+          Radius.circular(8 * scale),
+        ),
+        legPaint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(dx, 150 * scale, 22 * scale, 70 * scale),
+          Radius.circular(8 * scale),
+        ),
+        outlinePaint,
+      );
+    }
 
-    // ── Sırt (arka gölgeleme olarak göğsün arkasında biraz daha geniş) ──
+    // ── Sırt (arka gölge) ──
     if (active.contains('back')) {
       final backPaint = Paint()
         ..color = const Color(0xFFE53935).withOpacity(0.35)
