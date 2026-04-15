@@ -520,7 +520,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                   const SizedBox(width: 10),
                   _buildStatCard(
                     icon: Icons.fitness_center_rounded,
-                    label: 'TONAJ',
+                    label: 'AĞIRLIK',
                     value: '${tonaj.toStringAsFixed(0)} Kg',
                   ),
                 ],
@@ -874,30 +874,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ── Tümünü Tamamla + Duraklat ──
+              // ── Tümünü Tamamla ──
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Pause butonu
-                    GestureDetector(
-                      onTap: _pause,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.pause_rounded,
-                          color: Colors.white.withOpacity(0.5),
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-
                     // Tümünü Tamamla
                     Expanded(
                       child: Text(
