@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 
 import '../../data/mock_workout_data.dart';
+import 'exercise_detail_screen.dart';
 
 class WorkoutSeriesScreen extends StatelessWidget {
   final Map<String, dynamic> workout;
@@ -71,7 +72,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                     if (type == 'rest') {
                       return _buildRestSeparator(item);
                     } else {
-                      return _buildExerciseCard(item, index);
+                      return _buildExerciseCard(context, item, index);
                     }
                   },
                 ),
@@ -89,7 +90,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
   // EGZERSİZ KARTI
   // ═══════════════════════════════════════════════════
 
-  Widget _buildExerciseCard(Map<String, dynamic> item, int index) {
+  Widget _buildExerciseCard(BuildContext context, Map<String, dynamic> item, int index) {
     final exerciseName = item['exerciseName'] as String? ?? 'Egzersiz';
     final sets = item['sets'] as List<dynamic>? ?? [];
 
@@ -110,7 +111,17 @@ class WorkoutSeriesScreen extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
+      child: GestureDetector(
+        onTap: () {
+          if (matchingExercise.isNotEmpty) {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ExerciseDetailScreen(exercise: matchingExercise.first),
+              ),
+            );
+          }
+        },
+        child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -207,6 +218,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

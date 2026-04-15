@@ -102,7 +102,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
   Widget _buildSliverAppBar() {
     final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
-    final bgImage = bgImages[_name.hashCode.abs() % bgImages.length];
+    final bgImage = widget.workout['coverImage'] as String? ??
+        bgImages[_name.hashCode.abs() % bgImages.length];
 
     return SliverAppBar(
       expandedHeight: 280,

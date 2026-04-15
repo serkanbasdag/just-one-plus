@@ -224,6 +224,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       padding: const EdgeInsets.only(bottom: 16),
       child: GestureDetector(
         onTap: () {
+          workout['coverImage'] = bgImage;
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => WorkoutDetailScreen(workout: workout),
