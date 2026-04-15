@@ -162,7 +162,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
             itemBuilder: (context, index) {
               // En son eklenen üstte
               final workout = workouts[workouts.length - 1 - index];
-              return _buildWorkoutCard(workout);
+              return _buildWorkoutCard(workout, index);
             },
           ),
         ),
@@ -215,70 +215,137 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   // ANTRENMAN KARTI — Premium beyaz kart
   // ═══════════════════════════════════════════════════
 
-  Widget _buildWorkoutCard(Map<String, dynamic> workout) {
+  Widget _buildWorkoutCard(Map<String, dynamic> workout, int index) {
     final name = workout['name'] as String? ?? 'İsimsiz Antrenman';
     final sure = workout['sure'] as int?;
     final seviye = workout['seviye'] as String?;
-    final odakBolge = workout['odakBolge'] as List<dynamic>?;
-    final kategori = workout['kategori'] as String?;
+    final workoutType = workout['workoutType'] as String?;
     final exercises = workout['exercises'] as List<dynamic>?;
     final exerciseCount = exercises?.where((e) => e['type'] == 'exercise').length ?? 0;
 
-    // Etiket özet satırı
-    final tags = <String>[];
-    if (sure != null) tags.add('$sure dk');
-    if (seviye != null) tags.add(seviye);
-    if (odakBolge != null && odakBolge.isNotEmpty) tags.add(odakBolge.first as String);
-    if (kategori != null) tags.add(kategori);
-    final tagLine = tags.join(' • ');
+    // Arka plan görseli — kartlara sırayla bg1, bg2, bg3 atanır
+    final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
+    final bgImage = bgImages[index % bgImages.length];
+
+    // Antrenman tipi ikonu ve metni
+    String typeLabel;
+    IconData typeIcon;
+    if (workoutType == 'Sıralı (Klasik)') {
+      typeLabel = 'SIRALI';
+      typeIcon = Icons.format_list_numbered;
+    } else {
+      typeLabel = 'LİSTE';
+      typeIcon = Icons.format_list_bulleted;
+    }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            // İkon
-            Container(
-              width: 48, height: 48,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(12)),
-              child: Icon(Icons.fitness_center_rounded,
-                  color: Colors.grey.shade500, size: 22),
-            ),
-            const SizedBox(width: 14),
-            // İsim + etiketler
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name,
-                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black),
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 4),
-                  Text(tagLine,
-                      style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500),
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                ],
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          height: 200,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // ── 1. Katman: Arka Plan Görseli ──
+              Image.asset(
+                bgImage,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: AppColors.surfaceHigh,
+                  child: const Center(
+                    child: Icon(Icons.fitness_center_rounded, color: Colors.white24, size: 48),
+                  ),
+                ),
               ),
-            ),
-            // Egzersiz sayısı badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(8)),
-              child: Text('$exerciseCount',
-                  style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.black)),
-            ),
-          ],
+
+              // ── 2. Katman: Gradient Karartma ──
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.92),
+                      Colors.black.withOpacity(0.4),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.55, 1.0],
+                  ),
+                ),
+              ),
+
+              // ── 3. Katman: Veri Yerleşimi ──
+              Positioned(
+                bottom: 16,
+                left: 16,
+                right: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Başlık
+                    Text(
+                      name,
+                      style: GoogleFonts.outfit(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.2,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    // Dinamik bilgi satırı
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 6,
+                      children: [
+                        // Tip
+                        _buildInfoChip(typeIcon, typeLabel),
+                        // Süre
+                        if (sure != null)
+                          _buildInfoChip(Icons.access_time_rounded, '$sure Dakika'),
+                        // Seviye
+                        if (seviye != null)
+                          _buildInfoChip(Icons.signal_cellular_alt_rounded, seviye),
+                        // Egzersiz Sayısı
+                        if (exerciseCount > 0)
+                          _buildInfoChip(Icons.fitness_center_rounded, '$exerciseCount Egzersiz'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BİLGİ ÇİPİ — İkon + Metin (Kart alt satırı)
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildInfoChip(IconData icon, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: Colors.white.withOpacity(0.7)),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withOpacity(0.75),
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
     );
   }
 
