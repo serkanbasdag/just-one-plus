@@ -1,0 +1,313 @@
+// ─────────────────────────────────────────────────────
+// Just One+ — Antrenman Serisi Ekranı
+// Egzersiz dizilimini listeleyen alt ekran.
+// Dinlenme süreleri ayrı satır olarak gösterilir.
+// ─────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+
+import '../../data/mock_workout_data.dart';
+
+class WorkoutSeriesScreen extends StatelessWidget {
+  final Map<String, dynamic> workout;
+
+  const WorkoutSeriesScreen({super.key, required this.workout});
+
+  String get _name => workout['name'] as String? ?? 'İsimsiz Antrenman';
+  List<dynamic> get _exercises => workout['exercises'] as List<dynamic>? ?? [];
+
+  @override
+  Widget build(BuildContext context) {
+    final exerciseItems = _exercises.toList();
+    final exerciseCount = exerciseItems.where((e) => e['type'] == 'exercise').length;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+        surfaceTintColor: Colors.transparent,
+        leading: GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 16),
+            ),
+          ),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_name,
+              style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.black),
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+            ),
+            Text('$exerciseCount egzersiz',
+              style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
+          ],
+        ),
+      ),
+      body: Stack(
+        children: [
+          // ── Liste ──
+          exerciseItems.isEmpty
+              ? _buildEmptyState()
+              : ListView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                  itemCount: exerciseItems.length,
+                  itemBuilder: (context, index) {
+                    final item = exerciseItems[index];
+                    final type = item['type'] as String? ?? '';
+
+                    if (type == 'rest') {
+                      return _buildRestSeparator(item);
+                    } else {
+                      return _buildExerciseCard(item, index);
+                    }
+                  },
+                ),
+          // ── Footer CTA ──
+          Positioned(
+            left: 0, right: 0, bottom: 0,
+            child: _buildFooterCTA(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // EGZERSİZ KARTI
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildExerciseCard(Map<String, dynamic> item, int index) {
+    final exerciseName = item['exerciseName'] as String? ?? 'Egzersiz';
+    final sets = item['sets'] as List<dynamic>? ?? [];
+
+    // Egzersiz bilgilerini mock data'dan çek
+    final matchingExercise = MockWorkoutData.exercises
+        .where((e) => e.name == exerciseName)
+        .toList();
+    final imageUrl = matchingExercise.isNotEmpty ? matchingExercise.first.imageUrl : null;
+    final targetMuscle = matchingExercise.isNotEmpty ? matchingExercise.first.targetMuscle : '';
+    final equipment = matchingExercise.isNotEmpty ? matchingExercise.first.equipment : '';
+
+    // Set özeti oluştur: "3 set × 12 tekrar"
+    String setsSummary = '';
+    if (sets.isNotEmpty) {
+      final reps = sets.first['reps'] as int? ?? 0;
+      setsSummary = '${sets.length} set × $reps tekrar';
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Sıra numarası
+            Container(
+              width: 28, height: 28,
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(
+                child: Text('${index + 1}',
+                  style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700,
+                      color: Colors.white)),
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Egzersiz görseli
+            Container(
+              width: 52, height: 52,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: imageUrl != null && imageUrl.isNotEmpty
+                    ? Image.network(imageUrl, width: 52, height: 52, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Icon(Icons.fitness_center_rounded,
+                            color: Colors.grey.shade400, size: 22))
+                    : Icon(Icons.fitness_center_rounded,
+                        color: Colors.grey.shade400, size: 22),
+              ),
+            ),
+            const SizedBox(width: 14),
+
+            // Ad + kas grubu + set bilgisi
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(exerciseName,
+                    style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700,
+                        color: Colors.black),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    if (targetMuscle.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(targetMuscle,
+                          style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w500,
+                              color: Colors.grey.shade600)),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    if (equipment.isNotEmpty)
+                      Text(equipment,
+                        style: GoogleFonts.inter(fontSize: 10, color: Colors.grey.shade500)),
+                  ]),
+                ],
+              ),
+            ),
+
+            // Sağ: Set x Tekrar
+            if (setsSummary.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(setsSummary,
+                  style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600,
+                      color: Colors.black)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // DİNLENME AYIRICI
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildRestSeparator(Map<String, dynamic> item) {
+    final duration = item['duration'] as int? ?? 30;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: Colors.grey.shade300, thickness: 0.5)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.timer_outlined, size: 14, color: Colors.grey.shade400),
+                const SizedBox(width: 6),
+                Text('$duration sn dinlen',
+                  style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500,
+                      color: Colors.grey.shade400)),
+              ],
+            ),
+          ),
+          Expanded(child: Divider(color: Colors.grey.shade300, thickness: 0.5)),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BOŞ DURUM
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.playlist_remove_rounded, size: 64, color: Colors.grey.shade300),
+          const SizedBox(height: 16),
+          Text('Bu antrenman için\nhareketler henüz eklenmedi.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(fontSize: 15, color: Colors.grey.shade400,
+                fontWeight: FontWeight.w400, height: 1.5)),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // FOOTER CTA — ANTRENMANA BAŞLA
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildFooterCTA(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: GestureDetector(
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Antrenman başlatılıyor...',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
+                backgroundColor: Colors.black,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            );
+          },
+          child: Container(
+            height: 56,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Center(
+              child: Text('ANTRENMANA BAŞLA',
+                style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700,
+                    color: Colors.white, letterSpacing: 1.5)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

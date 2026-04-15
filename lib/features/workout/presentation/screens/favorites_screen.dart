@@ -13,6 +13,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
+import 'workout_detail_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -221,7 +222,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: ClipRRect(
+      child: GestureDetector(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => WorkoutDetailScreen(workout: workout),
+            ),
+          );
+        },
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
           height: 200,
@@ -315,6 +324,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

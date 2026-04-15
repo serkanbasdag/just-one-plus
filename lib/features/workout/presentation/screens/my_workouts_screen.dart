@@ -12,6 +12,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../data/mock_workout_data.dart';
+import 'workout_detail_screen.dart';
 
 class MyWorkoutsScreen extends StatefulWidget {
   const MyWorkoutsScreen({super.key});
@@ -362,7 +363,15 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: ClipRRect(
+      child: GestureDetector(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => WorkoutDetailScreen(workout: workout),
+            ),
+          );
+        },
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
           height: 200,
@@ -477,6 +486,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
