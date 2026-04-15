@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Antrenman Ekranı
-// 4'lü Aksiyon Grid, Hemen Başla Banner, Top 10 Carousel.
+// 4'lü Aksiyon Grid, Serbest Antrenman Banner, Top 10 Carousel.
 // Egzersiz Kütüphanesi + 3-2-1 Geri Sayım Animasyonu.
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
@@ -28,12 +28,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   // ── 4'lü Aksiyon Grid Verisi ──
   static const List<Map<String, dynamic>> _actionGridItems = [
     {
-      'title': 'BENİM\nOLUŞTURDUKLARIM',
+      'title': 'KENDİ\nRUTİNİM',
       'icon': Icons.add_circle_outline_rounded,
       'image': 'assets/images/bg1.jpg',
     },
     {
-      'title': 'EĞİTMENDEN\nGELENLER',
+      'title': 'BANA ÖZEL\nATANANLAR',
       'icon': Icons.school_rounded,
       'image': 'assets/images/bg2.jpg',
     },
@@ -43,7 +43,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       'image': 'assets/images/bg3.jpg',
     },
     {
-      'title': 'EN SON\nYAPTIKLARIM',
+      'title': 'AKTİVİTE\nGÜNLÜĞÜM',
       'icon': Icons.history_rounded,
       'image': 'assets/images/bg1.jpg',
     },
@@ -194,7 +194,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           child: GestureDetector(
             onTap: () {
               if (index == 0) {
-                // BENİM OLUŞTURDUKLARIM → My Workouts sayfasına git
+                // KENDİ RUTİNİM → My Workouts sayfasına git
                 context.push(AppRoutes.myWorkouts);
               } else if (index == 2) {
                 // FAVORİLERİM → Favorilerim sayfasına git
@@ -261,7 +261,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // HEMEN BAŞLA BANNER — Full-width premium CTA
+  // SERBEST ANTRENMAN BANNER — Full-width premium CTA
   // ═══════════════════════════════════════════════════
 
   Widget _buildStartNowBanner() {
@@ -301,7 +301,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'HEMEN BAŞLA',
+                'SERBEST ANTRENMAN',
                 style: GoogleFonts.outfit(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
@@ -311,7 +311,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Hızlı antrenman başlat',
+                'Şablonsuz, kendi ritminde çalış',
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
