@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────
 
 import '../domain/models/exercise_model.dart';
+import '../domain/models/exercise_history_model.dart';
 import '../domain/models/workout_set_model.dart';
 import '../domain/models/workout_session_model.dart';
 
@@ -549,6 +550,82 @@ abstract final class MockWorkoutData {
   // ═══════════════════════════════════════════════════
   // ÖRNEK SET VERİSİ (Ghost Data demo)
   // ═══════════════════════════════════════════════════
+
+  // ═══════════════════════════════════════════════════
+  // EGZERSİZ GEÇMİŞ VERİSİ (Grafik & 1RM Analizi)
+  // ═══════════════════════════════════════════════════
+
+  /// Egzersiz ID → Geçmiş performans listesi.
+  /// Sadece geçmiş verisi olan hareketler için veri bulunur.
+  static final Map<String, List<ExerciseHistory>> exerciseHistoryMap = {
+    // ── Bench Press (ex-001) — 5 veri noktası ──
+    'ex-001': [
+      ExerciseHistory(
+        date: DateTime(2026, 1, 10),
+        maxWeight: 60,
+        maxVolume: 600, // 60kg × 10 tekrar
+        calculated1RM: 80.0, // Epley: 60 × (1 + 10/30)
+      ),
+      ExerciseHistory(
+        date: DateTime(2026, 1, 28),
+        maxWeight: 65,
+        maxVolume: 650,
+        calculated1RM: 84.5,
+      ),
+      ExerciseHistory(
+        date: DateTime(2026, 2, 14),
+        maxWeight: 70,
+        maxVolume: 700,
+        calculated1RM: 89.8,
+      ),
+      ExerciseHistory(
+        date: DateTime(2026, 3, 5),
+        maxWeight: 72.5,
+        maxVolume: 725,
+        calculated1RM: 93.4,
+      ),
+      ExerciseHistory(
+        date: DateTime(2026, 4, 1),
+        maxWeight: 77.5,
+        maxVolume: 775,
+        calculated1RM: 98.2,
+      ),
+    ],
+
+    // ── Plank (ex-009) — 4 veri noktası (İzometrik) ──
+    'ex-009': [
+      ExerciseHistory(
+        date: DateTime(2026, 1, 12),
+        maxWeight: 0,
+        maxVolume: 60, // 60 saniye
+        calculated1RM: 0,
+      ),
+      ExerciseHistory(
+        date: DateTime(2026, 2, 8),
+        maxWeight: 0,
+        maxVolume: 75,
+        calculated1RM: 0,
+      ),
+      ExerciseHistory(
+        date: DateTime(2026, 3, 3),
+        maxWeight: 0,
+        maxVolume: 90,
+        calculated1RM: 0,
+      ),
+      ExerciseHistory(
+        date: DateTime(2026, 4, 2),
+        maxWeight: 0,
+        maxVolume: 120,
+        calculated1RM: 0,
+      ),
+    ],
+  };
+
+  /// Belirli bir egzersiz ID'si için geçmiş verisini döndürür.
+  /// Veri yoksa boş liste döner.
+  static List<ExerciseHistory> getHistoryForExercise(String exerciseId) {
+    return exerciseHistoryMap[exerciseId] ?? [];
+  }
 
   /// Bench Press için ghost data'lı set örneği.
   static const List<WorkoutSetModel> sampleBenchPressSets = [
