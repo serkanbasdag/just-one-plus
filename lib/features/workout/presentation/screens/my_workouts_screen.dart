@@ -27,6 +27,9 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
+  // ── Favoriler ──
+  final Set<String> _favoriteWorkoutNames = {};
+
   @override
   void initState() {
     super.initState();
@@ -301,6 +304,42 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   // ANTRENMAN KARTI — Premium beyaz kart
   // ═══════════════════════════════════════════════════
 
+
+  // ═══════════════════════════════════════════════════
+  // FAVORİ TOGGLE — Kalp ikonu tıklama
+  // ═══════════════════════════════════════════════════
+
+  void _toggleWorkoutFavorite(String workoutName) {
+    setState(() {
+      if (_favoriteWorkoutNames.contains(workoutName)) {
+        _favoriteWorkoutNames.remove(workoutName);
+        _showFavSnackBar('Favorilerden çıkarıldı', Icons.heart_broken_rounded);
+      } else {
+        _favoriteWorkoutNames.add(workoutName);
+        _showFavSnackBar('Favorilere eklendi', Icons.favorite_rounded);
+      }
+    });
+  }
+
+  void _showFavSnackBar(String message, IconData icon) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 18),
+            const SizedBox(width: 10),
+            Text(message, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500)),
+          ],
+        ),
+        backgroundColor: AppColors.surfaceHighest,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   Widget _buildWorkoutCard(Map<String, dynamic> workout, int index) {
     final name = workout['name'] as String? ?? 'İsimsiz Antrenman';
     final sure = workout['sure'] as int?;
@@ -358,6 +397,39 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                       Colors.transparent,
                     ],
                     stops: const [0.0, 0.55, 1.0],
+                  ),
+                ),
+              ),
+
+              // ── 4. Katman: Favori Kalp İkonu ──
+              Positioned(
+                top: 8,
+                right: 8,
+                child: GestureDetector(
+                  onTap: () => _toggleWorkoutFavorite(name),
+                  child: Container(
+                    width: 36, height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.35),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        transitionBuilder: (child, anim) =>
+                            ScaleTransition(scale: anim, child: child),
+                        child: Icon(
+                          _favoriteWorkoutNames.contains(name)
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          key: ValueKey(_favoriteWorkoutNames.contains(name)),
+                          color: _favoriteWorkoutNames.contains(name)
+                              ? Colors.red
+                              : Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

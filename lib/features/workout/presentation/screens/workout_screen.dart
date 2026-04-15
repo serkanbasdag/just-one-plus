@@ -196,6 +196,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               if (index == 0) {
                 // BENİM OLUŞTURDUKLARIM → My Workouts sayfasına git
                 context.push(AppRoutes.myWorkouts);
+              } else if (index == 2) {
+                // FAVORİLERİM → Favorilerim sayfasına git
+                context.push(AppRoutes.favorites);
               }
               // Diğer kartlar ileride eklenecek
             },
