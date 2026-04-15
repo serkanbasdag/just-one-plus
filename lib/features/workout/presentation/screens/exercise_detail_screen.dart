@@ -897,11 +897,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     final effectiveMinY = (minY - yPadding).clamp(0.0, double.infinity);
     final effectiveMaxY = maxY + yPadding;
 
-    // Grafik rengi
-    const lineColor = Color(0xFF1A1A1A);
+    // Grafik rengi — Premium siyah tema
+    const lineColor = Colors.black;
     final gradientColors = [
-      lineColor.withOpacity(0.25),
-      lineColor.withOpacity(0.0),
+      Colors.grey.withOpacity(0.12),
+      Colors.grey.withOpacity(0.0),
     ];
 
     return AnimatedSwitcher(
@@ -911,7 +911,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         height: 200,
         padding: const EdgeInsets.only(right: 8, top: 8),
         decoration: BoxDecoration(
-          color: Colors.grey.shade50,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.grey.shade200),
         ),

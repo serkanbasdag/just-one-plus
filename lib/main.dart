@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
@@ -15,6 +16,9 @@ import 'core/config/env_config.dart';
 Future<void> main() async {
   // Flutter engine'in başlatıldığından emin ol
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Türkçe tarih formatı locale verisini başlat
+  await initializeDateFormatting('tr_TR', null);
 
   // Durum çubuğu stilini ayarla (koyu tema için açık ikonlar)
   SystemChrome.setSystemUIOverlayStyle(
