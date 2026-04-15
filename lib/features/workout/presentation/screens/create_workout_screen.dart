@@ -12,6 +12,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
 import '../widgets/data_entry_drawer.dart';
@@ -156,48 +157,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   Future<void> _showExitConfirmDialog() async {
-    await showDialog(
+    await showCustomConfirmDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.5),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Emin misin?',
-                  style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.black)),
-              const SizedBox(height: 10),
-              Text('Çıkış yaparsan girdiğin bilgiler kaydedilmeyecektir.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(fontSize: 14, color: Colors.grey.shade600, height: 1.4)),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity, height: 48,
-                child: OutlinedButton(
-                  onPressed: () { Navigator.of(ctx).pop(); Navigator.of(context).pop(); },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.black,
-                    side: BorderSide(color: AppColors.primary.withOpacity(0.4)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  child: Text('KAYDETMEDEN ÇIK',
-                      style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text('Vazgeç',
-                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w400,
-                        color: Colors.grey.shade500, decoration: TextDecoration.underline,
-                        decorationColor: Colors.grey.shade400)),
-              ),
-            ],
-          ),
-        ),
-      ),
+      title: 'Emin misin?',
+      subtitle: 'Çıkış yaparsan girdiğin bilgiler\nkaydedilmeyecektir.',
+      primaryButtonText: 'KAYDETMEDEN ÇIK',
+      onPrimaryPressed: () => Navigator.of(context).pop(),
     );
   }
 
