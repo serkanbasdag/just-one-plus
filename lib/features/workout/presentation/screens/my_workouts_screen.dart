@@ -23,6 +23,24 @@ class MyWorkoutsScreen extends StatefulWidget {
 class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   int _selectedTab = 0; // 0 = Antrenman, 1 = Programlar
 
+  // ── Arama (Live Search) ──
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() {
+      setState(() => _searchQuery = _searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -36,7 +54,13 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: _buildSegmentedControl(),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            // ── Arama Çubuğu (Sadece Antrenman sekmesinde göster) ──
+            if (_selectedTab == 0 && MockWorkoutData.myWorkouts.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: _buildSearchBar(),
+              ),
             Expanded(
               child: _selectedTab == 0
                   ? _buildAntrenmanTab()
@@ -126,6 +150,14 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
       return _buildEmptyState();
     }
 
+    // ── Filtreleme (case-insensitive) ──
+    final query = _searchQuery.toLowerCase();
+    final filteredList = query.isEmpty
+        ? workouts.reversed.toList()
+        : workouts.reversed
+            .where((w) => (w['name'] as String? ?? '').toLowerCase().contains(query))
+            .toList();
+
     return Column(
       children: [
         // Üst kısımda yeni oluştur butonu
@@ -153,20 +185,52 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
             ),
           ),
         ),
-        // Antrenman listesi
+        // Antrenman listesi veya boş sonuç
         Expanded(
-          child: ListView.builder(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            itemCount: workouts.length,
-            itemBuilder: (context, index) {
-              // En son eklenen üstte
-              final workout = workouts[workouts.length - 1 - index];
-              return _buildWorkoutCard(workout, index);
-            },
-          ),
+          child: filteredList.isEmpty
+              ? _buildEmptySearchState()
+              : ListView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  itemCount: filteredList.length,
+                  itemBuilder: (context, index) {
+                    return _buildWorkoutCard(filteredList[index], index);
+                  },
+                ),
         ),
       ],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ARAMA ÇUBUĞU — Premium Dark Search Bar
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildSearchBar() {
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: TextField(
+        controller: _searchController,
+        style: GoogleFonts.inter(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w400),
+        cursorColor: AppColors.primary,
+        decoration: InputDecoration(
+          hintText: 'Antrenman Ara...',
+          hintStyle: GoogleFonts.inter(fontSize: 14, color: AppColors.primary.withOpacity(0.35)),
+          prefixIcon: Icon(Icons.search_rounded, color: AppColors.primary.withOpacity(0.4), size: 22),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? GestureDetector(
+                  onTap: () => _searchController.clear(),
+                  child: Icon(Icons.close_rounded, color: AppColors.primary.withOpacity(0.5), size: 20),
+                )
+              : null,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+      ),
     );
   }
 
@@ -206,6 +270,28 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
             ),
           ),
           const Spacer(flex: 2),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ARAMA SONUCU BOŞ DURUMU
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildEmptySearchState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.search_off_rounded, size: 56,
+              color: AppColors.primary.withOpacity(0.15)),
+          const SizedBox(height: 16),
+          Text('Aranan antrenman bulunamadı.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(fontSize: 15,
+                  color: AppColors.primary.withOpacity(0.4),
+                  fontWeight: FontWeight.w400)),
         ],
       ),
     );
