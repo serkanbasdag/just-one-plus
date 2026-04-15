@@ -279,9 +279,17 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       'sure': _selectedSure,
       'exercises': _items.map((item) {
         if (item is ExerciseItem) {
-          return {'type': 'exercise', 'name': item.exercise.name, 'summary': item.summary};
+          return {
+            'type': 'exercise',
+            'exerciseName': item.exercise.name,
+            'exerciseId': item.exercise.id,
+            'imageUrl': item.exercise.imageUrl ?? '',
+            'targetMuscle': item.exercise.targetMuscle,
+            'equipment': item.exercise.equipment,
+            'summary': item.summary,
+          };
         } else if (item is RestItem) {
-          return {'type': 'rest', 'seconds': item.seconds};
+          return {'type': 'rest', 'duration': item.seconds};
         }
         return null;
       }).whereType<Map<String, dynamic>>().toList(),
