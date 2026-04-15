@@ -16,7 +16,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../domain/models/workout_session_model.dart';
@@ -24,6 +23,7 @@ import '../widgets/data_entry_drawer.dart';
 import '../widgets/exercise_list_item.dart';
 import '../widgets/workout_timer_header.dart';
 import '../widgets/workout_session_bottom_sheet.dart';
+import 'workout_summary_screen.dart';
 
 /// Planlı Antrenman Oturum Ekranı.
 class WorkoutSessionScreen extends StatefulWidget {
@@ -423,11 +423,6 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
     final totalCount = _exercises.length;
     final tonaj = _totalVolume;
 
-    final shareText =
-        'Just One+ ile "${widget.workout.title}" antrenmanını tamamladım! '
-        'Süre: $elapsed, Tonaj: ${tonaj.toStringAsFixed(0)} Kg, '
-        'Tamamlanan: $completedCount/$totalCount 💪🔥';
-
     showModalBottomSheet(
       context: context,
       isDismissible: false,
@@ -527,14 +522,23 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
               ),
               const SizedBox(height: 28),
 
-              // ── ÖZETİ GÖR (Kırmızı) ──
+              // ── ANTRENMANI BİTİR (Kırmızı) ──
               SizedBox(
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.of(ctx).pop();
-                    context.pop(); // Ana ekrana dön
+                    // Özet ekranına yönlendir
+                    context.push(
+                      '/workout-summary',
+                      extra: WorkoutSummaryData(
+                        workout: widget.workout,
+                        elapsed: _stopwatch.elapsed,
+                        completedExerciseIds: Set.from(_completedExerciseIds),
+                        exerciseData: Map.from(_exerciseData),
+                      ),
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE53935),
@@ -545,7 +549,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                     ),
                   ),
                   child: Text(
-                    'ÖZETİ GÖR',
+                    'ANTRENMANI BİTİR',
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -556,32 +560,31 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
               ),
               const SizedBox(height: 10),
 
-              // ── PAYLAŞ (Siyah Outlined) ──
+              // ── KAYDETMEDEN ÇIK (Gri Outlined) ──
               SizedBox(
                 width: double.infinity,
                 height: 48,
-                child: OutlinedButton.icon(
-                  onPressed: () => Share.share(shareText),
-                  icon: Icon(
-                    Icons.share_rounded,
-                    size: 18,
-                    color: Colors.white.withOpacity(0.7),
-                  ),
-                  label: Text(
-                    'Paylaş',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withOpacity(0.7),
-                    ),
-                  ),
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    context.pop(); // Ana ekrana dön
+                  },
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white.withOpacity(0.5),
                     side: BorderSide(
                       color: Colors.white.withOpacity(0.12),
                       width: 1.5,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    'KAYDETMEDEN ÇIK',
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ),

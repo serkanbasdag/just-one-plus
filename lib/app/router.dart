@@ -18,6 +18,7 @@ import '../features/workout/presentation/screens/create_workout_screen.dart';
 import '../features/workout/presentation/screens/my_workouts_screen.dart';
 import '../features/workout/presentation/screens/favorites_screen.dart';
 import '../features/workout/presentation/screens/workout_session_screen.dart';
+import '../features/workout/presentation/screens/workout_summary_screen.dart';
 import '../features/workout/domain/models/workout_session_model.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
@@ -42,6 +43,7 @@ abstract final class AppRoutes {
   static const String myWorkouts = '/my-workouts';
   static const String favorites = '/favorites';
   static const String workoutSession = '/workout-session';
+  static const String workoutSummary = '/workout-summary';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -177,6 +179,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final workout = state.extra as WorkoutSessionModel;
           return WorkoutSessionScreen(workout: workout);
+        },
+      ),
+
+      // ── Workout Summary (Post-Workout Özet) ──
+      GoRoute(
+        path: AppRoutes.workoutSummary,
+        name: 'workout-summary',
+        builder: (context, state) {
+          final data = state.extra as WorkoutSummaryData;
+          return WorkoutSummaryScreen(data: data);
         },
       ),
 
