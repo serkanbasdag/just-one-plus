@@ -75,6 +75,7 @@ class _DataEntryDrawer extends StatefulWidget {
 
 class _DataEntryDrawerState extends State<_DataEntryDrawer> {
   late ExerciseInputType _selectedType;
+  late int _sets;
   late int _primaryValue;
   late double _weight;
 
@@ -82,6 +83,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
   void initState() {
     super.initState();
     _selectedType = widget.initialData?.type ?? ExerciseInputType.reps;
+    _sets = widget.initialData?.sets ?? 3;
     _primaryValue = widget.initialData?.primaryValue ?? 12;
     _weight = widget.initialData?.weight ?? 20;
   }
@@ -90,7 +92,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
     Navigator.of(context).pop(
       ExerciseEntryResult(
         type: _selectedType,
-        sets: 1,
+        sets: _sets,
         primaryValue: _primaryValue,
         weight: _weight,
       ),
@@ -186,6 +188,12 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
               // ── Egzersiz Tipi Segmenti ──
               _buildTypeSegment(),
               const SizedBox(height: 32),
+
+              // ── Set Sayısı (sadece Tekrar için) ──
+              if (_selectedType == ExerciseInputType.reps) ...[
+                _buildSetSection(),
+                const SizedBox(height: 28),
+              ],
 
               // ── Birincil Veri (Tekrar / Süre / Mesafe) ──
               _buildPrimarySection(),
@@ -316,6 +324,32 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
         }
         setState(() {
           _primaryValue = newVal.clamp(0, maxVal);
+        });
+      },
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SET SAYISI — Stepper
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildSetSection() {
+    return _buildStepperRow(
+      label: 'SET SAYISI',
+      displayValue: '$_sets',
+      onDecrement: () {
+        setState(() {
+          _sets = (_sets - 1).clamp(1, 20);
+        });
+      },
+      onIncrement: () {
+        final newVal = _sets + 1;
+        if (newVal > 20) {
+          _showLimitWarning();
+          return;
+        }
+        setState(() {
+          _sets = newVal.clamp(1, 20);
         });
       },
     );
