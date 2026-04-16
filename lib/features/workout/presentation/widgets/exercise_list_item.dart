@@ -47,8 +47,17 @@ class ExerciseListItem extends StatelessWidget {
         exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty;
 
     // Özet metni: girilen veri varsa onu, yoksa planlanan set bilgisini göster
-    final summaryText = entryData?.summaryText ??
-        '${sets.length} set × ${sets.isNotEmpty ? sets.first.reps ?? 10 : 10} tekrar';
+    String summaryText;
+    if (entryData != null) {
+      summaryText = entryData!.summaryText;
+    } else {
+      final plannedReps = sets.isNotEmpty ? sets.first.reps ?? 10 : 10;
+      final plannedWeight = sets.isNotEmpty ? sets.first.weight : null;
+      summaryText = '${sets.length} set × $plannedReps tekrar';
+      if (plannedWeight != null && plannedWeight > 0) {
+        summaryText += ' | ${plannedWeight.toStringAsFixed(0)} kg';
+      }
+    }
 
     return GestureDetector(
       onTap: onTapBody,
