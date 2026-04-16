@@ -199,6 +199,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               } else if (index == 2) {
                 // FAVORİLERİM → Favorilerim sayfasına git
                 context.push(AppRoutes.favorites);
+              } else if (index == 3) {
+                // AKTİVİTE GÜNLÜĞÜM → Activity Log sayfasına git
+                context.push(AppRoutes.activityLog);
               }
               // Diğer kartlar ileride eklenecek
             },

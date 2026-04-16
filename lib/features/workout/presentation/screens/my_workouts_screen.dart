@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
+import '../../../../shared/widgets/workout_routine_card.dart';
 import '../../data/mock_workout_data.dart';
 import 'workout_detail_screen.dart';
 
@@ -195,7 +196,45 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   itemCount: filteredList.length,
                   itemBuilder: (context, index) {
-                    return _buildWorkoutCard(filteredList[index], index);
+                    final workout = filteredList[index];
+                    final name = workout['name'] as String? ?? 'İsimsiz Antrenman';
+                    final workoutType = workout['workoutType'];
+                    final exercises = workout['exercises'] as List<dynamic>?;
+                    final exerciseCount = exercises?.where((e) => e['type'] == 'exercise').length ?? 0;
+
+                    final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
+                    final bgImage = bgImages[index % bgImages.length];
+
+                    String typeLabel;
+                    IconData typeIcon;
+                    if (workoutType == 1 || workoutType == 'Sıralı (Klasik)') {
+                      typeLabel = 'SIRALI';
+                      typeIcon = Icons.format_list_numbered;
+                    } else {
+                      typeLabel = 'LİSTE';
+                      typeIcon = Icons.format_list_bulleted;
+                    }
+
+                    return WorkoutRoutineCard(
+                      title: name,
+                      backgroundImage: bgImage,
+                      durationMinutes: workout['sure'] as int?,
+                      difficulty: workout['seviye'] as String?,
+                      exerciseCount: exerciseCount > 0 ? exerciseCount : null,
+                      typeLabel: typeLabel,
+                      typeIcon: typeIcon,
+                      isFavorited: MockWorkoutData.favoriteWorkoutNames.contains(name),
+                      showFavoriteButton: true,
+                      onFavoriteTap: () => _toggleWorkoutFavorite(name),
+                      onTap: () {
+                        workout['coverImage'] = bgImage;
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => WorkoutDetailScreen(workout: workout),
+                          ),
+                        );
+                      },
+                    );
                   },
                 ),
         ),
@@ -338,182 +377,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
     );
   }
 
-  Widget _buildWorkoutCard(Map<String, dynamic> workout, int index) {
-    final name = workout['name'] as String? ?? 'İsimsiz Antrenman';
-    final sure = workout['sure'] as int?;
-    final seviye = workout['seviye'] as String?;
-    final workoutType = workout['workoutType'];
-    final exercises = workout['exercises'] as List<dynamic>?;
-    final exerciseCount = exercises?.where((e) => e['type'] == 'exercise').length ?? 0;
 
-    // Arka plan görseli — kartlara sırayla bg1, bg2, bg3 atanır
-    final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
-    final bgImage = bgImages[index % bgImages.length];
-
-    // Antrenman tipi ikonu ve metni (workoutType int: 0=Liste, 1=Sıralı)
-    String typeLabel;
-    IconData typeIcon;
-    if (workoutType == 1 || workoutType == 'Sıralı (Klasik)') {
-      typeLabel = 'SIRALI';
-      typeIcon = Icons.format_list_numbered;
-    } else {
-      typeLabel = 'LİSTE';
-      typeIcon = Icons.format_list_bulleted;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: GestureDetector(
-        onTap: () {
-          workout['coverImage'] = bgImage;
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => WorkoutDetailScreen(workout: workout),
-            ),
-          );
-        },
-        child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: SizedBox(
-          height: 200,
-          width: double.infinity,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // ── 1. Katman: Arka Plan Görseli ──
-              Image.asset(
-                bgImage,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: AppColors.surfaceHigh,
-                  child: const Center(
-                    child: Icon(Icons.fitness_center_rounded, color: Colors.white24, size: 48),
-                  ),
-                ),
-              ),
-
-              // ── 2. Katman: Gradient Karartma ──
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      Colors.black.withOpacity(0.92),
-                      Colors.black.withOpacity(0.4),
-                      Colors.transparent,
-                    ],
-                    stops: const [0.0, 0.55, 1.0],
-                  ),
-                ),
-              ),
-
-              // ── 4. Katman: Favori Kalp İkonu ──
-              Positioned(
-                top: 8,
-                right: 8,
-                child: GestureDetector(
-                  onTap: () => _toggleWorkoutFavorite(name),
-                  child: Container(
-                    width: 36, height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.35),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 250),
-                        transitionBuilder: (child, anim) =>
-                            ScaleTransition(scale: anim, child: child),
-                        child: Icon(
-                          MockWorkoutData.favoriteWorkoutNames.contains(name)
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          key: ValueKey(MockWorkoutData.favoriteWorkoutNames.contains(name)),
-                          color: MockWorkoutData.favoriteWorkoutNames.contains(name)
-                              ? Colors.red
-                              : Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // ── 3. Katman: Veri Yerleşimi ──
-              Positioned(
-                bottom: 16,
-                left: 16,
-                right: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Başlık
-                    Text(
-                      name,
-                      style: GoogleFonts.outfit(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        height: 1.2,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 10),
-                    // Dinamik bilgi satırı
-                    Wrap(
-                      spacing: 16,
-                      runSpacing: 6,
-                      children: [
-                        // Tip
-                        _buildInfoChip(typeIcon, typeLabel),
-                        // Süre
-                        if (sure != null)
-                          _buildInfoChip(Icons.access_time_rounded, '$sure Dakika'),
-                        // Seviye
-                        if (seviye != null)
-                          _buildInfoChip(Icons.signal_cellular_alt_rounded, seviye),
-                        // Egzersiz Sayısı
-                        if (exerciseCount > 0)
-                          _buildInfoChip(Icons.fitness_center_rounded, '$exerciseCount Egzersiz'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════
-  // BİLGİ ÇİPİ — İkon + Metin (Kart alt satırı)
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildInfoChip(IconData icon, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: Colors.white.withOpacity(0.7)),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: Colors.white.withOpacity(0.75),
-            letterSpacing: 0.3,
-          ),
-        ),
-      ],
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // PROGRAMLAR SEKMESİ — Placeholder

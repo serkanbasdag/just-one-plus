@@ -628,6 +628,103 @@ abstract final class MockWorkoutData {
   }
 
   /// Bench Press için ghost data'lı set örneği.
+
+  // ═══════════════════════════════════════════════════
+  // AKTİVİTE GÜNLÜĞü — Geçmiş Antrenman Kayıtları
+  // ═══════════════════════════════════════════════════
+
+  /// Mock geçmiş antrenman verileri.
+  /// Her kayıt bir WorkoutSessionModel ve meta bilgi içerir.
+  static final List<Map<String, dynamic>> activityHistory = [
+    {
+      'workout': WorkoutSessionModel(
+        id: 'hist-001',
+        title: 'Full Body Burner',
+        subtitle: '45 dk • Yüksek Yoğunluk',
+        imageAsset: 'assets/images/bg1.jpg',
+        estimatedMinutes: 45,
+        difficulty: 'Yüksek Yoğunluk',
+        exercises: [
+          ExerciseWithSets(exercise: exercises[0], sets: const []), // Bench Press
+          ExerciseWithSets(exercise: exercises[1], sets: const []), // Squat
+          ExerciseWithSets(exercise: exercises[2], sets: const []), // Deadlift
+          ExerciseWithSets(exercise: exercises[8], sets: const []), // Plank
+        ],
+      ),
+      'date': DateTime(2026, 4, 15, 9, 30),
+      'elapsed': const Duration(minutes: 42, seconds: 15),
+      'source': 'Kendi Rutinim',
+    },
+    {
+      'workout': WorkoutSessionModel(
+        id: 'hist-002',
+        title: 'Üst Vücut Gücü',
+        subtitle: '35 dk • Orta Seviye',
+        imageAsset: 'assets/images/bg2.jpg',
+        estimatedMinutes: 35,
+        difficulty: 'Orta Seviye',
+        exercises: [
+          ExerciseWithSets(exercise: exercises[0], sets: const []), // Bench Press
+          ExerciseWithSets(exercise: exercises[3], sets: const []), // Shoulder Press
+          ExerciseWithSets(exercise: exercises[5], sets: const []), // Bicep Curl
+        ],
+      ),
+      'date': DateTime(2026, 4, 13, 18, 0),
+      'elapsed': const Duration(minutes: 35, seconds: 50),
+      'source': 'Kendi Rutinim',
+    },
+    {
+      'workout': const WorkoutSessionModel(
+        id: 'hist-003',
+        title: 'Serbest Antrenman',
+        subtitle: '28 dk • Serbest',
+        imageAsset: 'assets/images/bg3.jpg',
+        estimatedMinutes: 28,
+        difficulty: 'Serbest',
+      ),
+      'date': DateTime(2026, 4, 11, 7, 45),
+      'elapsed': const Duration(minutes: 28, seconds: 30),
+      'source': 'Serbest Antrenman',
+    },
+    {
+      'workout': WorkoutSessionModel(
+        id: 'hist-004',
+        title: 'Alt Vücut Fokus',
+        subtitle: '40 dk • Orta Seviye',
+        imageAsset: 'assets/images/bg1.jpg',
+        estimatedMinutes: 40,
+        difficulty: 'Orta Seviye',
+        exercises: [
+          ExerciseWithSets(exercise: exercises[1], sets: const []), // Squat
+          ExerciseWithSets(exercise: exercises[7], sets: const []), // Leg Press
+          ExerciseWithSets(exercise: exercises[19], sets: const []), // Calf Raise
+        ],
+      ),
+      'date': DateTime(2026, 4, 9, 16, 30),
+      'elapsed': const Duration(minutes: 38, seconds: 20),
+      'source': 'Eğitmen Programı',
+    },
+    {
+      'workout': WorkoutSessionModel(
+        id: 'hist-005',
+        title: 'Push-Pull Split',
+        subtitle: '45 dk • Orta Seviye',
+        imageAsset: 'assets/images/bg2.jpg',
+        estimatedMinutes: 45,
+        difficulty: 'Orta Seviye',
+        exercises: [
+          ExerciseWithSets(exercise: exercises[0], sets: const []), // Bench Press
+          ExerciseWithSets(exercise: exercises[4], sets: const []), // Lat Pulldown
+          ExerciseWithSets(exercise: exercises[3], sets: const []), // Shoulder Press
+          ExerciseWithSets(exercise: exercises[12], sets: const []), // Bent Over Row
+        ],
+      ),
+      'date': DateTime(2026, 4, 7, 10, 0),
+      'elapsed': const Duration(minutes: 44, seconds: 10),
+      'source': 'Kendi Rutinim',
+    },
+  ];
+
   static const List<WorkoutSetModel> sampleBenchPressSets = [
     WorkoutSetModel(
       id: 'demo-set-1',

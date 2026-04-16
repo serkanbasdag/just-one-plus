@@ -22,12 +22,14 @@ class WorkoutSummaryData {
   final Duration elapsed;
   final Set<String> completedExerciseIds;
   final Map<String, ExerciseEntryResult> exerciseData;
+  final bool isFromHistory;
 
   const WorkoutSummaryData({
     required this.workout,
     required this.elapsed,
     required this.completedExerciseIds,
     required this.exerciseData,
+    this.isFromHistory = false,
   });
 }
 
@@ -95,6 +97,8 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                 // ── Wallet Card ──
                 _buildWalletCard(),
                 _buildShareButton(),
+                // ── Geçmiş modunda: TEKRARLA butonu ──
+                if (_d.isFromHistory) _buildRepeatButton(),
                 _buildMuscleSection(),
                 _buildExercisesList(),
                 const SizedBox(height: 60),
@@ -106,7 +110,13 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             top: topPad + 8,
             left: 8,
             child: GestureDetector(
-              onTap: () => context.go(AppRoutes.memberHome),
+              onTap: () {
+                if (_d.isFromHistory) {
+                  context.pop(); // Activity Log'a dön
+                } else {
+                  context.go(AppRoutes.memberHome);
+                }
+              },
               child: Container(
                 width: 36,
                 height: 36,
@@ -405,6 +415,48 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ANTRENMANI TEKRARLA BUTONU (Sadece geçmiş modunda)
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildRepeatButton() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: ElevatedButton.icon(
+          onPressed: () {
+            // WorkoutSessionModel → Map<String, dynamic> dönüşümü
+            final workoutMap = _d.workout.toJson();
+            workoutMap['coverImage'] = _d.workout.imageAsset;
+            context.push(AppRoutes.workoutDetail, extra: workoutMap);
+          },
+          icon: const Icon(Icons.replay_rounded, size: 20),
+          label: Text(
+            'ANTRENMANI TEKRARLA',
+            style: GoogleFonts.outfit(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF00072D), // Midnight Blue
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(
+                color: Colors.white.withOpacity(0.08),
+              ),
             ),
           ),
         ),

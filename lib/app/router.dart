@@ -19,6 +19,8 @@ import '../features/workout/presentation/screens/my_workouts_screen.dart';
 import '../features/workout/presentation/screens/favorites_screen.dart';
 import '../features/workout/presentation/screens/workout_session_screen.dart';
 import '../features/workout/presentation/screens/workout_summary_screen.dart';
+import '../features/workout/presentation/screens/activity_log_screen.dart';
+import '../features/workout/presentation/screens/workout_detail_screen.dart';
 import '../features/workout/domain/models/workout_session_model.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
@@ -31,7 +33,7 @@ abstract final class AppRoutes {
   static const String trainerDashboard = '/trainer-dashboard';
   static const String memberHome = '/member-home';
   static const String workouts = '/workouts';
-  static const String workoutDetail = '/workouts/:id';
+  static const String workoutDetail = '/workout-detail';
   static const String community = '/community';
   static const String profile = '/profile';
   static const String subscription = '/subscription';
@@ -44,6 +46,7 @@ abstract final class AppRoutes {
   static const String favorites = '/favorites';
   static const String workoutSession = '/workout-session';
   static const String workoutSummary = '/workout-summary';
+  static const String activityLog = '/activity-log';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -190,6 +193,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final data = state.extra as WorkoutSummaryData;
           return WorkoutSummaryScreen(data: data);
         },
+      ),
+
+      // ── Workout Detail (Map extra ile) ──
+      GoRoute(
+        path: AppRoutes.workoutDetail,
+        name: 'workout-detail',
+        builder: (context, state) {
+          final workout = state.extra as Map<String, dynamic>;
+          return WorkoutDetailScreen(workout: workout);
+        },
+      ),
+
+      // ── Activity Log ──
+      GoRoute(
+        path: AppRoutes.activityLog,
+        name: 'activity-log',
+        builder: (context, state) => const ActivityLogScreen(),
       ),
 
       // ── Auth Route'ları (Placeholder) ──
