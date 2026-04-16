@@ -78,26 +78,61 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topPad = MediaQuery.of(context).padding.top;
+
     return Scaffold(
       backgroundColor: Colors.black,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          // ── AppBar + Kapak Görseli ──
-          _buildSliverAppBar(),
-
-          SliverToBoxAdapter(
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTitleSection(),
-                _buildStatsCard(),
-                _buildLocationPills(),
+                SizedBox(height: topPad),
+                // ── Wallet Card ──
+                _buildWalletCard(),
                 _buildShareButton(),
                 _buildMuscleSection(),
                 _buildExercisesList(),
                 const SizedBox(height: 60),
               ],
+            ),
+          ),
+          // ── Floating Close Button ──
+          Positioned(
+            top: topPad + 8,
+            left: 8,
+            child: GestureDetector(
+              onTap: () => context.pop(),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.55),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                    Icons.close_rounded, color: Colors.white, size: 18),
+              ),
+            ),
+          ),
+          // ── Floating Title ──
+          Positioned(
+            top: topPad + 14,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Text(
+                  'Özet',
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -106,114 +141,103 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // SLIVER APP BAR — Kapak Görseli + Gradient
+  // WALLET CARD — Tüm üst elemanları kapsayan premium kart
   // ═══════════════════════════════════════════════════
 
-  Widget _buildSliverAppBar() {
+  Widget _buildWalletCard() {
     final hasImage = _d.workout.imageAsset != null;
-
-    return SliverAppBar(
-      expandedHeight: hasImage ? 220 : 120,
-      pinned: true,
-      backgroundColor: Colors.black,
-      surfaceTintColor: Colors.transparent,
-      leading: IconButton(
-        onPressed: () => context.pop(),
-        icon: Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.5),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
-        ),
-      ),
-      centerTitle: true,
-      title: Text(
-        'Özet',
-        style: GoogleFonts.outfit(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
-      flexibleSpace: FlexibleSpaceBar(
-        background: hasImage
-            ? Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(
-                    _d.workout.imageAsset!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: const Color(0xFF1A1A1A),
-                      child: Icon(Icons.fitness_center_rounded,
-                          size: 48, color: Colors.white.withOpacity(0.15)),
-                    ),
-                  ),
-                  // Gradient karartma
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black87,
-                          Colors.black,
-                        ],
-                        stops: [0.2, 0.75, 1.0],
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF1A1A1A), Colors.black],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════
-  // BAŞLIK + TARİH
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildTitleSection() {
     final now = DateTime.now();
     final dateStr =
         DateFormat('d MMMM EEEE, HH:mm', 'tr_TR').format(now).toUpperCase();
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.grey[900],
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.4),
+            blurRadius: 20,
+            spreadRadius: 2,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         children: [
-          Text(
-            _d.workout.title,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
+          // ── Kapak Görseli ──
+          if (hasImage)
+            SizedBox(
+              width: double.infinity,
+              height: 200,
+              child: Image.asset(
+                _d.workout.imageAsset!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: const Color(0xFF1A1A1A),
+                  child: Center(
+                    child: Icon(Icons.fitness_center_rounded,
+                        size: 48, color: Colors.white.withOpacity(0.15)),
+                  ),
+                ),
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              height: 120,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF2A2A2A), Color(0xFF1A1A1A)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+              child: Center(
+                child: Icon(Icons.fitness_center_rounded,
+                    size: 48, color: Colors.white.withOpacity(0.15)),
+              ),
+            ),
+
+          // ── Antrenman Adı + Tarih (Centered) ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  _d.workout.title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  dateStr,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withOpacity(0.4),
+                    letterSpacing: 1,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            dateStr,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.4),
-              letterSpacing: 1,
-            ),
-          ),
+
+          // ── İstatistikler ──
+          _buildStatsCard(),
+
+          // ── Mekan Seçici Pill'ler ──
+          _buildLocationPills(),
+
+          const SizedBox(height: 20),
         ],
       ),
     );
@@ -227,19 +251,11 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     final minutes = _d.elapsed.inMinutes;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: Colors.white.withOpacity(0.06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.white.withOpacity(0.03),
-            blurRadius: 16,
-            spreadRadius: 1,
-          ),
-        ],
       ),
       child: Row(
         children: [
@@ -300,7 +316,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: locations.map((loc) {
           final label = loc['label'] as String;
@@ -524,7 +540,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                   ),
                   const SizedBox(width: 14),
 
-                  // ── Egzersiz Adı + Değer ──
+                  // ── Egzersiz Adı + Kas Grubu Pill + Değer ──
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -539,16 +555,42 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (data != null) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            data.summaryText,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: Colors.white.withOpacity(0.4),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            // ── Kas Grubu Pill ──
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white12,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                ews.exercise.targetMuscle,
+                                style: GoogleFonts.inter(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.grey[400],
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                            if (data != null) ...[
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  data.summaryText,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: Colors.white.withOpacity(0.4),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                   ),
