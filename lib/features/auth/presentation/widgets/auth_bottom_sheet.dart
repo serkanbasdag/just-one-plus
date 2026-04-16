@@ -6,7 +6,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -195,9 +194,15 @@ class _AuthBottomSheetContentState
                   width: double.infinity,
                   height: 48,
                   child: TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop(); // Bottom sheet'i kapat
-                      context.go('/home');
+                    onPressed: () async {
+                      // Hardcoded member login — await ile state güncellemesini bekle
+                      await ref.read(authControllerProvider.notifier).login(
+                        email: 'member@test.com',
+                        password: '123456',
+                      );
+                      if (!context.mounted) return;
+                      // Bottom sheet'i kapat — router redirect otomatik yönlendirir
+                      Navigator.of(context).pop();
                     },
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.grey,
