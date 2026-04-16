@@ -374,182 +374,48 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // PREMİUM TARİH SEÇİCİ BOTTOM SHEET
+  // TARİH SEÇİCİ — Built-in showDateRangePicker
   // ═══════════════════════════════════════════════════
 
-  void _showDateRangePicker() {
-    DateTime tempFrom =
-        _dateFrom ?? DateTime.now().subtract(const Duration(days: 7));
-    DateTime tempTo = _dateTo ?? DateTime.now();
+  Future<void> _showDateRangePicker() async {
+    final now = DateTime.now();
+    final initialRange = DateTimeRange(
+      start: _dateFrom ?? now.subtract(const Duration(days: 7)),
+      end: _dateTo ?? now,
+    );
 
-    showModalBottomSheet(
+    final picked = await showDateRangePicker(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return Container(
-              padding: const EdgeInsets.only(top: 12, bottom: 8),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0C0C0C),
-                borderRadius:
-                    BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // ── Drag Handle ──
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  // ── Başlık ──
-                  Text(
-                    'Tarih Aralığı Seç',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // ── Tarih Seçiciler — Tap-to-pick kartlar ──
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
-                      children: [
-                        // ── Başlangıç ──
-                        Expanded(
-                          child: _buildDateTile(
-                            label: 'BAŞLANGIÇ',
-                            date: tempFrom,
-                            onTap: () async {
-                              final picked = await showDatePicker(
-                                context: ctx,
-                                initialDate: tempFrom,
-                                firstDate: DateTime(2024),
-                                lastDate: DateTime.now(),
-                                builder: (context, child) =>
-                                    _darkDatePickerTheme(context, child),
-                              );
-                              if (picked != null) {
-                                setSheetState(() => tempFrom = picked);
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        // ── Bitiş ──
-                        Expanded(
-                          child: _buildDateTile(
-                            label: 'BİTİŞ',
-                            date: tempTo,
-                            onTap: () async {
-                              final picked = await showDatePicker(
-                                context: ctx,
-                                initialDate: tempTo,
-                                firstDate: DateTime(2024),
-                                lastDate: DateTime.now(),
-                                builder: (context, child) =>
-                                    _darkDatePickerTheme(context, child),
-                              );
-                              if (picked != null) {
-                                setSheetState(() => tempTo = picked);
-                              }
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // ── Aksiyon Butonları ──
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                    child: SafeArea(
-                      top: false,
-                      child: Row(
-                        children: [
-                          // ── Temizle ──
-                          TextButton(
-                            onPressed: () {
-                              setState(() {
-                                _dateFrom = null;
-                                _dateTo = null;
-                              });
-                              _loadInitialData();
-                              Navigator.of(ctx).pop();
-                            },
-                            child: Text(
-                              'Temizle',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white.withOpacity(0.4),
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          // ── Uygula ──
-                          SizedBox(
-                            height: 46,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                final orderedFrom =
-                                    tempFrom.isBefore(tempTo)
-                                        ? tempFrom
-                                        : tempTo;
-                                final orderedTo =
-                                    tempFrom.isBefore(tempTo)
-                                        ? tempTo
-                                        : tempFrom;
-
-                                setState(() {
-                                  _dateFrom = orderedFrom;
-                                  _dateTo = orderedTo;
-                                });
-                                _loadInitialData();
-                                Navigator.of(ctx).pop();
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    const Color(0xFFE53935),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 32),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: Text(
-                                'UYGULA',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+      firstDate: DateTime(2024),
+      lastDate: now,
+      initialDateRange: initialRange,
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.dark().copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFFE53935),
+              onPrimary: Colors.white,
+              surface: Color(0xFF1A1A1A),
+              onSurface: Colors.white,
+            ),
+            dialogBackgroundColor: const Color(0xFF0C0C0C),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFF0C0C0C),
+              foregroundColor: Colors.white,
+            ),
+          ),
+          child: child!,
         );
       },
     );
+
+    if (picked != null) {
+      setState(() {
+        _dateFrom = picked.start;
+        _dateTo = picked.end;
+      });
+      _loadInitialData();
+    }
   }
 
   // ═══════════════════════════════════════════════════
@@ -668,78 +534,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
     return '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
   }
 
-  /// Premium tıklanabilir tarih kartı
-  Widget _buildDateTile({
-    required String label,
-    required DateTime date,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: Colors.white.withOpacity(0.3),
-                letterSpacing: 1.5,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.calendar_today_rounded,
-                    size: 16, color: Color(0xFFE53935)),
-                const SizedBox(width: 8),
-                Text(
-                  _formatShortDate(date),
-                  style: GoogleFonts.outfit(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFE53935),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Değiştirmek için dokun',
-              style: GoogleFonts.inter(
-                fontSize: 9,
-                color: Colors.white.withOpacity(0.2),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  /// Dark themed Material DatePicker wrapper
-  Widget _darkDatePickerTheme(BuildContext context, Widget? child) {
-    return Theme(
-      data: ThemeData.dark().copyWith(
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFFE53935),
-          onPrimary: Colors.white,
-          surface: Color(0xFF1A1A1A),
-          onSurface: Colors.white,
-        ),
-        dialogBackgroundColor: const Color(0xFF0C0C0C),
-      ),
-      child: child!,
-    );
-  }
 
   /// Antrenman kaynağına göre ikon
   IconData _sourceIcon(String source) {
