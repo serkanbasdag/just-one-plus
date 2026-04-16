@@ -5,7 +5,6 @@
 // Arama + Premium tarih aralığı filtresi + Infinite Scroll.
 // ─────────────────────────────────────────────────────
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -419,123 +418,53 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // ── Tarih Seçiciler — tamamen sabit yükseklik ──
-                  SizedBox(
-                    height: 220,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // ── Başlangıç ──
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'BAŞLANGIÇ',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white.withOpacity(0.3),
-                                    letterSpacing: 1.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _formatShortDate(tempFrom),
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFFE53935),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                SizedBox(
-                                  height: 170,
-                                  child: CupertinoTheme(
-                                    data: const CupertinoThemeData(
-                                      brightness: Brightness.dark,
-                                      textTheme: CupertinoTextThemeData(
-                                        dateTimePickerTextStyle: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 17,
-                                        ),
-                                      ),
-                                    ),
-                                    child: CupertinoDatePicker(
-                                      mode: CupertinoDatePickerMode.date,
-                                      initialDateTime: tempFrom,
-                                      maximumDate: DateTime.now(),
-                                      minimumDate: DateTime(2024),
-                                      use24hFormat: true,
-                                      onDateTimeChanged: (d) =>
-                                          setSheetState(() => tempFrom = d),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                  // ── Tarih Seçiciler — Tap-to-pick kartlar ──
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        // ── Başlangıç ──
+                        Expanded(
+                          child: _buildDateTile(
+                            label: 'BAŞLANGIÇ',
+                            date: tempFrom,
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: ctx,
+                                initialDate: tempFrom,
+                                firstDate: DateTime(2024),
+                                lastDate: DateTime.now(),
+                                builder: (context, child) =>
+                                    _darkDatePickerTheme(context, child),
+                              );
+                              if (picked != null) {
+                                setSheetState(() => tempFrom = picked);
+                              }
+                            },
                           ),
-                          // ── Ayırıcı ──
-                          Container(
-                            width: 1,
-                            height: 200,
-                            margin: const EdgeInsets.symmetric(horizontal: 12),
-                            color: Colors.white.withOpacity(0.06),
+                        ),
+                        const SizedBox(width: 12),
+                        // ── Bitiş ──
+                        Expanded(
+                          child: _buildDateTile(
+                            label: 'BİTİŞ',
+                            date: tempTo,
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: ctx,
+                                initialDate: tempTo,
+                                firstDate: DateTime(2024),
+                                lastDate: DateTime.now(),
+                                builder: (context, child) =>
+                                    _darkDatePickerTheme(context, child),
+                              );
+                              if (picked != null) {
+                                setSheetState(() => tempTo = picked);
+                              }
+                            },
                           ),
-                          // ── Bitiş ──
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'BİTİŞ',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white.withOpacity(0.3),
-                                    letterSpacing: 1.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _formatShortDate(tempTo),
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFFE53935),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                SizedBox(
-                                  height: 170,
-                                  child: CupertinoTheme(
-                                    data: const CupertinoThemeData(
-                                      brightness: Brightness.dark,
-                                      textTheme: CupertinoTextThemeData(
-                                        dateTimePickerTextStyle: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 17,
-                                        ),
-                                      ),
-                                    ),
-                                    child: CupertinoDatePicker(
-                                      mode: CupertinoDatePickerMode.date,
-                                      initialDateTime: tempTo,
-                                      maximumDate: DateTime.now(),
-                                      minimumDate: DateTime(2024),
-                                      use24hFormat: true,
-                                      onDateTimeChanged: (d) =>
-                                          setSheetState(() => tempTo = d),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -736,6 +665,79 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   /// Kısa tarih formatı: "15.04.2026"
   String _formatShortDate(DateTime d) {
     return '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+  }
+
+  /// Premium tıklanabilir tarih kartı
+  Widget _buildDateTile({
+    required String label,
+    required DateTime date,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withOpacity(0.08)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: Colors.white.withOpacity(0.3),
+                letterSpacing: 1.5,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.calendar_today_rounded,
+                    size: 16, color: Color(0xFFE53935)),
+                const SizedBox(width: 8),
+                Text(
+                  _formatShortDate(date),
+                  style: GoogleFonts.outfit(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFE53935),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Değiştirmek için dokun',
+              style: GoogleFonts.inter(
+                fontSize: 9,
+                color: Colors.white.withOpacity(0.2),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Dark themed Material DatePicker wrapper
+  Widget _darkDatePickerTheme(BuildContext context, Widget? child) {
+    return Theme(
+      data: ThemeData.dark().copyWith(
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFFE53935),
+          onPrimary: Colors.white,
+          surface: Color(0xFF1A1A1A),
+          onSurface: Colors.white,
+        ),
+        dialogBackgroundColor: const Color(0xFF0C0C0C),
+      ),
+      child: child!,
+    );
   }
 
   /// Antrenman kaynağına göre ikon
