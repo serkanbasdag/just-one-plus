@@ -304,13 +304,13 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             return Container(
-              height: MediaQuery.of(ctx).size.height * 0.62,
               decoration: const BoxDecoration(
                 color: Color(0xFF0C0C0C),
                 borderRadius:
                     BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   // ── Drag Handle ──
                   Container(
@@ -335,7 +335,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                   const SizedBox(height: 24),
 
                   // ── Tarih Seçiciler ──
-                  Expanded(
+                  SizedBox(
+                    height: 220,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Row(
@@ -351,9 +352,9 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                           // ── Ayırıcı ──
                           Container(
                             width: 1,
-                            height: double.infinity,
+                            height: 180,
                             margin: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 20),
+                                horizontal: 12),
                             color: Colors.white.withOpacity(0.06),
                           ),
                           // ── Bitiş ──
@@ -368,6 +369,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
 
                   // ── Aksiyon Butonları ──
                   Padding(
@@ -474,8 +476,9 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        // CupertinoDatePicker
-        Expanded(
+        // CupertinoDatePicker — sabit yükseklik
+        SizedBox(
+          height: 160,
           child: CupertinoTheme(
             data: const CupertinoThemeData(
               brightness: Brightness.dark,
