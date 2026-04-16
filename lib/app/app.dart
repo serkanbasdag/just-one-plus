@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'theme/app_theme.dart';
@@ -24,6 +25,18 @@ class JustOnePlusApp extends ConsumerWidget {
 
       // Debug banner'ını gizle
       debugShowCheckedModeBanner: false,
+
+      // Türkçe lokalizasyon desteği
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('tr', 'TR'),
+        Locale('en', 'US'),
+      ],
+      locale: const Locale('tr', 'TR'),
 
       // Premium karanlık tema — Tek ve varsayılan
       theme: AppTheme.darkTheme,

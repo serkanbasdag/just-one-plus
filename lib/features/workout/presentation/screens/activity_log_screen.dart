@@ -423,96 +423,102 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                   const SizedBox(height: 20),
 
                   // ── İki CupertinoDatePicker yan yana ──
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ── Başlangıç ──
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                'Başlangıç',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white.withOpacity(0.4),
+                  Localizations.override(
+                    context: ctx,
+                    locale: const Locale('tr', 'TR'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // ── Başlangıç ──
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Başlangıç',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withOpacity(0.4),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              SizedBox(
-                                height: 200,
-                                child: CupertinoTheme(
-                                  data: const CupertinoThemeData(
-                                    brightness: Brightness.dark,
-                                    textTheme: CupertinoTextThemeData(
-                                      dateTimePickerTextStyle: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  height: 200,
+                                  child: CupertinoTheme(
+                                    data: const CupertinoThemeData(
+                                      brightness: Brightness.dark,
+                                      textTheme: CupertinoTextThemeData(
+                                        dateTimePickerTextStyle: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  child: CupertinoDatePicker(
-                                    mode: CupertinoDatePickerMode.date,
-                                    initialDateTime: tempFrom,
-                                    maximumDate: DateTime.now(),
-                                    minimumDate: DateTime(2024),
-                                    onDateTimeChanged: (d) =>
-                                        setSheetState(() => tempFrom = d),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // ── Dikey Ayırıcı ──
-                        Container(
-                          width: 1,
-                          height: 220,
-                          margin:
-                              const EdgeInsets.symmetric(horizontal: 8),
-                          color: Colors.white.withOpacity(0.06),
-                        ),
-                        // ── Bitiş ──
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                'Bitiş',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white.withOpacity(0.4),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              SizedBox(
-                                height: 200,
-                                child: CupertinoTheme(
-                                  data: const CupertinoThemeData(
-                                    brightness: Brightness.dark,
-                                    textTheme: CupertinoTextThemeData(
-                                      dateTimePickerTextStyle: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                      ),
+                                    child: CupertinoDatePicker(
+                                      mode: CupertinoDatePickerMode.date,
+                                      dateOrder: DatePickerDateOrder.dmy,
+                                      initialDateTime: tempFrom,
+                                      maximumDate: DateTime.now(),
+                                      minimumDate: DateTime(2024),
+                                      onDateTimeChanged: (d) =>
+                                          setSheetState(() => tempFrom = d),
                                     ),
                                   ),
-                                  child: CupertinoDatePicker(
-                                    mode: CupertinoDatePickerMode.date,
-                                    initialDateTime: tempTo,
-                                    maximumDate: DateTime.now(),
-                                    minimumDate: DateTime(2024),
-                                    onDateTimeChanged: (d) =>
-                                        setSheetState(() => tempTo = d),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // ── Dikey Ayırıcı ──
+                          Container(
+                            width: 1,
+                            height: 220,
+                            margin:
+                                const EdgeInsets.symmetric(horizontal: 8),
+                            color: Colors.white.withOpacity(0.06),
+                          ),
+                          // ── Bitiş ──
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Bitiş',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withOpacity(0.4),
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  height: 200,
+                                  child: CupertinoTheme(
+                                    data: const CupertinoThemeData(
+                                      brightness: Brightness.dark,
+                                      textTheme: CupertinoTextThemeData(
+                                        dateTimePickerTextStyle: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                    child: CupertinoDatePicker(
+                                      mode: CupertinoDatePickerMode.date,
+                                      dateOrder: DatePickerDateOrder.dmy,
+                                      initialDateTime: tempTo,
+                                      maximumDate: DateTime.now(),
+                                      minimumDate: DateTime(2024),
+                                      onDateTimeChanged: (d) =>
+                                          setSheetState(() => tempTo = d),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 
