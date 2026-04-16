@@ -2,7 +2,7 @@
 // Just One+ — Aktivite Günlüğüm (Activity Log)
 // Geçmiş antrenmanları listeleyen premium dark ekran.
 // WorkoutRoutineCard shared widget'ını kullanır.
-// Arama + Premium tarih aralığı filtresi.
+// Arama + Premium tarih aralığı filtresi + Infinite Scroll.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/cupertino.dart';
@@ -33,24 +33,48 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   DateTime? _dateFrom;
   DateTime? _dateTo;
 
+  // ── Infinite Scroll / Pagination State ──
+  final ScrollController _scrollController = ScrollController();
+  List<Map<String, dynamic>> _displayedLogs = [];
+  bool _isLoadingMore = false;
+  final int _pageSize = 20;
+
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() {
-      setState(() => _searchQuery = _searchController.text);
-    });
+    _searchController.addListener(_onSearchChanged);
+    _scrollController.addListener(_onScroll);
+    // İlk sayfa verisi
+    _loadInitialData();
   }
 
   @override
   void dispose() {
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged() {
+    setState(() => _searchQuery = _searchController.text);
+    // Filtre değişince tekrar ilk sayfadan başla
+    _loadInitialData();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingMore) {
+      _fetchMoreData();
+    }
   }
 
   bool get _hasDateFilter => _dateFrom != null && _dateTo != null;
 
-  // ── Filtreleme Mantığı ──
-  List<Map<String, dynamic>> get _filteredHistory {
+  // ── Tüm veriden filtrelenmiş kaynak ──
+  List<Map<String, dynamic>> get _allFilteredHistory {
     final all = MockWorkoutData.activityHistory;
     final query = _searchQuery.toLowerCase();
 
@@ -66,8 +90,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
 
       // Tarih filtresi
       if (_hasDateFilter) {
-        final dayStart = DateTime(_dateFrom!.year, _dateFrom!.month, _dateFrom!.day);
-        final dayEnd = DateTime(_dateTo!.year, _dateTo!.month, _dateTo!.day, 23, 59, 59);
+        final dayStart =
+            DateTime(_dateFrom!.year, _dateFrom!.month, _dateFrom!.day);
+        final dayEnd = DateTime(
+            _dateTo!.year, _dateTo!.month, _dateTo!.day, 23, 59, 59);
         if (date.isBefore(dayStart) || date.isAfter(dayEnd)) {
           return false;
         }
@@ -77,10 +103,38 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
     }).toList();
   }
 
+  // ── İlk sayfa yükleme ──
+  void _loadInitialData() {
+    final all = _allFilteredHistory;
+    setState(() {
+      _displayedLogs = all.take(_pageSize).toList();
+    });
+  }
+
+  // ── Sahte pagination: sıradaki 20 kaydı ekle ──
+  Future<void> _fetchMoreData() async {
+    final all = _allFilteredHistory;
+    // Tüm filtrelenmiş veri zaten gösterilmiş → yükleme yapma
+    if (_displayedLogs.length >= all.length) return;
+
+    setState(() => _isLoadingMore = true);
+
+    // Ağ gecikmesi simülasyonu
+    await Future.delayed(const Duration(seconds: 1));
+
+    if (!mounted) return;
+
+    final nextBatch =
+        all.skip(_displayedLogs.length).take(_pageSize).toList();
+
+    setState(() {
+      _displayedLogs.addAll(nextBatch);
+      _isLoadingMore = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final filtered = _filteredHistory;
-
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -96,18 +150,45 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             const SizedBox(height: 8),
             // ── Liste ──
             Expanded(
-              child: filtered.isEmpty
+              child: _displayedLogs.isEmpty && !_isLoadingMore
                   ? _buildEmptyState()
                   : ListView.builder(
+                      controller: _scrollController,
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                      itemCount: filtered.length,
+                      itemCount:
+                          _displayedLogs.length + (_isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
-                        return _buildHistoryCard(filtered[index], index);
+                        // ── Loading indicator (son eleman) ──
+                        if (index == _displayedLogs.length) {
+                          return _buildLoadingIndicator();
+                        }
+                        return _buildHistoryCard(
+                            _displayedLogs[index], index);
                       },
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // LOADING INDICATOR — Sonsuz kaydırma spinner
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildLoadingIndicator() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Center(
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: const Color(0xFFE53935).withOpacity(0.7),
+          ),
         ),
       ),
     );
@@ -250,7 +331,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: const Color(0xFFE53935).withOpacity(0.12),
               borderRadius: BorderRadius.circular(10),
@@ -273,10 +355,13 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                 ),
                 const SizedBox(width: 8),
                 GestureDetector(
-                  onTap: () => setState(() {
-                    _dateFrom = null;
-                    _dateTo = null;
-                  }),
+                  onTap: () {
+                    setState(() {
+                      _dateFrom = null;
+                      _dateTo = null;
+                    });
+                    _loadInitialData();
+                  },
                   child: const Icon(Icons.close_rounded,
                       size: 16, color: Color(0xFFE53935)),
                 ),
@@ -289,11 +374,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // PREMİUM TARİH SEÇİCİ BOTTOM SHEET
+  // PREMİUM TARİH SEÇİCİ BOTTOM SHEET (Sabit 400px)
   // ═══════════════════════════════════════════════════
 
   void _showDateRangePicker() {
-    DateTime tempFrom = _dateFrom ?? DateTime.now().subtract(const Duration(days: 7));
+    DateTime tempFrom =
+        _dateFrom ?? DateTime.now().subtract(const Duration(days: 7));
     DateTime tempTo = _dateTo ?? DateTime.now();
 
     showModalBottomSheet(
@@ -304,13 +390,14 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             return Container(
+              // ── Sabit yükseklik — RenderBox çökmesini önler ──
+              height: 400,
               decoration: const BoxDecoration(
                 color: Color(0xFF0C0C0C),
                 borderRadius:
                     BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   // ── Drag Handle ──
                   Container(
@@ -332,13 +419,13 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                       color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
 
-                  // ── Tarih Seçiciler ──
-                  SizedBox(
-                    height: 220,
+                  // ── Tarih Seçiciler (Expanded güvenli: parent 400px) ──
+                  Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 20),
                       child: Row(
                         children: [
                           // ── Başlangıç ──
@@ -346,15 +433,15 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                             child: _buildDateColumn(
                               label: 'BAŞLANGIÇ',
                               value: tempFrom,
-                              onChanged: (d) => setSheetState(() => tempFrom = d),
+                              onChanged: (d) =>
+                                  setSheetState(() => tempFrom = d),
                             ),
                           ),
                           // ── Ayırıcı ──
                           Container(
                             width: 1,
-                            height: 180,
                             margin: const EdgeInsets.symmetric(
-                                horizontal: 12),
+                                horizontal: 12, vertical: 16),
                             color: Colors.white.withOpacity(0.06),
                           ),
                           // ── Bitiş ──
@@ -362,18 +449,18 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                             child: _buildDateColumn(
                               label: 'BİTİŞ',
                               value: tempTo,
-                              onChanged: (d) => setSheetState(() => tempTo = d),
+                              onChanged: (d) =>
+                                  setSheetState(() => tempTo = d),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
 
                   // ── Aksiyon Butonları ──
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                     child: SafeArea(
                       top: false,
                       child: Row(
@@ -385,6 +472,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                                 _dateFrom = null;
                                 _dateTo = null;
                               });
+                              _loadInitialData();
                               Navigator.of(ctx).pop();
                             },
                             child: Text(
@@ -392,7 +480,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.white.withOpacity(0.4),
+                                color:
+                                    Colors.white.withOpacity(0.4),
                               ),
                             ),
                           ),
@@ -402,26 +491,32 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                             height: 46,
                             child: ElevatedButton(
                               onPressed: () {
-                                // Doğru sıralama: from <= to
                                 final orderedFrom =
-                                    tempFrom.isBefore(tempTo) ? tempFrom : tempTo;
+                                    tempFrom.isBefore(tempTo)
+                                        ? tempFrom
+                                        : tempTo;
                                 final orderedTo =
-                                    tempFrom.isBefore(tempTo) ? tempTo : tempFrom;
+                                    tempFrom.isBefore(tempTo)
+                                        ? tempTo
+                                        : tempFrom;
 
                                 setState(() {
                                   _dateFrom = orderedFrom;
                                   _dateTo = orderedTo;
                                 });
+                                _loadInitialData();
                                 Navigator.of(ctx).pop();
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFE53935),
+                                backgroundColor:
+                                    const Color(0xFFE53935),
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 32),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius:
+                                      BorderRadius.circular(12),
                                 ),
                               ),
                               child: Text(
@@ -476,9 +571,9 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        // CupertinoDatePicker — sabit yükseklik
-        SizedBox(
-          height: 160,
+        // CupertinoDatePicker — Expanded ile kalan alanı doldurur
+        // (güvenli: parent Column Expanded içinde, o da sabit 400px Container'da)
+        Expanded(
           child: CupertinoTheme(
             data: const CupertinoThemeData(
               brightness: Brightness.dark,
