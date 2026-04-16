@@ -5,6 +5,7 @@
 // Arama + Premium tarih aralığı filtresi + Infinite Scroll.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -374,48 +375,226 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // TARİH SEÇİCİ — Built-in showDateRangePicker
+  // PREMİUM TARİH SEÇİCİ — Custom Cupertino BottomSheet
   // ═══════════════════════════════════════════════════
 
-  Future<void> _showDateRangePicker() async {
-    final now = DateTime.now();
-    final initialRange = DateTimeRange(
-      start: _dateFrom ?? now.subtract(const Duration(days: 7)),
-      end: _dateTo ?? now,
-    );
+  void _showDateRangePicker() {
+    DateTime tempFrom =
+        _dateFrom ?? DateTime.now().subtract(const Duration(days: 7));
+    DateTime tempTo = _dateTo ?? DateTime.now();
 
-    final picked = await showDateRangePicker(
+    showModalBottomSheet(
       context: context,
-      firstDate: DateTime(2024),
-      lastDate: now,
-      initialDateRange: initialRange,
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: Color(0xFFE53935),
-              onPrimary: Colors.white,
-              surface: Color(0xFF1A1A1A),
-              onSurface: Colors.white,
-            ),
-            dialogBackgroundColor: const Color(0xFF0C0C0C),
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFF0C0C0C),
-              foregroundColor: Colors.white,
-            ),
-          ),
-          child: child!,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Container(
+              height: 450,
+              decoration: BoxDecoration(
+                color: Colors.grey[900],
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                children: [
+                  // ── Drag Handle ──
+                  Container(
+                    margin: const EdgeInsets.only(top: 12),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ── Başlık ──
+                  Text(
+                    'Tarih Aralığı Seç',
+                    style: GoogleFonts.outfit(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // ── İki CupertinoDatePicker yan yana ──
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // ── Başlangıç ──
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Text(
+                                'Başlangıç',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withOpacity(0.4),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 200,
+                                child: CupertinoTheme(
+                                  data: const CupertinoThemeData(
+                                    brightness: Brightness.dark,
+                                    textTheme: CupertinoTextThemeData(
+                                      dateTimePickerTextStyle: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                  child: CupertinoDatePicker(
+                                    mode: CupertinoDatePickerMode.date,
+                                    initialDateTime: tempFrom,
+                                    maximumDate: DateTime.now(),
+                                    minimumDate: DateTime(2024),
+                                    onDateTimeChanged: (d) =>
+                                        setSheetState(() => tempFrom = d),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // ── Dikey Ayırıcı ──
+                        Container(
+                          width: 1,
+                          height: 220,
+                          margin:
+                              const EdgeInsets.symmetric(horizontal: 8),
+                          color: Colors.white.withOpacity(0.06),
+                        ),
+                        // ── Bitiş ──
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Text(
+                                'Bitiş',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withOpacity(0.4),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 200,
+                                child: CupertinoTheme(
+                                  data: const CupertinoThemeData(
+                                    brightness: Brightness.dark,
+                                    textTheme: CupertinoTextThemeData(
+                                      dateTimePickerTextStyle: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                  child: CupertinoDatePicker(
+                                    mode: CupertinoDatePickerMode.date,
+                                    initialDateTime: tempTo,
+                                    maximumDate: DateTime.now(),
+                                    minimumDate: DateTime(2024),
+                                    onDateTimeChanged: (d) =>
+                                        setSheetState(() => tempTo = d),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const Spacer(),
+
+                  // ── UYGULA Butonu ──
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: SafeArea(
+                      top: false,
+                      child: Row(
+                        children: [
+                          // Temizle
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _dateFrom = null;
+                                _dateTo = null;
+                              });
+                              _loadInitialData();
+                              Navigator.of(ctx).pop();
+                            },
+                            child: Text(
+                              'Temizle',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white.withOpacity(0.4),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          // Uygula
+                          Expanded(
+                            child: SizedBox(
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  final from = tempFrom.isBefore(tempTo)
+                                      ? tempFrom
+                                      : tempTo;
+                                  final to = tempFrom.isBefore(tempTo)
+                                      ? tempTo
+                                      : tempFrom;
+                                  setState(() {
+                                    _dateFrom = from;
+                                    _dateTo = to;
+                                  });
+                                  _loadInitialData();
+                                  Navigator.of(ctx).pop();
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFE53935),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Text(
+                                  'UYGULA',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         );
       },
     );
-
-    if (picked != null) {
-      setState(() {
-        _dateFrom = picked.start;
-        _dateTo = picked.end;
-      });
-      _loadInitialData();
-    }
   }
 
   // ═══════════════════════════════════════════════════
