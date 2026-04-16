@@ -374,7 +374,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // PREMİUM TARİH SEÇİCİ BOTTOM SHEET (Sabit 400px)
+  // PREMİUM TARİH SEÇİCİ BOTTOM SHEET
   // ═══════════════════════════════════════════════════
 
   void _showDateRangePicker() {
@@ -384,24 +384,22 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
 
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             return Container(
-              // ── Sabit yükseklik — RenderBox çökmesini önler ──
-              height: 400,
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
               decoration: const BoxDecoration(
                 color: Color(0xFF0C0C0C),
                 borderRadius:
                     BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   // ── Drag Handle ──
                   Container(
-                    margin: const EdgeInsets.only(top: 12),
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
@@ -409,7 +407,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   // ── Başlık ──
                   Text(
                     'Tarih Aralığı Seç',
@@ -419,38 +417,121 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                       color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
 
-                  // ── Tarih Seçiciler (Expanded güvenli: parent 400px) ──
-                  Expanded(
+                  // ── Tarih Seçiciler — tamamen sabit yükseklik ──
+                  SizedBox(
+                    height: 220,
                     child: Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // ── Başlangıç ──
                           Expanded(
-                            child: _buildDateColumn(
-                              label: 'BAŞLANGIÇ',
-                              value: tempFrom,
-                              onChanged: (d) =>
-                                  setSheetState(() => tempFrom = d),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'BAŞLANGIÇ',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white.withOpacity(0.3),
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _formatShortDate(tempFrom),
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFFE53935),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  height: 170,
+                                  child: CupertinoTheme(
+                                    data: const CupertinoThemeData(
+                                      brightness: Brightness.dark,
+                                      textTheme: CupertinoTextThemeData(
+                                        dateTimePickerTextStyle: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 17,
+                                        ),
+                                      ),
+                                    ),
+                                    child: CupertinoDatePicker(
+                                      mode: CupertinoDatePickerMode.date,
+                                      initialDateTime: tempFrom,
+                                      maximumDate: DateTime.now(),
+                                      minimumDate: DateTime(2024),
+                                      use24hFormat: true,
+                                      onDateTimeChanged: (d) =>
+                                          setSheetState(() => tempFrom = d),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           // ── Ayırıcı ──
                           Container(
                             width: 1,
-                            margin: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 16),
+                            height: 200,
+                            margin: const EdgeInsets.symmetric(horizontal: 12),
                             color: Colors.white.withOpacity(0.06),
                           ),
                           // ── Bitiş ──
                           Expanded(
-                            child: _buildDateColumn(
-                              label: 'BİTİŞ',
-                              value: tempTo,
-                              onChanged: (d) =>
-                                  setSheetState(() => tempTo = d),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'BİTİŞ',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white.withOpacity(0.3),
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _formatShortDate(tempTo),
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFFE53935),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  height: 170,
+                                  child: CupertinoTheme(
+                                    data: const CupertinoThemeData(
+                                      brightness: Brightness.dark,
+                                      textTheme: CupertinoTextThemeData(
+                                        dateTimePickerTextStyle: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 17,
+                                        ),
+                                      ),
+                                    ),
+                                    child: CupertinoDatePicker(
+                                      mode: CupertinoDatePickerMode.date,
+                                      initialDateTime: tempTo,
+                                      maximumDate: DateTime.now(),
+                                      minimumDate: DateTime(2024),
+                                      use24hFormat: true,
+                                      onDateTimeChanged: (d) =>
+                                          setSheetState(() => tempTo = d),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -460,7 +541,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
 
                   // ── Aksiyon Butonları ──
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                     child: SafeArea(
                       top: false,
                       child: Row(
@@ -480,8 +561,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color:
-                                    Colors.white.withOpacity(0.4),
+                                color: Colors.white.withOpacity(0.4),
                               ),
                             ),
                           ),
@@ -539,62 +619,6 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
           },
         );
       },
-    );
-  }
-
-  /// iOS tarzı tek tarih sütunu — etiket + CupertinoDatePicker
-  Widget _buildDateColumn({
-    required String label,
-    required DateTime value,
-    required ValueChanged<DateTime> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withOpacity(0.3),
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        // Seçili tarih gösterimi
-        Text(
-          _formatShortDate(value),
-          style: GoogleFonts.outfit(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFFE53935),
-          ),
-        ),
-        const SizedBox(height: 8),
-        // CupertinoDatePicker — Expanded ile kalan alanı doldurur
-        // (güvenli: parent Column Expanded içinde, o da sabit 400px Container'da)
-        Expanded(
-          child: CupertinoTheme(
-            data: const CupertinoThemeData(
-              brightness: Brightness.dark,
-              textTheme: CupertinoTextThemeData(
-                dateTimePickerTextStyle: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                ),
-              ),
-            ),
-            child: CupertinoDatePicker(
-              mode: CupertinoDatePickerMode.date,
-              initialDateTime: value,
-              maximumDate: DateTime.now(),
-              minimumDate: DateTime(2024),
-              use24hFormat: true,
-              onDateTimeChanged: onChanged,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
