@@ -69,6 +69,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
   late final TabController _tabController;
 
   // ── Değer Gir state'leri ──
+  late int _sets;
   late int _reps;
   late double _weight;
 
@@ -87,6 +88,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _sets = widget.initialData?.sets ?? widget.exerciseWithSets.sets.length;
     _reps = widget.initialData?.primaryValue ?? 12;
     _weight = widget.initialData?.weight ?? 20;
   }
@@ -102,6 +104,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
       WorkoutSessionSheetResult(
         entryResult: ExerciseEntryResult(
           type: ExerciseInputType.reps,
+          sets: _sets,
           primaryValue: _reps,
           weight: _weight,
         ),
@@ -215,7 +218,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
 
             // ── Tab İçerikleri (sabit yükseklik) ──
             SizedBox(
-              height: 280,
+              height: 370,
               child: TabBarView(
                 controller: _tabController,
                 children: [
@@ -244,6 +247,19 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
       ),
       child: Column(
         children: [
+          // ── Set Sayısı Stepper ──
+          _buildStepperRow(
+            label: 'SET SAYISI',
+            displayValue: '$_sets',
+            onDecrement: () {
+              setState(() => _sets = (_sets - 1).clamp(1, 20));
+            },
+            onIncrement: () {
+              setState(() => _sets = (_sets + 1).clamp(1, 20));
+            },
+          ),
+          const SizedBox(height: 16),
+
           // ── Tekrar Stepper ──
           _buildStepperRow(
             label: 'TEKRAR SAYISI',

@@ -46,7 +46,7 @@ class ExerciseListItem extends StatelessWidget {
     final hasImage =
         exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty;
 
-    // Özet metni: girilen veri varsa onu, yoksa set bilgisini göster
+    // Özet metni: girilen veri varsa onu, yoksa planlanan set bilgisini göster
     final summaryText = entryData?.summaryText ??
         '${sets.length} set × ${sets.isNotEmpty ? sets.first.reps ?? 10 : 10} tekrar';
 

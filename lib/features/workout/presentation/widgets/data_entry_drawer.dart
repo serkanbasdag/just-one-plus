@@ -13,24 +13,26 @@ enum ExerciseInputType { reps, duration, distance }
 /// Drawer'dan dönen veri.
 class ExerciseEntryResult {
   final ExerciseInputType type;
+  final int sets; // Set sayısı
   final int primaryValue; // Tekrar sayısı, saniye veya metre
   final double weight; // Kg
 
   const ExerciseEntryResult({
     required this.type,
+    this.sets = 1,
     required this.primaryValue,
     required this.weight,
   });
 
-  /// Kart özet metni (ör: "12 × 30 kg", "00:45", "500 m")
+  /// Kart özet metni (ör: "3 set × 12 tekrar | 30 kg")
   String get summaryText {
     switch (type) {
       case ExerciseInputType.reps:
-        return '$primaryValue × ${weight.toStringAsFixed(0)} kg';
+        return '$sets set × $primaryValue tekrar | ${weight.toStringAsFixed(0)} kg';
       case ExerciseInputType.duration:
         final min = primaryValue ~/ 60;
         final sec = primaryValue % 60;
-        return '${min.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+        return '$sets set × ${min.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
       case ExerciseInputType.distance:
         final km = (primaryValue / 1000).toStringAsFixed(1);
         return '$km km';
@@ -88,6 +90,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
     Navigator.of(context).pop(
       ExerciseEntryResult(
         type: _selectedType,
+        sets: 1,
         primaryValue: _primaryValue,
         weight: _weight,
       ),
