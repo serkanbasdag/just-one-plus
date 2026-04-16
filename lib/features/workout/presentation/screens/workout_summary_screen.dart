@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
+import '../../../../app/router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../domain/models/workout_session_model.dart';
@@ -104,7 +106,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             top: topPad + 8,
             left: 8,
             child: GestureDetector(
-              onTap: () => context.pop(),
+              onTap: () => context.go(AppRoutes.memberHome),
               child: Container(
                 width: 36,
                 height: 36,
@@ -185,19 +187,19 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
               ),
             )
           else
-            Container(
+            SizedBox(
               width: double.infinity,
-              height: 120,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF2A2A2A), Color(0xFF1A1A1A)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+              height: 180,
+              child: Image.asset(
+                'assets/images/bg1.jpg',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: const Color(0xFF1A1A1A),
+                  child: Center(
+                    child: Icon(Icons.fitness_center_rounded,
+                        size: 48, color: Colors.white.withOpacity(0.15)),
+                  ),
                 ),
-              ),
-              child: Center(
-                child: Icon(Icons.fitness_center_rounded,
-                    size: 48, color: Colors.white.withOpacity(0.15)),
               ),
             ),
 
