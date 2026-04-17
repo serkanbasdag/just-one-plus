@@ -51,7 +51,11 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
       label: 'Ölçüm Ekle',
       onTap: () => context.push('/measurements/add'),
     ),
-    const _RadialMenuItem(icon: Icons.water_drop_rounded, label: 'Su Ekle'),
+    _RadialMenuItem(
+      icon: Icons.water_drop_rounded,
+      label: 'Su Ekle',
+      onTap: () => context.push('/water'),
+    ),
   ];
 
   @override
