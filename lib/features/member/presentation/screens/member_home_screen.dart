@@ -243,7 +243,6 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
             icon: Icons.local_fire_department_rounded,
             value: '5',
             title: 'HAFTALIK SERİ',
-            subValue: 'Rekorun: 4',
             onTap: () => context.push(AppRoutes.streak),
             onInfoTap: () => showStatInfoModal(
               context,
