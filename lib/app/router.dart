@@ -25,6 +25,7 @@ import '../features/workout/domain/models/workout_session_model.dart';
 import '../features/home/presentation/screens/streak_screen.dart';
 import '../features/home/presentation/screens/quests_screen.dart';
 import '../features/home/presentation/screens/ranking_screen.dart';
+import '../features/profile/presentation/screens/profile_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -53,6 +54,9 @@ abstract final class AppRoutes {
   static const String streak = '/streak';
   static const String quests = '/quests';
   static const String ranking = '/ranking';
+  static const String membership = '/membership';
+  static const String reports = '/reports';
+  static const String measurements = '/measurements';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -237,6 +241,52 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.ranking,
         name: 'ranking',
         builder: (context, state) => const RankingScreen(),
+      ),
+
+      // ── Profile ──
+      GoRoute(
+        path: AppRoutes.profile,
+        name: 'profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+
+      // ── Membership ──
+      GoRoute(
+        path: AppRoutes.membership,
+        name: 'membership',
+        builder: (context, state) => const Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(
+            child: Text('Üyelik Bilgilerim — Yakında',
+                style: TextStyle(color: Colors.white)),
+          ),
+        ),
+      ),
+
+      // ── Reports ──
+      GoRoute(
+        path: AppRoutes.reports,
+        name: 'reports',
+        builder: (context, state) => const Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(
+            child: Text('Raporlarım — Yakında',
+                style: TextStyle(color: Colors.white)),
+          ),
+        ),
+      ),
+
+      // ── Measurements ──
+      GoRoute(
+        path: AppRoutes.measurements,
+        name: 'measurements',
+        builder: (context, state) => const Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(
+            child: Text('Ölçümlerim — Yakında',
+                style: TextStyle(color: Colors.white)),
+          ),
+        ),
       ),
 
       // ── Auth Route'ları (Placeholder) ──

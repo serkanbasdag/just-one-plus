@@ -14,6 +14,7 @@ import '../../../../app/router.dart';
 import '../../../workout/presentation/screens/workout_screen.dart';
 import '../widgets/premium_radial_menu.dart';
 import '../../../home/presentation/widgets/dashboard_stat_card.dart';
+import '../../../profile/presentation/screens/profile_screen.dart';
 
 /// Member Home — Premium dashboard ekranı.
 class MemberHomeScreen extends ConsumerStatefulWidget {
@@ -60,6 +61,8 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     switch (_currentNavIndex) {
       case 1: // Antrenman
         return const WorkoutScreen();
+      case 3: // Profil
+        return const ProfileScreen();
       case 0: // Ana Sayfa
       default:
         return _buildHomeContent();
