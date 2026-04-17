@@ -6,11 +6,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/router.dart';
 import '../../../workout/presentation/screens/workout_screen.dart';
 import '../widgets/premium_radial_menu.dart';
+import '../../../home/presentation/widgets/dashboard_stat_card.dart';
 
 /// Member Home — Premium dashboard ekranı.
 class MemberHomeScreen extends ConsumerStatefulWidget {
@@ -236,80 +239,54 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     return Row(
       children: [
         Expanded(
-          child: _buildStatCard(
+          child: DashboardStatCard(
             icon: Icons.local_fire_department_rounded,
             value: '5',
-            label: 'Seri',
+            title: 'HAFTALIK SERİ',
+            subValue: 'Rekorun: 4',
+            onTap: () => context.push(AppRoutes.streak),
+            onInfoTap: () => showStatInfoModal(
+              context,
+              title: 'Haftalık Seri',
+              icon: Icons.local_fire_department_rounded,
+              description:
+                  'Haftalık antrenman serini koru!\nHer hafta en az bir antrenman yaparak serini sürdür ve rekorunu kır.',
+            ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _buildStatCard(
+          child: DashboardStatCard(
             icon: Icons.task_alt_rounded,
             value: '3/7',
-            label: 'Görev',
+            title: 'GÖREVLER',
+            onTap: () => context.push(AppRoutes.quests),
+            onInfoTap: () => showStatInfoModal(
+              context,
+              title: 'Görevler',
+              icon: Icons.task_alt_rounded,
+              description:
+                  'Haftalık görevlerini tamamla, ödüller kazan!\n7 görevin 3\'ünü tamamladın, harika gidiyorsun!',
+            ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _buildStatCard(
+          child: DashboardStatCard(
             icon: Icons.emoji_events_rounded,
             value: '#12',
-            label: 'Sıralama',
+            title: 'SIRALAMA',
+            onTap: () => context.push(AppRoutes.ranking),
+            onInfoTap: () => showStatInfoModal(
+              context,
+              title: 'Sıralama',
+              icon: Icons.emoji_events_rounded,
+              description:
+                  'Topluluktaki sıralamana göz at!\nDaha çok antrenman yaparak zirveye tırman.',
+            ),
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildStatCard({
-    required IconData icon,
-    required String value,
-    required String label,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.08),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          // ── İkon ──
-          Icon(icon, color: AppColors.primary, size: 18),
-          const SizedBox(width: 8),
-
-          // ── Değer + Etiket ──
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: GoogleFonts.outfit(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    height: 1.1,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: GoogleFonts.inter(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.primary.withOpacity(0.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -446,7 +423,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       children: [
         // ── Başlık ──
         Text(
-          'ÖNE ÇIKANLAR',
+          'JUST ONE\'DA ÖNE ÇIKANLAR',
           style: GoogleFonts.outfit(
             fontSize: 18,
             fontWeight: FontWeight.w700,

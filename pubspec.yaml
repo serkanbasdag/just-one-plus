@@ -61,3 +61,11 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/animations/
+    - assets/fonts/
+
+  fonts:
+    - family: Hanzel Wide
+      fonts:
+        - asset: assets/fonts/HanzelWide-BoldItalic.ttf
+          weight: 700
+          style: italic

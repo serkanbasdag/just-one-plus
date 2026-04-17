@@ -22,6 +22,9 @@ import '../features/workout/presentation/screens/workout_summary_screen.dart';
 import '../features/workout/presentation/screens/activity_log_screen.dart';
 import '../features/workout/presentation/screens/workout_detail_screen.dart';
 import '../features/workout/domain/models/workout_session_model.dart';
+import '../features/home/presentation/screens/streak_screen.dart';
+import '../features/home/presentation/screens/quests_screen.dart';
+import '../features/home/presentation/screens/ranking_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -47,6 +50,9 @@ abstract final class AppRoutes {
   static const String workoutSession = '/workout-session';
   static const String workoutSummary = '/workout-summary';
   static const String activityLog = '/activity-log';
+  static const String streak = '/streak';
+  static const String quests = '/quests';
+  static const String ranking = '/ranking';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -210,6 +216,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.activityLog,
         name: 'activity-log',
         builder: (context, state) => const ActivityLogScreen(),
+      ),
+
+      // ── Streak ──
+      GoRoute(
+        path: AppRoutes.streak,
+        name: 'streak',
+        builder: (context, state) => const StreakScreen(),
+      ),
+
+      // ── Quests ──
+      GoRoute(
+        path: AppRoutes.quests,
+        name: 'quests',
+        builder: (context, state) => const QuestsScreen(),
+      ),
+
+      // ── Ranking ──
+      GoRoute(
+        path: AppRoutes.ranking,
+        name: 'ranking',
+        builder: (context, state) => const RankingScreen(),
       ),
 
       // ── Auth Route'ları (Placeholder) ──
