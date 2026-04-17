@@ -160,6 +160,37 @@ class _MeasurementDashboardScreenState
                         valueExtractor: (r) => r.bmr.toDouble(),
                         valueUnit: 'kcal',
                       ),
+                      const SizedBox(height: 24),
+
+                      // ── Ölçümü Sil Butonu ──
+                      Center(
+                        child: GestureDetector(
+                          onTap: () => _showDeleteDialog(),
+                          child: Padding(
+                            padding:
+                                const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.delete_outline,
+                                    size: 18, color: Colors.red[400]),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Ölçümü Sil',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.red[400],
+                                    decoration:
+                                        TextDecoration.underline,
+                                    decorationColor: Colors.red[400],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -271,6 +302,120 @@ class _MeasurementDashboardScreenState
     final previous = extractor(_history[_selectedIndex + 1]);
     if (previous == 0) return 0.0;
     return ((current - previous) / previous) * 100;
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SİLME ONAY DİALOG
+  // ═══════════════════════════════════════════════════
+
+  void _showDeleteDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.grey[900],
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          'Ölçümü Sil',
+          style: GoogleFonts.outfit(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        content: Text(
+          'Seçili ölçüm kaydını kalıcı olarak silmek '
+          'istediğinize emin misiniz?',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: Colors.grey[400],
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'İptal',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[500],
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _deleteMeasurement();
+            },
+            child: Text(
+              'Sil',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.red[400],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteMeasurement() async {
+    setState(() => _isLoading = true);
+
+    final success = await ref
+        .read(measurementServiceProvider)
+        .deleteMeasurement('mock-id-$_selectedIndex');
+
+    if (!mounted) return;
+
+    if (success) {
+      // State'i güncelle: ölçümü listeden çıkar
+      setState(() {
+        _history.removeAt(_selectedIndex);
+        if (_selectedIndex >= _history.length && _history.isNotEmpty) {
+          _selectedIndex = _history.length - 1;
+        }
+        _isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded,
+                  color: Color(0xFF4CAF50), size: 18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Ölçüm başarıyla silindi',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.grey[850],
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          duration: const Duration(seconds: 2),
+          elevation: 0,
+        ),
+      );
+    } else {
+      setState(() => _isLoading = false);
+    }
   }
 }
 

@@ -93,6 +93,24 @@ class MeasurementService {
     }
   }
 
+  /// Belirtilen ölçüm kaydını siler.
+  ///
+  /// [measurementId] silinecek kaydın ID'si.
+  /// İleride Supabase'den silinecek.
+  Future<bool> deleteMeasurement(String measurementId) async {
+    try {
+      // TODO: Supabase entegrasyonunda burası:
+      // await supabase
+      //     .from('measurements')
+      //     .delete()
+      //     .eq('id', measurementId);
+      await Future.delayed(const Duration(seconds: 1));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Hukuki metni (Aydınlatma / Açık Rıza) veritabanından çeker.
   ///
   /// [documentType] 'aydinlatma' veya 'riza' olabilir.
