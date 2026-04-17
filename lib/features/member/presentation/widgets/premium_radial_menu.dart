@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 
@@ -15,10 +16,12 @@ import '../../../../app/theme/app_colors.dart';
 class _RadialMenuItem {
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   const _RadialMenuItem({
     required this.icon,
     required this.label,
+    this.onTap,
   });
 }
 
@@ -41,10 +44,14 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
   OverlayEntry? _overlayEntry;
 
   /// Menü öğeleri — 3 adet.
-  final List<_RadialMenuItem> _items = const [
-    _RadialMenuItem(icon: Icons.qr_code_scanner_rounded, label: 'QR Giriş'),
-    _RadialMenuItem(icon: Icons.straighten_rounded, label: 'Ölçüm Ekle'),
-    _RadialMenuItem(icon: Icons.water_drop_rounded, label: 'Su Ekle'),
+  late final List<_RadialMenuItem> _items = [
+    const _RadialMenuItem(icon: Icons.qr_code_scanner_rounded, label: 'QR Giriş'),
+    _RadialMenuItem(
+      icon: Icons.straighten_rounded,
+      label: 'Ölçüm Ekle',
+      onTap: () => context.push('/measurements/add'),
+    ),
+    const _RadialMenuItem(icon: Icons.water_drop_rounded, label: 'Su Ekle'),
   ];
 
   @override
@@ -224,6 +231,7 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
     return GestureDetector(
       onTap: () {
         _close();
+        item.onTap?.call();
       },
       child: Column(
         mainAxisSize: MainAxisSize.min,
