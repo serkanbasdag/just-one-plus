@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Ölçüm Dashboard Ekranı
 // Premium dark mode, fl_chart grafikler, analiz kartları,
-// tarih seçici, FAB ile form ekranına geçiş.
+// tarih seçici, sticky buton ile form ekranına geçiş.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -70,20 +70,37 @@ class _MeasurementDashboardScreenState
         ),
         centerTitle: true,
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/measurements/add'),
-        backgroundColor: const Color(0xFFE53935),
-        icon: const Icon(Icons.add, color: Colors.white, size: 20),
-        label: Text(
-          'Yeni Ölçüm Ekle',
-          style: GoogleFonts.inter(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: GestureDetector(
+            onTap: () => context.push('/measurements/add'),
+            child: Container(
+              width: double.infinity,
+              height: 56,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.add_rounded,
+                      color: Colors.black, size: 22),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Yeni Ölçüm Ekle',
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
         ),
       ),
       body: _isLoading
