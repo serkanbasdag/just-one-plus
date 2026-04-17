@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Üyelik Bilgilerim Ekranı
 // Premium dark mode, Accordion yapı, DB-Ready mimari.
-// Focus Mode: Düzenleme sırasında diğer kartlar soluklaşır.
+// Strict Focus Mode: Edit sırasında diğer kartlar kilitlenir.
 // Dirty State: Değişiklik yoksa Kaydet disabled kalır.
 // ─────────────────────────────────────────────────────
 
@@ -26,6 +26,9 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   bool _isEditingPersonal = false;
   bool _isEditingContact = false;
 
+  /// Herhangi bir edit modunda mıyız?
+  bool get _isEditingAny => _isEditingPersonal || _isEditingContact;
+
   // ── Dirty State (değişiklik var mı?) ──
   bool _isPersonalDirty = false;
   bool _isContactDirty = false;
@@ -49,12 +52,15 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   late TextEditingController _phoneController;
   late TextEditingController _emailController;
 
-  // ── ExpansionTile Controller'ları ──
-  final _personalExpCtrl = ExpansionTileController();
-  final _contactExpCtrl = ExpansionTileController();
-  final _financeExpCtrl = ExpansionTileController();
+  // ── ExpansionTile Controller'ları (HER BİRİ AYRI INSTANCE) ──
+  final ExpansionTileController _personalController =
+      ExpansionTileController();
+  final ExpansionTileController _contactController =
+      ExpansionTileController();
+  final ExpansionTileController _financeController =
+      ExpansionTileController();
 
-  // ── Scroll Controller (auto-scroll) ──
+  // ── Scroll Controller ──
   final _scrollController = ScrollController();
 
   // ── Focus kart GlobalKey'leri (auto-scroll hedefleri) ──
@@ -106,7 +112,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     _phoneController.text = details.phone;
     _emailController.text = details.email;
 
-    // Orijinal değerleri kaydet
     _originalName = details.fullName;
     _originalBirthDate = dateFormat.format(details.birthDate);
     _originalGender = details.gender;
@@ -119,7 +124,9 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     _controllersInitialized = true;
   }
 
-  // ── Dirty State Checker'ları ──
+  // ═══════════════════════════════════════════════════
+  // DIRTY STATE CHECKER'LAR
+  // ═══════════════════════════════════════════════════
 
   void _checkPersonalDirty() {
     final dirty = _nameController.text != _originalName ||
@@ -148,7 +155,9 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     }
   }
 
-  // ── İptal (Cancel) Aksiyonları ──
+  // ═══════════════════════════════════════════════════
+  // İPTAL (CANCEL) AKSİYONLARI
+  // ═══════════════════════════════════════════════════
 
   void _cancelPersonalEdit() {
     _nameController.text = _originalName;
@@ -164,7 +173,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   void _cancelContactEdit() {
     _phoneController.text = _originalPhone;
     _emailController.text = _originalEmail;
-    // Switch'leri orijinaline döndür
     final notifier = ref.read(membershipControllerProvider.notifier);
     notifier.toggleNotification('call', _originalCallNotif);
     notifier.toggleNotification('sms', _originalSmsNotif);
@@ -176,27 +184,35 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     });
   }
 
-  // ── Accordion Otomatik Kapanma ──
+  // ═══════════════════════════════════════════════════
+  // ACCORDION OTOMATİK KAPANMA (güvenli try-catch)
+  // ═══════════════════════════════════════════════════
 
-  void _collapseOthersExcept(String keepOpen) {
-    if (keepOpen != 'personal') {
-      try {
-        _personalExpCtrl.collapse();
-      } catch (_) {}
-    }
-    if (keepOpen != 'contact') {
-      try {
-        _contactExpCtrl.collapse();
-      } catch (_) {}
-    }
-    if (keepOpen != 'finance') {
-      try {
-        _financeExpCtrl.collapse();
-      } catch (_) {}
+  void _safeCollapse(ExpansionTileController controller) {
+    try {
+      controller.collapse();
+    } catch (_) {
+      // Controller henüz attach olmamışsa sessizce geç
     }
   }
 
-  // ── Auto-scroll ──
+  void _safeExpand(ExpansionTileController controller) {
+    try {
+      controller.expand();
+    } catch (_) {
+      // Controller henüz attach olmamışsa sessizce geç
+    }
+  }
+
+  void _collapseOthersExcept(String keepOpen) {
+    if (keepOpen != 'personal') _safeCollapse(_personalController);
+    if (keepOpen != 'contact') _safeCollapse(_contactController);
+    if (keepOpen != 'finance') _safeCollapse(_financeController);
+  }
+
+  // ═══════════════════════════════════════════════════
+  // AUTO-SCROLL
+  // ═══════════════════════════════════════════════════
 
   void _scrollToWidget(GlobalKey key) {
     Future.delayed(const Duration(milliseconds: 350), () {
@@ -213,8 +229,9 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     });
   }
 
-  /// Herhangi bir edit modunda mıyız?
-  bool get _isInFocusMode => _isEditingPersonal || _isEditingContact;
+  // ═══════════════════════════════════════════════════
+  // BUILD
+  // ═══════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
@@ -294,44 +311,47 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     final details = state.details!;
     _initControllersFromDetails(details);
 
+    // Klavye açıkken alt padding — butonlar ezilmesin
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
     return SingleChildScrollView(
       controller: _scrollController,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, 40 + bottomInset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── Status Card ──
-          _wrapWithFocusMode(
-            isActive: !_isEditingPersonal && !_isEditingContact,
+          _wrapFocus(
+            activeWhen: !_isEditingAny,
             child: _buildStatusCard(details),
           ),
           const SizedBox(height: 24),
 
           // ── Accordion 1: Kişisel Bilgiler ──
-          _wrapWithFocusMode(
-            isActive: !_isEditingContact,
+          _wrapFocus(
+            activeWhen: !_isEditingContact,
             child: _buildPersonalInfoAccordion(details),
           ),
           const SizedBox(height: 10),
 
           // ── Accordion 2: İletişim ve Bildirimler ──
-          _wrapWithFocusMode(
-            isActive: !_isEditingPersonal,
+          _wrapFocus(
+            activeWhen: !_isEditingPersonal,
             child: _buildContactAccordion(details),
           ),
           const SizedBox(height: 10),
 
           // ── Accordion 3: Finans ve Sözleşmeler ──
-          _wrapWithFocusMode(
-            isActive: !_isEditingPersonal && !_isEditingContact,
+          _wrapFocus(
+            activeWhen: !_isEditingAny,
             child: _buildFinanceAccordion(),
           ),
           const SizedBox(height: 32),
 
           // ── Danger Zone ──
-          _wrapWithFocusMode(
-            isActive: !_isEditingPersonal && !_isEditingContact,
+          _wrapFocus(
+            activeWhen: !_isEditingAny,
             child: _buildDangerZone(),
           ),
         ],
@@ -340,21 +360,19 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // FOCUS MODE WRAPPER — Opacity + IgnorePointer
+  // STRICT FOCUS WRAPPER — Opacity + IgnorePointer
   // ═══════════════════════════════════════════════════
 
-  /// Focus modda olmayan kartları soluklaştırır ve tıklanamaz yapar.
-  Widget _wrapWithFocusMode({
-    required bool isActive,
+  Widget _wrapFocus({
+    required bool activeWhen,
     required Widget child,
   }) {
-    // Focus modda değilsek wrapper'a gerek yok
-    if (!_isInFocusMode) return child;
+    if (!_isEditingAny) return child;
 
     return IgnorePointer(
-      ignoring: !isActive,
+      ignoring: !activeWhen,
       child: AnimatedOpacity(
-        opacity: isActive ? 1.0 : 0.35,
+        opacity: activeWhen ? 1.0 : 0.35,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
         child: child,
@@ -363,7 +381,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // STATUS CARD — Ana üyelik bilgi kartı
+  // STATUS CARD
   // ═══════════════════════════════════════════════════
 
   Widget _buildStatusCard(MembershipDetails details) {
@@ -520,7 +538,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ACCORDION 1 — Kişisel Bilgiler (Focus Mode)
+  // ACCORDION 1 — Kişisel Bilgiler (Strict Focus)
   // ═══════════════════════════════════════════════════
 
   Widget _buildPersonalInfoAccordion(MembershipDetails details) {
@@ -539,13 +557,23 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           highlightColor: Colors.transparent,
         ),
         child: ExpansionTile(
-          controller: _personalExpCtrl,
+          controller: _personalController,
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          // Edit modundayken kapanmasını engelle
+          onExpansionChanged: (expanded) {
+            if (_isEditingPersonal && !expanded) {
+              _safeExpand(_personalController);
+            }
+          },
+          // Edit modundayken ok ikonunu gizle
+          trailing: _isEditingPersonal
+              ? const SizedBox.shrink()
+              : Icon(Icons.expand_more, color: Colors.grey[600]),
           leading: Container(
             width: 36,
             height: 36,
@@ -584,6 +612,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               isDirty: _isPersonalDirty,
               onEdit: () {
                 _collapseOthersExcept('personal');
+                _safeExpand(_personalController);
                 setState(() => _isEditingPersonal = true);
                 _scrollToWidget(_personalKey);
               },
@@ -596,11 +625,11 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
                   setState(() {
                     _isEditingPersonal = false;
                     _isPersonalDirty = false;
-                    // Orijinal değerleri güncelle
                     _originalName = _nameController.text;
                     _originalBirthDate = _birthDateController.text;
                     _originalGender = _genderController.text;
                   });
+                  FocusScope.of(context).unfocus();
                   _showResultSnackBar(
                     success
                         ? 'Kişisel bilgiler güncellendi'
@@ -617,7 +646,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ACCORDION 2 — İletişim ve Bildirimler (Focus Mode)
+  // ACCORDION 2 — İletişim ve Bildirimler (Strict Focus)
   // ═══════════════════════════════════════════════════
 
   Widget _buildContactAccordion(MembershipDetails details) {
@@ -634,13 +663,21 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           highlightColor: Colors.transparent,
         ),
         child: ExpansionTile(
-          controller: _contactExpCtrl,
+          controller: _contactController,
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          onExpansionChanged: (expanded) {
+            if (_isEditingContact && !expanded) {
+              _safeExpand(_contactController);
+            }
+          },
+          trailing: _isEditingContact
+              ? const SizedBox.shrink()
+              : Icon(Icons.expand_more, color: Colors.grey[600]),
           leading: Container(
             width: 36,
             height: 36,
@@ -714,6 +751,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               isDirty: _isContactDirty,
               onEdit: () {
                 _collapseOthersExcept('contact');
+                _safeExpand(_contactController);
                 setState(() => _isEditingContact = true);
                 _scrollToWidget(_contactKey);
               },
@@ -728,7 +766,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
                   setState(() {
                     _isEditingContact = false;
                     _isContactDirty = false;
-                    // Orijinal değerleri güncelle
                     _originalPhone = _phoneController.text;
                     _originalEmail = _emailController.text;
                     if (details != null) {
@@ -737,6 +774,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
                       _originalEmailNotif = details.emailNotifications;
                     }
                   });
+                  FocusScope.of(context).unfocus();
                   _showResultSnackBar(
                     success
                         ? 'İletişim bilgileri güncellendi'
@@ -769,7 +807,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           highlightColor: Colors.transparent,
         ),
         child: ExpansionTile(
-          controller: _financeExpCtrl,
+          controller: _financeController,
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding:
@@ -919,9 +957,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   // FORM AKSİYON BUTONLARI — İptal / Düzenle / Kaydet
   // ═══════════════════════════════════════════════════
 
-  /// Form altına yerleşen aksiyon butonu grubu.
-  /// [isEditing] modunda: İptal + Kaydet (dirty'ye göre aktif/pasif).
-  /// Değilse: Düzenle butonu.
   Widget _buildFormActions({
     required bool isEditing,
     required bool isDirty,
@@ -952,10 +987,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
             decoration: BoxDecoration(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: Colors.grey[700]!,
-                width: 0.5,
-              ),
+              border: Border.all(color: Colors.grey[700]!, width: 0.5),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1029,7 +1061,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   // ORTAK YARDIMCI WIDGET'LAR
   // ═══════════════════════════════════════════════════
 
-  /// Bilgi satırı — Okunabilir mod (Etiket: Değer).
   Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1057,7 +1088,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  /// Düzenlenebilir alan — Edit modu TextField.
   Widget _buildEditField(String label, TextEditingController controller) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1099,7 +1129,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  /// Switch toggle satırı — `onChanged` null ise disabled.
   Widget _buildSwitchRow(
       String label, bool value, ValueChanged<bool>? onChanged) {
     final isDisabled = onChanged == null;
@@ -1130,7 +1159,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  /// Navigasyon satırı — tıklanabilir ListTile benzeri.
   Widget _buildNavigationRow({
     required IconData icon,
     required String title,
@@ -1165,7 +1193,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  /// Standart aksiyon butonu (Düzenle modu).
   Widget _buildActionButton({
     required String label,
     required IconData icon,
@@ -1198,7 +1225,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  /// Sonuç bildirimi.
   void _showResultSnackBar(String message, bool isSuccess) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
