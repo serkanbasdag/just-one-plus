@@ -375,80 +375,86 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     required int rank,
     required WorkoutSessionModel workout,
   }) {
-    return Container(
-      width: 170,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        image: DecorationImage(
-          image: AssetImage(workout.imageAsset ?? 'assets/images/bg1.jpg'),
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(
-            Colors.black.withOpacity(0.25),
-            BlendMode.darken,
-          ),
-        ),
-      ),
+    return GestureDetector(
+      onTap: () {
+        final workoutMap = workout.toJson();
+        context.push(AppRoutes.workoutDetail, extra: workoutMap);
+      },
       child: Container(
+        width: 170,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.transparent,
-              Colors.black.withOpacity(0.4),
-              Colors.black.withOpacity(0.88),
-            ],
-            stops: const [0.25, 0.55, 1.0],
+          image: DecorationImage(
+            image: AssetImage(workout.imageAsset ?? 'assets/images/bg1.jpg'),
+            fit: BoxFit.cover,
+            colorFilter: ColorFilter.mode(
+              Colors.black.withOpacity(0.25),
+              BlendMode.darken,
+            ),
           ),
         ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: 8,
-              right: 10,
-              child: Text(
-                '$rank',
-                style: GoogleFonts.outfit(
-                  fontSize: 72,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.primary.withOpacity(0.12),
-                  height: 1.0,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.black.withOpacity(0.4),
+                Colors.black.withOpacity(0.88),
+              ],
+              stops: const [0.25, 0.55, 1.0],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: 8,
+                right: 10,
+                child: Text(
+                  '$rank',
+                  style: GoogleFonts.outfit(
+                    fontSize: 72,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.primary.withOpacity(0.12),
+                    height: 1.0,
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 14,
-              right: 14,
-              bottom: 14,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    workout.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      height: 1.3,
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 14,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      workout.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.3,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    workout.subtitle ?? '${workout.estimatedMinutes} dk',
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.primary.withOpacity(0.7),
+                    const SizedBox(height: 4),
+                    Text(
+                      workout.subtitle ?? '${workout.estimatedMinutes} dk',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.primary.withOpacity(0.7),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
