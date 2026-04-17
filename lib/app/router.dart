@@ -27,7 +27,8 @@ import '../features/home/presentation/screens/quests_screen.dart';
 import '../features/home/presentation/screens/ranking_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/profile/presentation/screens/membership_screen.dart';
-import '../features/profile/presentation/screens/measurements_screen.dart';
+import '../features/profile/presentation/screens/measurement_dashboard_screen.dart';
+import '../features/profile/presentation/screens/measurement_add_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -59,6 +60,7 @@ abstract final class AppRoutes {
   static const String membership = '/membership';
   static const String reports = '/reports';
   static const String measurements = '/measurements';
+  static const String measurementsAdd = '/measurements/add';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -272,11 +274,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
 
-      // ── Measurements ──
+      // ── Measurements Dashboard ──
       GoRoute(
         path: AppRoutes.measurements,
         name: 'measurements',
-        builder: (context, state) => const MeasurementsScreen(),
+        builder: (context, state) => const MeasurementDashboardScreen(),
+      ),
+
+      // ── Measurements Add (Form) ──
+      GoRoute(
+        path: AppRoutes.measurementsAdd,
+        name: 'measurements-add',
+        builder: (context, state) => const MeasurementAddScreen(),
       ),
 
       // ── Auth Route'ları (Placeholder) ──

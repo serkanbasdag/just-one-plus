@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Ölçümlerim Ekranı
 // Premium dark mode, form grupları, ExpansionTile,
-// KVKK onayı, custom input alanları.
+// Just One+ — Ölçüm Ekleme Ekranı (Form)
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/gestures.dart';
@@ -14,15 +14,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/measurement_service.dart';
 
-class MeasurementsScreen extends ConsumerStatefulWidget {
-  const MeasurementsScreen({super.key});
+class MeasurementAddScreen extends ConsumerStatefulWidget {
+  const MeasurementAddScreen({super.key});
 
   @override
-  ConsumerState<MeasurementsScreen> createState() =>
-      _MeasurementsScreenState();
+  ConsumerState<MeasurementAddScreen> createState() =>
+      _MeasurementAddScreenState();
 }
 
-class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
+class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
   // ── KVKK & Loading State ──
   bool _kvkkAccepted = false;
   bool _isSaving = false;
