@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Üyelik Bilgilerim Ekranı
 // Premium dark mode, Accordion yapı, DB-Ready mimari.
-// Inline-edit modu: Düzenle/Kaydet toggle.
+// Focus Mode: Düzenleme sırasında diğer kartlar soluklaşır.
+// Dirty State: Değişiklik yoksa Kaydet disabled kalır.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,20 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   bool _isEditingPersonal = false;
   bool _isEditingContact = false;
 
+  // ── Dirty State (değişiklik var mı?) ──
+  bool _isPersonalDirty = false;
+  bool _isContactDirty = false;
+
+  // ── Orijinal veriler (Dirty karşılaştırma için) ──
+  String _originalName = '';
+  String _originalBirthDate = '';
+  String _originalGender = '';
+  String _originalPhone = '';
+  String _originalEmail = '';
+  bool _originalCallNotif = true;
+  bool _originalSmsNotif = true;
+  bool _originalEmailNotif = false;
+
   // ── Kişisel Bilgiler Controller'ları ──
   late TextEditingController _nameController;
   late TextEditingController _birthDateController;
@@ -33,6 +48,18 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   // ── İletişim Bilgileri Controller'ları ──
   late TextEditingController _phoneController;
   late TextEditingController _emailController;
+
+  // ── ExpansionTile Controller'ları ──
+  final _personalExpCtrl = ExpansionTileController();
+  final _contactExpCtrl = ExpansionTileController();
+  final _financeExpCtrl = ExpansionTileController();
+
+  // ── Scroll Controller (auto-scroll) ──
+  final _scrollController = ScrollController();
+
+  // ── Focus kart GlobalKey'leri (auto-scroll hedefleri) ──
+  final _personalKey = GlobalKey();
+  final _contactKey = GlobalKey();
 
   bool _controllersInitialized = false;
 
@@ -44,6 +71,13 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     _genderController = TextEditingController();
     _phoneController = TextEditingController();
     _emailController = TextEditingController();
+
+    // Dirty state listener'ları
+    _nameController.addListener(_checkPersonalDirty);
+    _birthDateController.addListener(_checkPersonalDirty);
+    _genderController.addListener(_checkPersonalDirty);
+    _phoneController.addListener(_checkContactDirty);
+    _emailController.addListener(_checkContactDirty);
 
     Future.microtask(() {
       ref.read(membershipControllerProvider.notifier).loadDetails();
@@ -57,20 +91,130 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     _genderController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   /// Controller'ları veri yüklendiğinde doldurur (sadece bir kez).
   void _initControllersFromDetails(MembershipDetails details) {
     if (_controllersInitialized) return;
+    final dateFormat = DateFormat('dd.MM.yyyy');
+
     _nameController.text = details.fullName;
-    _birthDateController.text =
-        DateFormat('dd.MM.yyyy').format(details.birthDate);
+    _birthDateController.text = dateFormat.format(details.birthDate);
     _genderController.text = details.gender;
     _phoneController.text = details.phone;
     _emailController.text = details.email;
+
+    // Orijinal değerleri kaydet
+    _originalName = details.fullName;
+    _originalBirthDate = dateFormat.format(details.birthDate);
+    _originalGender = details.gender;
+    _originalPhone = details.phone;
+    _originalEmail = details.email;
+    _originalCallNotif = details.callNotifications;
+    _originalSmsNotif = details.smsNotifications;
+    _originalEmailNotif = details.emailNotifications;
+
     _controllersInitialized = true;
   }
+
+  // ── Dirty State Checker'ları ──
+
+  void _checkPersonalDirty() {
+    final dirty = _nameController.text != _originalName ||
+        _birthDateController.text != _originalBirthDate ||
+        _genderController.text != _originalGender;
+    if (dirty != _isPersonalDirty) {
+      setState(() => _isPersonalDirty = dirty);
+    }
+  }
+
+  void _checkContactDirty() {
+    _updateContactDirty();
+  }
+
+  void _updateContactDirty() {
+    final details = ref.read(membershipControllerProvider).details;
+    if (details == null) return;
+
+    final dirty = _phoneController.text != _originalPhone ||
+        _emailController.text != _originalEmail ||
+        details.callNotifications != _originalCallNotif ||
+        details.smsNotifications != _originalSmsNotif ||
+        details.emailNotifications != _originalEmailNotif;
+    if (dirty != _isContactDirty) {
+      setState(() => _isContactDirty = dirty);
+    }
+  }
+
+  // ── İptal (Cancel) Aksiyonları ──
+
+  void _cancelPersonalEdit() {
+    _nameController.text = _originalName;
+    _birthDateController.text = _originalBirthDate;
+    _genderController.text = _originalGender;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isEditingPersonal = false;
+      _isPersonalDirty = false;
+    });
+  }
+
+  void _cancelContactEdit() {
+    _phoneController.text = _originalPhone;
+    _emailController.text = _originalEmail;
+    // Switch'leri orijinaline döndür
+    final notifier = ref.read(membershipControllerProvider.notifier);
+    notifier.toggleNotification('call', _originalCallNotif);
+    notifier.toggleNotification('sms', _originalSmsNotif);
+    notifier.toggleNotification('email', _originalEmailNotif);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isEditingContact = false;
+      _isContactDirty = false;
+    });
+  }
+
+  // ── Accordion Otomatik Kapanma ──
+
+  void _collapseOthersExcept(String keepOpen) {
+    if (keepOpen != 'personal') {
+      try {
+        _personalExpCtrl.collapse();
+      } catch (_) {}
+    }
+    if (keepOpen != 'contact') {
+      try {
+        _contactExpCtrl.collapse();
+      } catch (_) {}
+    }
+    if (keepOpen != 'finance') {
+      try {
+        _financeExpCtrl.collapse();
+      } catch (_) {}
+    }
+  }
+
+  // ── Auto-scroll ──
+
+  void _scrollToWidget(GlobalKey key) {
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      final ctx = key.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+          alignment: 0.1,
+        );
+      }
+    });
+  }
+
+  /// Herhangi bir edit modunda mıyız?
+  bool get _isInFocusMode => _isEditingPersonal || _isEditingContact;
 
   @override
   Widget build(BuildContext context) {
@@ -151,21 +295,69 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     _initControllersFromDetails(details);
 
     return SingleChildScrollView(
+      controller: _scrollController,
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStatusCard(details),
+          // ── Status Card ──
+          _wrapWithFocusMode(
+            isActive: !_isEditingPersonal && !_isEditingContact,
+            child: _buildStatusCard(details),
+          ),
           const SizedBox(height: 24),
-          _buildPersonalInfoAccordion(details),
+
+          // ── Accordion 1: Kişisel Bilgiler ──
+          _wrapWithFocusMode(
+            isActive: !_isEditingContact,
+            child: _buildPersonalInfoAccordion(details),
+          ),
           const SizedBox(height: 10),
-          _buildContactAccordion(details),
+
+          // ── Accordion 2: İletişim ve Bildirimler ──
+          _wrapWithFocusMode(
+            isActive: !_isEditingPersonal,
+            child: _buildContactAccordion(details),
+          ),
           const SizedBox(height: 10),
-          _buildFinanceAccordion(),
+
+          // ── Accordion 3: Finans ve Sözleşmeler ──
+          _wrapWithFocusMode(
+            isActive: !_isEditingPersonal && !_isEditingContact,
+            child: _buildFinanceAccordion(),
+          ),
           const SizedBox(height: 32),
-          _buildDangerZone(),
+
+          // ── Danger Zone ──
+          _wrapWithFocusMode(
+            isActive: !_isEditingPersonal && !_isEditingContact,
+            child: _buildDangerZone(),
+          ),
         ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // FOCUS MODE WRAPPER — Opacity + IgnorePointer
+  // ═══════════════════════════════════════════════════
+
+  /// Focus modda olmayan kartları soluklaştırır ve tıklanamaz yapar.
+  Widget _wrapWithFocusMode({
+    required bool isActive,
+    required Widget child,
+  }) {
+    // Focus modda değilsek wrapper'a gerek yok
+    if (!_isInFocusMode) return child;
+
+    return IgnorePointer(
+      ignoring: !isActive,
+      child: AnimatedOpacity(
+        opacity: isActive ? 1.0 : 0.35,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        child: child,
       ),
     );
   }
@@ -187,7 +379,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
       ),
       child: Column(
         children: [
-          // ── Üst Satır: Üyelik tipi + Durum ──
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -235,8 +426,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
             ],
           ),
           const SizedBox(height: 20),
-
-          // ── Orta Satır: Kalan gün + Progress ──
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -261,8 +450,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
             ),
           ),
           const SizedBox(height: 16),
-
-          // ── Alt Satır: Bitiş tarihi + ID kopyalama ──
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -333,145 +520,235 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ACCORDION 1 — Kişisel Bilgiler (Inline-Edit)
+  // ACCORDION 1 — Kişisel Bilgiler (Focus Mode)
   // ═══════════════════════════════════════════════════
 
   Widget _buildPersonalInfoAccordion(MembershipDetails details) {
     final dateFormat = DateFormat('dd.MM.yyyy');
 
-    return _buildAccordionContainer(
-      title: 'Kişisel Bilgiler',
-      icon: Icons.person_outline_rounded,
-      children: [
-        if (_isEditingPersonal) ...[
-          // ── EDIT MODE ──
-          _buildEditField('Ad Soyad', _nameController),
-          _buildEditField('Doğum Tarihi', _birthDateController),
-          _buildEditField('Cinsiyet', _genderController),
-        ] else ...[
-          // ── READ MODE ──
-          _buildInfoRow('Ad Soyad', details.fullName),
-          _buildInfoRow(
-              'Doğum Tarihi', dateFormat.format(details.birthDate)),
-          _buildInfoRow('Cinsiyet', details.gender),
-        ],
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: _isEditingPersonal
-              ? _buildActionButton(
-                  label: 'Kaydet',
-                  icon: Icons.check_rounded,
-                  isGreen: true,
-                  onTap: () async {
-                    final success = await ref
-                        .read(membershipControllerProvider.notifier)
-                        .updatePersonalInfo();
-                    if (mounted) {
-                      setState(() => _isEditingPersonal = false);
-                      _showResultSnackBar(
-                        success
-                            ? 'Kişisel bilgiler güncellendi'
-                            : 'Hata oluştu',
-                        success,
-                      );
-                    }
-                  },
-                )
-              : _buildActionButton(
-                  label: 'Düzenle',
-                  icon: Icons.edit_outlined,
-                  onTap: () {
-                    setState(() => _isEditingPersonal = true);
-                  },
-                ),
+    return Container(
+      key: _personalKey,
+      decoration: BoxDecoration(
+        color: Colors.grey[900],
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
         ),
-      ],
+        child: ExpansionTile(
+          controller: _personalExpCtrl,
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: Colors.grey[800],
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.person_outline_rounded,
+                size: 18, color: Colors.white70),
+          ),
+          title: Text(
+            'Kişisel Bilgiler',
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.9),
+            ),
+          ),
+          iconColor: Colors.grey[600],
+          collapsedIconColor: Colors.grey[600],
+          children: [
+            if (_isEditingPersonal) ...[
+              _buildEditField('Ad Soyad', _nameController),
+              _buildEditField('Doğum Tarihi', _birthDateController),
+              _buildEditField('Cinsiyet', _genderController),
+              const SizedBox(height: 16),
+            ] else ...[
+              _buildInfoRow('Ad Soyad', details.fullName),
+              _buildInfoRow(
+                  'Doğum Tarihi', dateFormat.format(details.birthDate)),
+              _buildInfoRow('Cinsiyet', details.gender),
+            ],
+            const SizedBox(height: 4),
+            _buildFormActions(
+              isEditing: _isEditingPersonal,
+              isDirty: _isPersonalDirty,
+              onEdit: () {
+                _collapseOthersExcept('personal');
+                setState(() => _isEditingPersonal = true);
+                _scrollToWidget(_personalKey);
+              },
+              onCancel: _cancelPersonalEdit,
+              onSave: () async {
+                final success = await ref
+                    .read(membershipControllerProvider.notifier)
+                    .updatePersonalInfo();
+                if (mounted) {
+                  setState(() {
+                    _isEditingPersonal = false;
+                    _isPersonalDirty = false;
+                    // Orijinal değerleri güncelle
+                    _originalName = _nameController.text;
+                    _originalBirthDate = _birthDateController.text;
+                    _originalGender = _genderController.text;
+                  });
+                  _showResultSnackBar(
+                    success
+                        ? 'Kişisel bilgiler güncellendi'
+                        : 'Hata oluştu',
+                    success,
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // ACCORDION 2 — İletişim ve Bildirimler (Inline-Edit)
+  // ACCORDION 2 — İletişim ve Bildirimler (Focus Mode)
   // ═══════════════════════════════════════════════════
 
   Widget _buildContactAccordion(MembershipDetails details) {
-    return _buildAccordionContainer(
-      title: 'İletişim ve Bildirimler',
-      icon: Icons.notifications_outlined,
-      children: [
-        if (_isEditingContact) ...[
-          // ── EDIT MODE ──
-          _buildEditField('Telefon', _phoneController),
-          _buildEditField('E-posta', _emailController),
-        ] else ...[
-          // ── READ MODE ──
-          _buildInfoRow('Telefon', details.phone),
-          _buildInfoRow('E-posta', details.email),
-        ],
-        const SizedBox(height: 8),
-        Divider(color: Colors.grey[800], height: 1),
-        const SizedBox(height: 8),
-
-        // Switch'ler — düzenleme modunda değilken disabled
-        _buildSwitchRow(
-          'Arama Bildirimleri',
-          details.callNotifications,
-          _isEditingContact
-              ? (val) => ref
-                  .read(membershipControllerProvider.notifier)
-                  .toggleNotification('call', val)
-              : null,
+    return Container(
+      key: _contactKey,
+      decoration: BoxDecoration(
+        color: Colors.grey[900],
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
         ),
-        _buildSwitchRow(
-          'SMS Bildirimleri',
-          details.smsNotifications,
-          _isEditingContact
-              ? (val) => ref
-                  .read(membershipControllerProvider.notifier)
-                  .toggleNotification('sms', val)
-              : null,
-        ),
-        _buildSwitchRow(
-          'E-posta Bildirimleri',
-          details.emailNotifications,
-          _isEditingContact
-              ? (val) => ref
-                  .read(membershipControllerProvider.notifier)
-                  .toggleNotification('email', val)
-              : null,
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: _isEditingContact
-              ? _buildActionButton(
-                  label: 'Kaydet',
-                  icon: Icons.check_rounded,
-                  isGreen: true,
-                  onTap: () async {
-                    final success = await ref
-                        .read(membershipControllerProvider.notifier)
-                        .updateContactInfo();
-                    if (mounted) {
-                      setState(() => _isEditingContact = false);
-                      _showResultSnackBar(
-                        success
-                            ? 'Bildirim tercihleri güncellendi'
-                            : 'Hata oluştu',
-                        success,
-                      );
+        child: ExpansionTile(
+          controller: _contactExpCtrl,
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: Colors.grey[800],
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.notifications_outlined,
+                size: 18, color: Colors.white70),
+          ),
+          title: Text(
+            'İletişim ve Bildirimler',
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.9),
+            ),
+          ),
+          iconColor: Colors.grey[600],
+          collapsedIconColor: Colors.grey[600],
+          children: [
+            if (_isEditingContact) ...[
+              _buildEditField('Telefon', _phoneController),
+              _buildEditField('E-posta', _emailController),
+            ] else ...[
+              _buildInfoRow('Telefon', details.phone),
+              _buildInfoRow('E-posta', details.email),
+            ],
+            const SizedBox(height: 8),
+            Divider(color: Colors.grey[800], height: 1),
+            const SizedBox(height: 8),
+            _buildSwitchRow(
+              'Arama Bildirimleri',
+              details.callNotifications,
+              _isEditingContact
+                  ? (val) {
+                      ref
+                          .read(membershipControllerProvider.notifier)
+                          .toggleNotification('call', val);
+                      _updateContactDirty();
                     }
-                  },
-                )
-              : _buildActionButton(
-                  label: 'Düzenle',
-                  icon: Icons.edit_outlined,
-                  onTap: () {
-                    setState(() => _isEditingContact = true);
-                  },
-                ),
+                  : null,
+            ),
+            _buildSwitchRow(
+              'SMS Bildirimleri',
+              details.smsNotifications,
+              _isEditingContact
+                  ? (val) {
+                      ref
+                          .read(membershipControllerProvider.notifier)
+                          .toggleNotification('sms', val);
+                      _updateContactDirty();
+                    }
+                  : null,
+            ),
+            _buildSwitchRow(
+              'E-posta Bildirimleri',
+              details.emailNotifications,
+              _isEditingContact
+                  ? (val) {
+                      ref
+                          .read(membershipControllerProvider.notifier)
+                          .toggleNotification('email', val);
+                      _updateContactDirty();
+                    }
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            _buildFormActions(
+              isEditing: _isEditingContact,
+              isDirty: _isContactDirty,
+              onEdit: () {
+                _collapseOthersExcept('contact');
+                setState(() => _isEditingContact = true);
+                _scrollToWidget(_contactKey);
+              },
+              onCancel: _cancelContactEdit,
+              onSave: () async {
+                final success = await ref
+                    .read(membershipControllerProvider.notifier)
+                    .updateContactInfo();
+                if (mounted) {
+                  final details =
+                      ref.read(membershipControllerProvider).details;
+                  setState(() {
+                    _isEditingContact = false;
+                    _isContactDirty = false;
+                    // Orijinal değerleri güncelle
+                    _originalPhone = _phoneController.text;
+                    _originalEmail = _emailController.text;
+                    if (details != null) {
+                      _originalCallNotif = details.callNotifications;
+                      _originalSmsNotif = details.smsNotifications;
+                      _originalEmailNotif = details.emailNotifications;
+                    }
+                  });
+                  _showResultSnackBar(
+                    success
+                        ? 'İletişim bilgileri güncellendi'
+                        : 'Hata oluştu',
+                    success,
+                  );
+                }
+              },
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -480,26 +757,60 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildFinanceAccordion() {
-    return _buildAccordionContainer(
-      title: 'Finans ve Sözleşmeler',
-      icon: Icons.receipt_long_outlined,
-      children: [
-        _buildNavigationRow(
-          icon: Icons.payment_rounded,
-          title: 'Ödeme Geçmişi',
-          onTap: () {
-            // TODO: Ödeme geçmişi sayfasına yönlendir
-          },
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey[900],
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
         ),
-        Divider(color: Colors.grey[800], height: 1),
-        _buildNavigationRow(
-          icon: Icons.description_outlined,
-          title: 'Form ve Sözleşmeler',
-          onTap: () {
-            // TODO: Sözleşmeler sayfasına yönlendir
-          },
+        child: ExpansionTile(
+          controller: _financeExpCtrl,
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: Colors.grey[800],
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.receipt_long_outlined,
+                size: 18, color: Colors.white70),
+          ),
+          title: Text(
+            'Finans ve Sözleşmeler',
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.9),
+            ),
+          ),
+          iconColor: Colors.grey[600],
+          collapsedIconColor: Colors.grey[600],
+          children: [
+            _buildNavigationRow(
+              icon: Icons.payment_rounded,
+              title: 'Ödeme Geçmişi',
+              onTap: () {},
+            ),
+            Divider(color: Colors.grey[800], height: 1),
+            _buildNavigationRow(
+              icon: Icons.description_outlined,
+              title: 'Form ve Sözleşmeler',
+              onTap: () {},
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -605,56 +916,118 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ORTAK YARDIMCI WIDGET'LAR
+  // FORM AKSİYON BUTONLARI — İptal / Düzenle / Kaydet
   // ═══════════════════════════════════════════════════
 
-  /// Accordion container — ExpansionTile wrapper.
-  Widget _buildAccordionContainer({
-    required String title,
-    required IconData icon,
-    required List<Widget> children,
+  /// Form altına yerleşen aksiyon butonu grubu.
+  /// [isEditing] modunda: İptal + Kaydet (dirty'ye göre aktif/pasif).
+  /// Değilse: Düzenle butonu.
+  Widget _buildFormActions({
+    required bool isEditing,
+    required bool isDirty,
+    required VoidCallback onEdit,
+    required VoidCallback onCancel,
+    required VoidCallback onSave,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.grey[900],
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          dividerColor: Colors.transparent,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
+    if (!isEditing) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: _buildActionButton(
+          label: 'Düzenle',
+          icon: Icons.edit_outlined,
+          onTap: onEdit,
         ),
-        child: ExpansionTile(
-          shape: const Border(),
-          collapsedShape: const Border(),
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          leading: Container(
-            width: 36,
-            height: 36,
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        // ── İptal Butonu ──
+        GestureDetector(
+          onTap: onCancel,
+          child: Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.grey[800],
+              color: Colors.transparent,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: Colors.grey[700]!,
+                width: 0.5,
+              ),
             ),
-            child: Icon(icon, size: 18, color: Colors.white70),
-          ),
-          title: Text(
-            title,
-            style: GoogleFonts.inter(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.close_rounded,
+                    size: 16, color: Colors.grey[400]),
+                const SizedBox(width: 5),
+                Text(
+                  'İptal',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[400],
+                  ),
+                ),
+              ],
             ),
           ),
-          iconColor: Colors.grey[600],
-          collapsedIconColor: Colors.grey[600],
-          children: children,
         ),
-      ),
+        const SizedBox(width: 10),
+
+        // ── Kaydet Butonu (Dirty → aktif, clean → disabled) ──
+        GestureDetector(
+          onTap: isDirty ? onSave : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isDirty
+                  ? const Color(0xFF4CAF50).withOpacity(0.15)
+                  : Colors.grey[800]?.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isDirty
+                    ? const Color(0xFF4CAF50).withOpacity(0.4)
+                    : Colors.grey[700]!.withOpacity(0.3),
+                width: 0.5,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: isDirty
+                      ? const Color(0xFF4CAF50)
+                      : Colors.grey[600],
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'Kaydet',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: isDirty
+                        ? const Color(0xFF4CAF50)
+                        : Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
+
+  // ═══════════════════════════════════════════════════
+  // ORTAK YARDIMCI WIDGET'LAR
+  // ═══════════════════════════════════════════════════
 
   /// Bilgi satırı — Okunabilir mod (Etiket: Değer).
   Widget _buildInfoRow(String label, String value) {
@@ -726,7 +1099,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  /// Switch toggle satırı — `onChanged` null ise disabled görünür.
+  /// Switch toggle satırı — `onChanged` null ise disabled.
   Widget _buildSwitchRow(
       String label, bool value, ValueChanged<bool>? onChanged) {
     final isDisabled = onChanged == null;
@@ -792,47 +1165,31 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  /// Aksiyon butonu — Düzenle/Kaydet toggle.
-  /// [isGreen] true ise yeşil arka plan (Kaydet modu).
+  /// Standart aksiyon butonu (Düzenle modu).
   Widget _buildActionButton({
     required String label,
     required IconData icon,
     required VoidCallback onTap,
-    bool isGreen = false,
   }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: isGreen
-              ? const Color(0xFF4CAF50).withOpacity(0.15)
-              : Colors.grey[800],
+          color: Colors.grey[800],
           borderRadius: BorderRadius.circular(10),
-          border: isGreen
-              ? Border.all(
-                  color: const Color(0xFF4CAF50).withOpacity(0.4),
-                  width: 0.5,
-                )
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isGreen ? const Color(0xFF4CAF50) : Colors.white70,
-            ),
+            Icon(icon, size: 16, color: Colors.white70),
             const SizedBox(width: 6),
             Text(
               label,
               style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: isGreen
-                    ? const Color(0xFF4CAF50)
-                    : Colors.white.withOpacity(0.85),
+                color: Colors.white.withOpacity(0.85),
               ),
             ),
           ],
