@@ -27,6 +27,23 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
   bool _kvkkAccepted = false;
   bool _isSaving = false;
 
+  // ── Validasyon Hata Takibi ──
+  final Set<String> _fieldErrors = {};
+
+  /// Form geçerli mi? Hata yok VE KVKK onaylı.
+  bool get _isFormValid =>
+      _fieldErrors.isEmpty && _kvkkAccepted && !_isSaving;
+
+  void _onFieldValidationChanged(String fieldKey, bool hasError) {
+    setState(() {
+      if (hasError) {
+        _fieldErrors.add(fieldKey);
+      } else {
+        _fieldErrors.remove(fieldKey);
+      }
+    });
+  }
+
   // ── Temel Ölçümler ──
   final _boyController = TextEditingController();
   final _kiloController = TextEditingController();
@@ -110,30 +127,50 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
               hintText: '100 - 250',
               suffixText: 'cm',
               controller: _boyController,
+              minValue: 100,
+              maxValue: 250,
+              fieldKey: 'boy',
+              onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Kilo',
-              hintText: '30 - 300',
+              hintText: '20.0 - 250.0',
               suffixText: 'kg',
               controller: _kiloController,
+              minValue: 20,
+              maxValue: 250,
+              fieldKey: 'kilo',
+              onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Boyun Çevresi',
-              hintText: '20 - 60',
+              hintText: '20.0 - 60.0',
               suffixText: 'cm',
               controller: _boyunController,
+              minValue: 20,
+              maxValue: 60,
+              fieldKey: 'boyun',
+              onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Bel Çevresi',
-              hintText: '40 - 200',
+              hintText: '40.0 - 200.0',
               suffixText: 'cm',
               controller: _belController,
+              minValue: 40,
+              maxValue: 200,
+              fieldKey: 'bel',
+              onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Kalça Çevresi',
-              hintText: '50 - 200',
+              hintText: '50.0 - 200.0',
               suffixText: 'cm',
               controller: _kalcaController,
+              minValue: 50,
+              maxValue: 200,
+              fieldKey: 'kalca',
+              onValidationChanged: _onFieldValidationChanged,
             ),
             const SizedBox(height: 24),
 
@@ -144,39 +181,63 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
               fields: [
                 _CustomMeasurementField(
                   title: 'Göğüs',
-                  hintText: '50 - 180',
+                  hintText: '50.0 - 180.0',
                   suffixText: 'cm',
                   controller: _gogusController,
+                  minValue: 50,
+                  maxValue: 180,
+                  fieldKey: 'gogus',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Omuz',
-                  hintText: '60 - 180',
+                  hintText: '60.0 - 180.0',
                   suffixText: 'cm',
                   controller: _omuzController,
+                  minValue: 60,
+                  maxValue: 180,
+                  fieldKey: 'omuz',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sağ Kol',
-                  hintText: '15 - 60',
+                  hintText: '15.0 - 60.0',
                   suffixText: 'cm',
                   controller: _sagKolController,
+                  minValue: 15,
+                  maxValue: 60,
+                  fieldKey: 'sagKol',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Kol',
-                  hintText: '15 - 60',
+                  hintText: '15.0 - 60.0',
                   suffixText: 'cm',
                   controller: _solKolController,
+                  minValue: 15,
+                  maxValue: 60,
+                  fieldKey: 'solKol',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sağ Bilek',
-                  hintText: '10 - 30',
+                  hintText: '10.0 - 30.0',
                   suffixText: 'cm',
                   controller: _sagBilekController,
+                  minValue: 10,
+                  maxValue: 30,
+                  fieldKey: 'sagBilek',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Bilek',
-                  hintText: '10 - 30',
+                  hintText: '10.0 - 30.0',
                   suffixText: 'cm',
                   controller: _solBilekController,
+                  minValue: 10,
+                  maxValue: 30,
+                  fieldKey: 'solBilek',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
               ],
             ),
@@ -189,27 +250,43 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
               fields: [
                 _CustomMeasurementField(
                   title: 'Sağ Üst Bacak',
-                  hintText: '30 - 90',
+                  hintText: '30.0 - 90.0',
                   suffixText: 'cm',
                   controller: _sagUstBacakController,
+                  minValue: 30,
+                  maxValue: 90,
+                  fieldKey: 'sagUstBacak',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Üst Bacak',
-                  hintText: '30 - 90',
+                  hintText: '30.0 - 90.0',
                   suffixText: 'cm',
                   controller: _solUstBacakController,
+                  minValue: 30,
+                  maxValue: 90,
+                  fieldKey: 'solUstBacak',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sağ Kalf',
-                  hintText: '20 - 60',
+                  hintText: '20.0 - 60.0',
                   suffixText: 'cm',
                   controller: _sagKalfController,
+                  minValue: 20,
+                  maxValue: 60,
+                  fieldKey: 'sagKalf',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Kalf',
-                  hintText: '20 - 60',
+                  hintText: '20.0 - 60.0',
                   suffixText: 'cm',
                   controller: _solKalfController,
+                  minValue: 20,
+                  maxValue: 60,
+                  fieldKey: 'solKalf',
+                  onValidationChanged: _onFieldValidationChanged,
                 ),
               ],
             ),
@@ -495,7 +572,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildSaveButton() {
-    final isActive = _kvkkAccepted && !_isSaving;
+    final isActive = _isFormValid;
 
     return GestureDetector(
       onTap: isActive ? _onSave : null,
@@ -609,80 +686,157 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
 }
 
 // ═══════════════════════════════════════════════════
-// CUSTOM MEASUREMENT FIELD
+// CUSTOM MEASUREMENT FIELD — Validasyonlu
 // ═══════════════════════════════════════════════════
 
 /// Tekrar kullanılabilir ölçüm input alanı.
 /// Dark mode'a uygun, çerçevesiz, sadece focus'ta border'lı.
-class _CustomMeasurementField extends StatelessWidget {
+/// Min/max validasyon + Red State UI.
+class _CustomMeasurementField extends StatefulWidget {
   final String title;
   final String hintText;
   final String suffixText;
   final TextEditingController controller;
+  final double? minValue;
+  final double? maxValue;
+  final String fieldKey;
+  final void Function(String fieldKey, bool hasError)? onValidationChanged;
 
   const _CustomMeasurementField({
     required this.title,
     required this.hintText,
     required this.suffixText,
     required this.controller,
+    this.minValue,
+    this.maxValue,
+    this.fieldKey = '',
+    this.onValidationChanged,
   });
+
+  @override
+  State<_CustomMeasurementField> createState() =>
+      _CustomMeasurementFieldState();
+}
+
+class _CustomMeasurementFieldState extends State<_CustomMeasurementField> {
+  bool _hasError = false;
+
+  void _validate(String value) {
+    if (value.isEmpty) {
+      _setError(false);
+      return;
+    }
+    final parsed = double.tryParse(value);
+    if (parsed == null) {
+      _setError(true);
+      return;
+    }
+    final min = widget.minValue;
+    final max = widget.maxValue;
+    final outOfRange =
+        (min != null && parsed < min) || (max != null && parsed > max);
+    _setError(outOfRange);
+  }
+
+  void _setError(bool hasError) {
+    if (_hasError != hasError) {
+      setState(() => _hasError = hasError);
+      widget.onValidationChanged?.call(widget.fieldKey, hasError);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-        ],
-        style: GoogleFonts.inter(
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          color: Colors.white.withOpacity(0.9),
-        ),
-        cursorColor: const Color(0xFF4CAF50),
-        decoration: InputDecoration(
-          labelText: title,
-          labelStyle: GoogleFonts.inter(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[500],
-          ),
-          hintText: hintText,
-          hintStyle: GoogleFonts.inter(
-            fontSize: 13,
-            fontWeight: FontWeight.w400,
-            color: Colors.grey[700],
-          ),
-          suffixText: suffixText,
-          suffixStyle: GoogleFonts.inter(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey[500],
-          ),
-          filled: true,
-          fillColor: Colors.grey[850] ?? const Color(0xFF252525),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: Colors.grey[600]!,
-              width: 0.5,
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: widget.controller,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+            ],
+            onChanged: _validate,
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: Colors.white.withOpacity(0.9),
+            ),
+            cursorColor: const Color(0xFF4CAF50),
+            decoration: InputDecoration(
+              labelText: widget.title,
+              labelStyle: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: _hasError ? Colors.red[400] : Colors.grey[500],
+              ),
+              hintText: widget.hintText,
+              hintStyle: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                color: Colors.grey[700],
+              ),
+              suffixText: widget.suffixText,
+              suffixStyle: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[500],
+              ),
+              filled: true,
+              fillColor: Colors.grey[850] ?? const Color(0xFF252525),
+              contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: _hasError
+                    ? const BorderSide(color: Colors.red, width: 1.0)
+                    : BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: _hasError ? Colors.red : Colors.grey[600]!,
+                  width: _hasError ? 1.0 : 0.5,
+                ),
+              ),
             ),
           ),
-        ),
+          // ── Red State Hata Mesajı ──
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: _hasError
+                ? Padding(
+                    padding:
+                        const EdgeInsets.only(left: 8, top: 4, bottom: 4),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline,
+                            size: 14, color: Colors.red),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Girilen değer belirtilen aralıkta olmalıdır.',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.red[400],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox(height: 6),
+          ),
+        ],
       ),
     );
   }
 }
+
