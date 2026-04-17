@@ -86,6 +86,42 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
 
     return Scaffold(
       backgroundColor: Colors.black,
+      // ── Sticky Tekrarla Butonu (sadece geçmiş modunda) ──
+      bottomNavigationBar: _d.isFromHistory
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      final workoutMap = _d.workout.toJson();
+                      workoutMap['coverImage'] = _d.workout.imageAsset;
+                      context.push(AppRoutes.workoutDetail, extra: workoutMap);
+                    },
+                    icon: const Icon(Icons.replay_rounded, size: 20),
+                    label: Text(
+                      'ANTRENMANI TEKRARLA',
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.black,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -97,8 +133,6 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                 // ── Wallet Card ──
                 _buildWalletCard(),
                 _buildShareButton(),
-                // ── Geçmiş modunda: TEKRARLA butonu ──
-                if (_d.isFromHistory) _buildRepeatButton(),
                 _buildMuscleSection(),
                 _buildExercisesList(),
                 const SizedBox(height: 60),
@@ -422,47 +456,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // ANTRENMANI TEKRARLA BUTONU (Sadece geçmiş modunda)
-  // ═══════════════════════════════════════════════════
 
-  Widget _buildRepeatButton() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: ElevatedButton.icon(
-          onPressed: () {
-            // WorkoutSessionModel → Map<String, dynamic> dönüşümü
-            final workoutMap = _d.workout.toJson();
-            workoutMap['coverImage'] = _d.workout.imageAsset;
-            context.push(AppRoutes.workoutDetail, extra: workoutMap);
-          },
-          icon: const Icon(Icons.replay_rounded, size: 20),
-          label: Text(
-            'ANTRENMANI TEKRARLA',
-            style: GoogleFonts.outfit(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.0,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00072D), // Midnight Blue
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(
-                color: Colors.white.withOpacity(0.08),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // ÇALIŞTIRILAN BÖLGELER — Anatomi + Yüzde Kartları
