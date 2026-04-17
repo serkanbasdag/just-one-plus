@@ -40,20 +40,31 @@ class DashboardStatCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        height: 85,
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.grey[900],
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // ── Üst: İkon + Info Butonu ──
+            // ── Üst Satır: Başlık + Info İkonu ──
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(icon, color: AppColors.primary, size: 18),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white.withOpacity(0.5),
+                    ),
+                  ),
+                ),
                 if (onInfoTap != null)
                   GestureDetector(
                     onTap: onInfoTap,
@@ -65,44 +76,39 @@ class DashboardStatCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
 
-            // ── Değer — Hanzel Wide fontu ──
-            Text(
-              value,
-              style: const TextStyle(
-                fontFamily: 'Hanzel Wide',
-                fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.bold,
-                fontSize: 20,
-                color: Colors.white,
-                height: 1.1,
-              ),
-            ),
-            const SizedBox(height: 2),
-
-            // ── Başlık ──
-            Text(
-              title,
-              style: GoogleFonts.inter(
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: AppColors.primary.withOpacity(0.6),
-              ),
-            ),
-
-            // ── Alt metin (opsiyonel) ──
-            if (subValue != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                subValue!,
-                style: GoogleFonts.inter(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.primary.withOpacity(0.35),
+            // ── Alt Satır: İkon + Değer + SubValue ──
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Icon(icon, color: AppColors.primary, size: 24),
+                const SizedBox(width: 4),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontFamily: 'Hanzel Wide',
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 22,
+                    color: Colors.white,
+                    height: 1.0,
+                  ),
                 ),
-              ),
-            ],
+                const Spacer(),
+                if (subValue != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      subValue!,
+                      style: GoogleFonts.inter(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
