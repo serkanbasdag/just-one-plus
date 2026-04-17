@@ -5,21 +5,25 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../data/measurement_service.dart';
 
-class MeasurementsScreen extends StatefulWidget {
+class MeasurementsScreen extends ConsumerStatefulWidget {
   const MeasurementsScreen({super.key});
 
   @override
-  State<MeasurementsScreen> createState() => _MeasurementsScreenState();
+  ConsumerState<MeasurementsScreen> createState() =>
+      _MeasurementsScreenState();
 }
 
-class _MeasurementsScreenState extends State<MeasurementsScreen> {
-  // ── KVKK Onay State ──
+class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
+  // ── KVKK & Loading State ──
   bool _kvkkAccepted = false;
+  bool _isSaving = false;
 
   // ── Temel Ölçümler ──
   final _boyController = TextEditingController();
@@ -359,45 +363,96 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildSaveButton() {
+    final isActive = _kvkkAccepted && !_isSaving;
+
     return GestureDetector(
-      onTap: _kvkkAccepted ? _onSave : null,
+      onTap: isActive ? _onSave : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        height: 52,
         decoration: BoxDecoration(
-          color: _kvkkAccepted
+          color: isActive
               ? const Color(0xFF4CAF50)
               : Colors.grey[800]?.withOpacity(0.5),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Center(
-          child: Text(
-            'KAYDET',
-            style: GoogleFonts.outfit(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: _kvkkAccepted ? Colors.white : Colors.grey[600],
-              letterSpacing: 1.5,
-            ),
-          ),
+          child: _isSaving
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : Text(
+                  'KAYDET',
+                  style: GoogleFonts.outfit(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color:
+                        _kvkkAccepted ? Colors.white : Colors.grey[600],
+                    letterSpacing: 1.5,
+                  ),
+                ),
         ),
       ),
     );
   }
 
-  void _onSave() {
+  Future<void> _onSave() async {
+    // ── Form verilerini Map'e topla ──
+    final data = <String, dynamic>{
+      'boy': _boyController.text,
+      'kilo': _kiloController.text,
+      'boyun': _boyunController.text,
+      'bel': _belController.text,
+      'kalca': _kalcaController.text,
+      'gogus': _gogusController.text,
+      'omuz': _omuzController.text,
+      'sagKol': _sagKolController.text,
+      'solKol': _solKolController.text,
+      'sagBilek': _sagBilekController.text,
+      'solBilek': _solBilekController.text,
+      'sagUstBacak': _sagUstBacakController.text,
+      'solUstBacak': _solUstBacakController.text,
+      'sagKalf': _sagKalfController.text,
+      'solKalf': _solKalfController.text,
+    };
+
+    setState(() => _isSaving = true);
+    FocusScope.of(context).unfocus();
+
+    final success = await ref
+        .read(measurementServiceProvider)
+        .saveMeasurements(data);
+
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded,
-                color: Color(0xFF4CAF50), size: 18),
+            Icon(
+              success
+                  ? Icons.check_circle_rounded
+                  : Icons.error_outline_rounded,
+              color: success
+                  ? const Color(0xFF4CAF50)
+                  : AppColors.error,
+              size: 18,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Ölçümleriniz başarıyla kaydedildi',
+                success
+                    ? 'Ölçümleriniz başarıyla kaydedildi'
+                    : 'Bir hata oluştu, tekrar deneyin',
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -409,13 +464,15 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
         ),
         backgroundColor: Colors.grey[850],
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         duration: const Duration(seconds: 2),
         elevation: 0,
       ),
     );
-    context.pop();
+
+    if (success) context.pop();
   }
 }
 
