@@ -52,13 +52,13 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   late TextEditingController _phoneController;
   late TextEditingController _emailController;
 
-  // ── ExpansionTile Controller'ları (HER BİRİ AYRI INSTANCE) ──
-  final ExpansionTileController _personalController =
-      ExpansionTileController();
-  final ExpansionTileController _contactController =
-      ExpansionTileController();
-  final ExpansionTileController _financeController =
-      ExpansionTileController();
+  // ── Expansion State (Controller yerine boolean + forceKey) ──
+  bool _personalExpanded = false;
+  bool _contactExpanded = false;
+  bool _financeExpanded = false;
+  int _personalForceKey = 0;
+  int _contactForceKey = 0;
+  int _financeForceKey = 0;
 
   // ── Scroll Controller ──
   final _scrollController = ScrollController();
@@ -188,26 +188,21 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   // ACCORDION OTOMATİK KAPANMA (güvenli try-catch)
   // ═══════════════════════════════════════════════════
 
-  void _safeCollapse(ExpansionTileController controller) {
-    try {
-      controller.collapse();
-    } catch (_) {
-      // Controller henüz attach olmamışsa sessizce geç
-    }
-  }
-
-  void _safeExpand(ExpansionTileController controller) {
-    try {
-      controller.expand();
-    } catch (_) {
-      // Controller henüz attach olmamışsa sessizce geç
-    }
-  }
-
   void _collapseOthersExcept(String keepOpen) {
-    if (keepOpen != 'personal') _safeCollapse(_personalController);
-    if (keepOpen != 'contact') _safeCollapse(_contactController);
-    if (keepOpen != 'finance') _safeCollapse(_financeController);
+    setState(() {
+      if (keepOpen != 'personal' && _personalExpanded) {
+        _personalExpanded = false;
+        _personalForceKey++;
+      }
+      if (keepOpen != 'contact' && _contactExpanded) {
+        _contactExpanded = false;
+        _contactForceKey++;
+      }
+      if (keepOpen != 'finance' && _financeExpanded) {
+        _financeExpanded = false;
+        _financeForceKey++;
+      }
+    });
   }
 
   // ═══════════════════════════════════════════════════
@@ -557,7 +552,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           highlightColor: Colors.transparent,
         ),
         child: ExpansionTile(
-          controller: _personalController,
+          key: ValueKey('personal_$_personalForceKey'),
+          initiallyExpanded: _personalExpanded,
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding:
@@ -566,9 +562,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           // Edit modundayken kapanmasını engelle
           onExpansionChanged: (expanded) {
-            if (_isEditingPersonal && !expanded) {
-              _safeExpand(_personalController);
-            }
+            if (_isEditingPersonal && !expanded) return;
+            setState(() => _personalExpanded = expanded);
           },
           // Edit modundayken ok ikonunu gizle
           trailing: _isEditingPersonal
@@ -612,8 +607,11 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               isDirty: _isPersonalDirty,
               onEdit: () {
                 _collapseOthersExcept('personal');
-                _safeExpand(_personalController);
-                setState(() => _isEditingPersonal = true);
+                setState(() {
+                  _personalExpanded = true;
+                  _personalForceKey++;
+                  _isEditingPersonal = true;
+                });
                 _scrollToWidget(_personalKey);
               },
               onCancel: _cancelPersonalEdit,
@@ -663,7 +661,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           highlightColor: Colors.transparent,
         ),
         child: ExpansionTile(
-          controller: _contactController,
+          key: ValueKey('contact_$_contactForceKey'),
+          initiallyExpanded: _contactExpanded,
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding:
@@ -671,9 +670,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           onExpansionChanged: (expanded) {
-            if (_isEditingContact && !expanded) {
-              _safeExpand(_contactController);
-            }
+            if (_isEditingContact && !expanded) return;
+            setState(() => _contactExpanded = expanded);
           },
           trailing: _isEditingContact
               ? const SizedBox.shrink()
@@ -751,8 +749,11 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               isDirty: _isContactDirty,
               onEdit: () {
                 _collapseOthersExcept('contact');
-                _safeExpand(_contactController);
-                setState(() => _isEditingContact = true);
+                setState(() {
+                  _contactExpanded = true;
+                  _contactForceKey++;
+                  _isEditingContact = true;
+                });
                 _scrollToWidget(_contactKey);
               },
               onCancel: _cancelContactEdit,
@@ -807,13 +808,17 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           highlightColor: Colors.transparent,
         ),
         child: ExpansionTile(
-          controller: _financeController,
+          key: ValueKey('finance_$_financeForceKey'),
+          initiallyExpanded: _financeExpanded,
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          onExpansionChanged: (expanded) {
+            setState(() => _financeExpanded = expanded);
+          },
           leading: Container(
             width: 36,
             height: 36,
