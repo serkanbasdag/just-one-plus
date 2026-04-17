@@ -331,6 +331,7 @@ class ProfileScreen extends StatelessWidget {
         icon: Icons.straighten_rounded,
         title: 'Ölçümlerim',
         route: AppRoutes.measurements,
+        subtitle: 'Son Ölçüm: 18.04.2026',
       ),
     ];
 
@@ -388,10 +389,26 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 22,
-                          color: Colors.grey[600],
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (item.subtitle != null) ...[
+                              Text(
+                                item.subtitle!,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 22,
+                              color: Colors.grey[600],
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -496,10 +513,12 @@ class _ActionItem {
   final IconData icon;
   final String title;
   final String route;
+  final String? subtitle;
 
   const _ActionItem({
     required this.icon,
     required this.title,
     required this.route,
+    this.subtitle,
   });
 }
