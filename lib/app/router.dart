@@ -27,6 +27,7 @@ import '../features/home/presentation/screens/quests_screen.dart';
 import '../features/home/presentation/screens/ranking_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/profile/presentation/screens/membership_screen.dart';
+import '../features/profile/presentation/screens/measurements_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -275,13 +276,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.measurements,
         name: 'measurements',
-        builder: (context, state) => const Scaffold(
-          backgroundColor: Colors.black,
-          body: Center(
-            child: Text('Ölçümlerim — Yakında',
-                style: TextStyle(color: Colors.white)),
-          ),
-        ),
+        builder: (context, state) => const MeasurementsScreen(),
       ),
 
       // ── Auth Route'ları (Placeholder) ──

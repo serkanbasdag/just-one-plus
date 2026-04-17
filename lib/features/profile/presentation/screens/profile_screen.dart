@@ -138,9 +138,6 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
-
-        // ── Düzenle Butonu ──
-        _buildEditButton(),
       ],
     );
   }
@@ -206,45 +203,6 @@ class ProfileScreen extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         duration: const Duration(seconds: 2),
         elevation: 0,
-      ),
-    );
-  }
-
-  /// Kompakt "Düzenle" butonu.
-  Widget _buildEditButton() {
-    return GestureDetector(
-      onTap: () {
-        // TODO: Profil düzenleme sayfası
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.15),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.edit_outlined,
-              size: 14,
-              color: Colors.white.withOpacity(0.8),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              'Düzenle',
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.8),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
