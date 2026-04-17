@@ -26,6 +26,7 @@ import '../features/home/presentation/screens/streak_screen.dart';
 import '../features/home/presentation/screens/quests_screen.dart';
 import '../features/home/presentation/screens/ranking_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
+import '../features/profile/presentation/screens/membership_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -254,13 +255,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.membership,
         name: 'membership',
-        builder: (context, state) => const Scaffold(
-          backgroundColor: Colors.black,
-          body: Center(
-            child: Text('Üyelik Bilgilerim — Yakında',
-                style: TextStyle(color: Colors.white)),
-          ),
-        ),
+        builder: (context, state) => const MembershipScreen(),
       ),
 
       // ── Reports ──
