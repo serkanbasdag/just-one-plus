@@ -4,7 +4,9 @@
 // KVKK onayı, custom input alanları.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -300,56 +302,186 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildKvkkConsent() {
-    return GestureDetector(
-      onTap: () => setState(() => _kvkkAccepted = !_kvkkAccepted),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.grey[900],
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: _kvkkAccepted
-                ? const Color(0xFF4CAF50).withOpacity(0.3)
-                : Colors.grey[800]!,
-            width: 0.5,
-          ),
+    final normalStyle = GoogleFonts.inter(
+      fontSize: 12,
+      fontWeight: FontWeight.w400,
+      color: Colors.grey[500],
+      height: 1.6,
+    );
+    final linkStyle = GoogleFonts.inter(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: Colors.white.withOpacity(0.85),
+      height: 1.6,
+      decoration: TextDecoration.underline,
+      decorationColor: Colors.white.withOpacity(0.5),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey[900],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: _kvkkAccepted
+              ? const Color(0xFF4CAF50).withOpacity(0.3)
+              : Colors.grey[800]!,
+          width: 0.5,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Checkbox ──
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: Checkbox(
-                value: _kvkkAccepted,
-                onChanged: (val) =>
-                    setState(() => _kvkkAccepted = val ?? false),
-                activeColor: const Color(0xFF4CAF50),
-                checkColor: Colors.white,
-                side: BorderSide(
-                  color: _kvkkAccepted
-                      ? const Color(0xFF4CAF50)
-                      : Colors.grey[600]!,
-                  width: 1.5,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(4),
-                ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Checkbox ──
+          SizedBox(
+            width: 24,
+            height: 24,
+            child: Checkbox(
+              value: _kvkkAccepted,
+              onChanged: (val) =>
+                  setState(() => _kvkkAccepted = val ?? false),
+              activeColor: const Color(0xFF4CAF50),
+              checkColor: Colors.white,
+              side: BorderSide(
+                color: _kvkkAccepted
+                    ? const Color(0xFF4CAF50)
+                    : Colors.grey[600]!,
+                width: 1.5,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
-            const SizedBox(width: 12),
-            // ── Metin ──
+          ),
+          const SizedBox(width: 12),
+          // ── RichText ──
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Aydınlatma Metni',
+                    style: linkStyle,
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = () =>
+                          _showLegalBottomSheet('aydinlatma'),
+                  ),
+                  TextSpan(
+                    text: ' kapsamında ölçüm verilerimin '
+                        'işlenmesine ',
+                    style: normalStyle,
+                  ),
+                  TextSpan(
+                    text: 'açık rıza',
+                    style: linkStyle,
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = () =>
+                          _showLegalBottomSheet('riza'),
+                  ),
+                  TextSpan(
+                    text: ' veriyorum.',
+                    style: normalStyle,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SÖZLEŞME MODALİ (BottomSheet)
+  // ═══════════════════════════════════════════════════
+
+  void _showLegalBottomSheet(String documentType) {
+    final title = documentType == 'aydinlatma'
+        ? 'Aydınlatma Metni'
+        : 'Açık Rıza Metni';
+
+    final futureText = ref
+        .read(measurementServiceProvider)
+        .fetchLegalText(documentType);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: BoxDecoration(
+          color: Colors.grey[900],
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(24),
+          ),
+        ),
+        child: Column(
+          children: [
+            // ── Handle Bar ──
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[700],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            // ── Header ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.outfit(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: Colors.grey[500],
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Divider(color: Colors.grey[800], height: 1),
+            // ── Content ──
             Expanded(
-              child: Text(
-                'Aydınlatma Metni kapsamında ölçüm verilerimin '
-                'işlenmesine açık rıza veriyorum.',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: Colors.grey[500],
-                  height: 1.5,
-                ),
+              child: FutureBuilder<String>(
+                future: futureText,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFF4CAF50),
+                        strokeWidth: 2.5,
+                      ),
+                    );
+                  }
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      snapshot.data ?? 'Metin yüklenemedi.',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.grey[400],
+                        height: 1.7,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
@@ -502,6 +634,9 @@ class _CustomMeasurementField extends StatelessWidget {
       child: TextField(
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+        ],
         style: GoogleFonts.inter(
           fontSize: 15,
           fontWeight: FontWeight.w500,
