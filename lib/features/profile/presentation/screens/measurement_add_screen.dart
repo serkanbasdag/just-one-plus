@@ -30,9 +30,14 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
   // ── Validasyon Hata Takibi ──
   final Set<String> _fieldErrors = {};
 
-  /// Form geçerli mi? Hata yok VE KVKK onaylı.
+  /// Zorunlu alanlar: boy ve kilo.
+  bool get _hasRequiredFields =>
+      _boyController.text.trim().isNotEmpty &&
+      _kiloController.text.trim().isNotEmpty;
+
+  /// Form geçerli mi? Hata yok, zorunlu alanlar dolu VE KVKK onaylı.
   bool get _isFormValid =>
-      _fieldErrors.isEmpty && _kvkkAccepted && !_isSaving;
+      _fieldErrors.isEmpty && _hasRequiredFields && _kvkkAccepted && !_isSaving;
 
   void _onFieldValidationChanged(String fieldKey, bool hasError) {
     setState(() {
@@ -66,7 +71,19 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
   final _solKalfController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Zorunlu alanlar değiştiğinde buton durumunu güncelle
+    _boyController.addListener(_onRequiredFieldChanged);
+    _kiloController.addListener(_onRequiredFieldChanged);
+  }
+
+  void _onRequiredFieldChanged() => setState(() {});
+
+  @override
   void dispose() {
+    _boyController.removeListener(_onRequiredFieldChanged);
+    _kiloController.removeListener(_onRequiredFieldChanged);
     _boyController.dispose();
     _kiloController.dispose();
     _boyunController.dispose();
@@ -123,23 +140,25 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
             _buildSectionTitle('TEMEL ÖLÇÜMLER'),
             const SizedBox(height: 12),
             _CustomMeasurementField(
-              title: 'Boy',
+              title: 'Boy *',
               hintText: '100 - 250',
               suffixText: 'cm',
               controller: _boyController,
               minValue: 100,
               maxValue: 250,
               fieldKey: 'boy',
+              isRequired: true,
               onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
-              title: 'Kilo',
+              title: 'Kilo *',
               hintText: '20.0 - 250.0',
               suffixText: 'kg',
               controller: _kiloController,
               minValue: 20,
               maxValue: 250,
               fieldKey: 'kilo',
+              isRequired: true,
               onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
@@ -700,6 +719,7 @@ class _CustomMeasurementField extends StatefulWidget {
   final double? minValue;
   final double? maxValue;
   final String fieldKey;
+  final bool isRequired;
   final void Function(String fieldKey, bool hasError)? onValidationChanged;
 
   const _CustomMeasurementField({
@@ -710,6 +730,7 @@ class _CustomMeasurementField extends StatefulWidget {
     this.minValue,
     this.maxValue,
     this.fieldKey = '',
+    this.isRequired = false,
     this.onValidationChanged,
   });
 
@@ -720,14 +741,21 @@ class _CustomMeasurementField extends StatefulWidget {
 
 class _CustomMeasurementFieldState extends State<_CustomMeasurementField> {
   bool _hasError = false;
+  String _errorMessage = '';
 
   void _validate(String value) {
     if (value.isEmpty) {
-      _setError(false);
+      if (widget.isRequired) {
+        _errorMessage = 'Bu alan boş bırakılamaz.';
+        _setError(true);
+      } else {
+        _setError(false);
+      }
       return;
     }
     final parsed = double.tryParse(value);
     if (parsed == null) {
+      _errorMessage = 'Geçerli bir sayı giriniz.';
       _setError(true);
       return;
     }
@@ -735,6 +763,9 @@ class _CustomMeasurementFieldState extends State<_CustomMeasurementField> {
     final max = widget.maxValue;
     final outOfRange =
         (min != null && parsed < min) || (max != null && parsed > max);
+    if (outOfRange) {
+      _errorMessage = 'Girilen değer belirtilen aralıkta olmalıdır.';
+    }
     _setError(outOfRange);
   }
 
@@ -822,7 +853,7 @@ class _CustomMeasurementFieldState extends State<_CustomMeasurementField> {
                             size: 14, color: Colors.red),
                         const SizedBox(width: 6),
                         Text(
-                          'Girilen değer belirtilen aralıkta olmalıdır.',
+                          _errorMessage,
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,

@@ -619,22 +619,21 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
                 final success = await ref
                     .read(membershipControllerProvider.notifier)
                     .updatePersonalInfo();
-                if (mounted) {
-                  setState(() {
-                    _isEditingPersonal = false;
-                    _isPersonalDirty = false;
-                    _originalName = _nameController.text;
-                    _originalBirthDate = _birthDateController.text;
-                    _originalGender = _genderController.text;
-                  });
-                  FocusScope.of(context).unfocus();
-                  _showResultSnackBar(
-                    success
-                        ? 'Kişisel bilgiler güncellendi'
-                        : 'Hata oluştu',
-                    success,
-                  );
-                }
+                if (!mounted) return;
+                setState(() {
+                  _isEditingPersonal = false;
+                  _isPersonalDirty = false;
+                  _originalName = _nameController.text;
+                  _originalBirthDate = _birthDateController.text;
+                  _originalGender = _genderController.text;
+                });
+                FocusScope.of(context).unfocus();
+                _showResultSnackBar(
+                  success
+                      ? 'Kişisel bilgiler güncellendi'
+                      : 'Hata oluştu',
+                  success,
+                );
               },
             ),
           ],
@@ -761,28 +760,27 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
                 final success = await ref
                     .read(membershipControllerProvider.notifier)
                     .updateContactInfo();
-                if (mounted) {
-                  final details =
-                      ref.read(membershipControllerProvider).details;
-                  setState(() {
-                    _isEditingContact = false;
-                    _isContactDirty = false;
-                    _originalPhone = _phoneController.text;
-                    _originalEmail = _emailController.text;
-                    if (details != null) {
-                      _originalCallNotif = details.callNotifications;
-                      _originalSmsNotif = details.smsNotifications;
-                      _originalEmailNotif = details.emailNotifications;
-                    }
-                  });
-                  FocusScope.of(context).unfocus();
-                  _showResultSnackBar(
-                    success
-                        ? 'İletişim bilgileri güncellendi'
-                        : 'Hata oluştu',
-                    success,
-                  );
-                }
+                if (!mounted) return;
+                final details =
+                    ref.read(membershipControllerProvider).details;
+                setState(() {
+                  _isEditingContact = false;
+                  _isContactDirty = false;
+                  _originalPhone = _phoneController.text;
+                  _originalEmail = _emailController.text;
+                  if (details != null) {
+                    _originalCallNotif = details.callNotifications;
+                    _originalSmsNotif = details.smsNotifications;
+                    _originalEmailNotif = details.emailNotifications;
+                  }
+                });
+                FocusScope.of(context).unfocus();
+                _showResultSnackBar(
+                  success
+                      ? 'İletişim bilgileri güncellendi'
+                      : 'Hata oluştu',
+                  success,
+                );
               },
             ),
           ],
@@ -935,14 +933,13 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               final success = await ref
                   .read(membershipControllerProvider.notifier)
                   .deleteMembership();
-              if (mounted) {
-                _showResultSnackBar(
-                  success
-                      ? 'Üyelik iptal edildi'
-                      : 'İptal işlemi sırasında hata oluştu',
-                  success,
-                );
-              }
+              if (!mounted) return;
+              _showResultSnackBar(
+                success
+                    ? 'Üyelik iptal edildi'
+                    : 'İptal işlemi sırasında hata oluştu',
+                success,
+              );
             },
             child: Text(
               'Evet, İptal Et',

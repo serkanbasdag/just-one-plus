@@ -58,34 +58,39 @@ class MeasurementService {
       //     .eq('user_id', userId)
       //     .order('created_at', ascending: false);
       await Future.delayed(const Duration(milliseconds: 500));
+
+      // Mock: Yaş 28 (Erkek) — ileride kullanıcı profilinden alınacak
+      const mockAge = 28;
+      const mockGender = 'male';
+
       return [
         MeasurementRecord(
           date: DateTime(2026, 4, 18, 0, 58),
           weight: 88.0,
           height: 177,
-          bmi: 28.1,
-          bmr: 1851,
+          age: mockAge,
+          gender: mockGender,
         ),
         MeasurementRecord(
           date: DateTime(2026, 3, 18, 14, 30),
           weight: 80.0,
           height: 177,
-          bmi: 25.5,
-          bmr: 1771,
+          age: mockAge,
+          gender: mockGender,
         ),
         MeasurementRecord(
           date: DateTime(2026, 2, 10, 9, 0),
           weight: 83.5,
           height: 177,
-          bmi: 26.7,
-          bmr: 1806,
+          age: mockAge,
+          gender: mockGender,
         ),
         MeasurementRecord(
           date: DateTime(2026, 1, 5, 11, 15),
           weight: 85.0,
           height: 177,
-          bmi: 27.1,
-          bmr: 1821,
+          age: mockAge,
+          gender: mockGender,
         ),
       ];
     } catch (_) {
@@ -183,20 +188,27 @@ Bu rızamı her zaman geri çekme hakkım saklıdır.
 // ═══════════════════════════════════════════════════
 
 /// Tek bir ölçüm kaydını temsil eder.
+/// BMI ve BMR değerleri, kilo/boy/yaş/cinsiyet üzerinden dinamik hesaplanır.
 class MeasurementRecord {
   final DateTime date;
   final double weight;
   final double height; // cm
-  final double bmi;
-  final int bmr;
+  final int age;
+  final String gender; // 'male' veya 'female'
 
   const MeasurementRecord({
     required this.date,
     required this.weight,
     required this.height,
-    required this.bmi,
-    required this.bmr,
+    this.age = 25,
+    this.gender = 'male',
   });
+
+  /// BMI = kilo / (boy_metre)^2
+  double get bmi => calculateBMI(weight, height);
+
+  /// BMR (Mifflin–St Jeor)
+  int get bmr => calculateBMR(weight, height, age, gender);
 
   /// Formatlı tarih string (DD.MM.YYYY - HH:mm)
   String get formattedDate {
@@ -207,6 +219,37 @@ class MeasurementRecord {
         '${d.hour.toString().padLeft(2, '0')}:'
         '${d.minute.toString().padLeft(2, '0')}';
   }
+
+  /// Formatlı kısa tarih (DD.MM.YYYY)
+  String get shortDate {
+    final d = date;
+    return '${d.day.toString().padLeft(2, '0')}.'
+        '${d.month.toString().padLeft(2, '0')}.'
+        '${d.year}';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// PURE HESAPLAMA FONKSİYONLARI
+// ═══════════════════════════════════════════════════
+
+/// BMI (Body Mass Index) hesaplar.
+/// Formül: kilo(kg) / (boy(m))^2
+/// Örn: 85 kg, 177 cm → 85 / (1.77)^2 = 27.1
+double calculateBMI(double weightKg, double heightCm) {
+  if (heightCm <= 0) return 0;
+  final heightM = heightCm / 100;
+  final result = weightKg / (heightM * heightM);
+  return double.parse(result.toStringAsFixed(1));
+}
+
+/// BMR (Basal Metabolic Rate) hesaplar — Mifflin–St Jeor denklemi.
+/// Erkek: 10 × kilo + 6.25 × boy(cm) – 5 × yaş + 5
+/// Kadın: 10 × kilo + 6.25 × boy(cm) – 5 × yaş – 161
+int calculateBMR(double weightKg, double heightCm, int age, String gender) {
+  final base = 10 * weightKg + 6.25 * heightCm - 5 * age;
+  final offset = gender == 'female' ? -161 : 5;
+  return (base + offset).round();
 }
 
 // ═══════════════════════════════════════════════════

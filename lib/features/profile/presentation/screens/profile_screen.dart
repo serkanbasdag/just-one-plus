@@ -6,18 +6,28 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../data/mock_user_data.dart';
+import '../../data/measurement_service.dart';
 
-class ProfileScreen extends StatelessWidget {
+/// Son ölçüm tarihini asenkron çeken FutureProvider.
+final _lastMeasurementDateProvider = FutureProvider<String?>((ref) async {
+  final history = await ref.read(measurementServiceProvider).getMeasurementHistory();
+  if (history.isEmpty) return null;
+  return history.first.shortDate;
+});
+
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -44,7 +54,7 @@ class ProfileScreen extends StatelessWidget {
               // ── İşlemler Menüsü ──
               _buildSectionTitle('İŞLEMLER'),
               const SizedBox(height: 12),
-              _buildActionsMenu(context),
+              _buildActionsMenu(context, ref.watch(_lastMeasurementDateProvider)),
               const SizedBox(height: 28),
 
               // ── Uygulamayı Paylaş Banner ──
@@ -315,7 +325,7 @@ class ProfileScreen extends StatelessWidget {
   // İŞLEMLER MENÜSÜ
   // ═══════════════════════════════════════════════════
 
-  Widget _buildActionsMenu(BuildContext context) {
+  Widget _buildActionsMenu(BuildContext context, AsyncValue<String?> lastDateAsync) {
     final items = [
       const _ActionItem(
         icon: Icons.card_membership_rounded,
@@ -327,11 +337,15 @@ class ProfileScreen extends StatelessWidget {
         title: 'Raporlarım',
         route: AppRoutes.reports,
       ),
-      const _ActionItem(
+      _ActionItem(
         icon: Icons.straighten_rounded,
         title: 'Ölçümlerim',
         route: AppRoutes.measurements,
-        subtitle: 'Son Ölçüm: 18.04.2026',
+        subtitle: lastDateAsync.when(
+          data: (date) => date != null ? 'Son Ölçüm: $date' : null,
+          loading: () => null,
+          error: (_, __) => null,
+        ),
       ),
     ];
 
