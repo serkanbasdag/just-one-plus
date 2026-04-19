@@ -61,6 +61,26 @@ class WaterData {
 
 /// Su tüketim verilerini yönetecek servis katmanı.
 /// İleride Supabase SDK çağrılarına dönüştürülecek.
+// ═══════════════════════════════════════════════════
+// DAILY WATER STAT MODEL (Haftalık Rapor)
+// ═══════════════════════════════════════════════════
+
+/// Tek bir günün su tüketim istatistiğini temsil eder.
+class DailyWaterStat {
+  final String dayLabel; // Pzt, Sal, Çar...
+  final int consumed; // ml
+  final int target; // ml
+
+  const DailyWaterStat({
+    required this.dayLabel,
+    required this.consumed,
+    required this.target,
+  });
+
+  /// Hedefe ulaşıldı mı?
+  bool get targetReached => consumed >= target;
+}
+
 class WaterService {
   // ── Mock Veri ──
   int _dailyTarget = 3000; // Varsayılan günlük hedef (ml)
@@ -188,6 +208,38 @@ class WaterService {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Son 7 günün su tüketim istatistiklerini getirir.
+  ///
+  /// Her gün için tüketilen miktar ve hedef bilgisini döner.
+  /// İleride Supabase'den çekilecek.
+  Future<List<DailyWaterStat>> getWeeklyWaterStats() async {
+    try {
+      // TODO: Supabase entegrasyonunda burası:
+      // final now = DateTime.now();
+      // final weekAgo = now.subtract(const Duration(days: 6));
+      // final response = await supabase
+      //     .from('daily_water_stats')
+      //     .select()
+      //     .eq('user_id', userId)
+      //     .gte('date', weekAgo.toIso8601String())
+      //     .order('date', ascending: true);
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      // Mock: Son 7 günün verileri
+      return const [
+        DailyWaterStat(dayLabel: 'Pzt', consumed: 3200, target: 3000),
+        DailyWaterStat(dayLabel: 'Sal', consumed: 1500, target: 3000),
+        DailyWaterStat(dayLabel: 'Çar', consumed: 2800, target: 3000),
+        DailyWaterStat(dayLabel: 'Per', consumed: 3000, target: 3000),
+        DailyWaterStat(dayLabel: 'Cum', consumed: 2100, target: 3000),
+        DailyWaterStat(dayLabel: 'Cmt', consumed: 3500, target: 3000),
+        DailyWaterStat(dayLabel: 'Paz', consumed: 1250, target: 3000),
+      ];
+    } catch (_) {
+      return [];
     }
   }
 }

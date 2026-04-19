@@ -6,6 +6,7 @@
 
 import 'dart:math' as math;
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -170,6 +171,29 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
     }
   }
 
+  // ═══════════════════════════════════════════════════
+  // HAFTALIK SU RAPORU MODALI
+  // ═══════════════════════════════════════════════════
+
+  Future<void> _showWeeklyReportModal(BuildContext ctx) async {
+    HapticFeedback.lightImpact();
+
+    // Veriyi önceden çek
+    final service = ref.read(waterServiceProvider);
+    final stats = await service.getWeeklyWaterStats();
+    if (!mounted) return;
+
+    if (ctx.mounted) {
+      showModalBottomSheet(
+        context: ctx,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black87,
+        builder: (_) => _WeeklyReportSheet(stats: stats),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -192,6 +216,13 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
         ),
         centerTitle: true,
         actions: [
+          // ── Haftalık Rapor Butonu ──
+          IconButton(
+            icon: const Icon(Icons.bar_chart_rounded,
+                color: Color(0xFF00E5FF), size: 24),
+            tooltip: 'Haftalık Rapor',
+            onPressed: () => _showWeeklyReportModal(context),
+          ),
           // ── Hedef Belirleme Butonu ──
           IconButton(
             icon: const Icon(Icons.track_changes_rounded,
@@ -937,4 +968,318 @@ class _QuickAddItem {
     required this.amount,
     required this.subtitle,
   });
+}
+
+// ═══════════════════════════════════════════════════
+// HAFTALIK RAPOR BOTTOM SHEET
+// ═══════════════════════════════════════════════════
+
+class _WeeklyReportSheet extends StatelessWidget {
+  final List<DailyWaterStat> stats;
+
+  const _WeeklyReportSheet({required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    // ── Hesaplamalar ──
+    final totalConsumed = stats.fold<int>(0, (s, e) => s + e.consumed);
+    final weeklyAvg = stats.isNotEmpty ? (totalConsumed / stats.length).round() : 0;
+    final daysReached = stats.where((s) => s.targetReached).length;
+    final maxConsumed = stats.isNotEmpty
+        ? stats.map((s) => s.consumed).reduce((a, b) => a > b ? a : b)
+        : 3000;
+    // Y ekseni üst sınırı (yuvarla)
+    final yMax = ((maxConsumed / 1000).ceil() * 1000).toDouble();
+
+    return FractionallySizedBox(
+      heightFactor: 0.60,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.grey[900],
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            // ── Handle ──
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white24,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // ── Başlık ──
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF00E5FF).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.bar_chart_rounded,
+                      color: Color(0xFF00E5FF),
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Haftalık Su Raporu',
+                    style: GoogleFonts.outfit(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white70,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // ── Grafik ──
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: stats.isEmpty
+                    ? Center(
+                        child: Text(
+                          'Henüz veri yok',
+                          style: GoogleFonts.inter(
+                            color: Colors.white38,
+                            fontSize: 14,
+                          ),
+                        ),
+                      )
+                    : BarChart(
+                        BarChartData(
+                          alignment: BarChartAlignment.spaceAround,
+                          maxY: yMax,
+                          minY: 0,
+                          barTouchData: BarTouchData(
+                            enabled: true,
+                            touchTooltipData: BarTouchTooltipData(
+                              tooltipRoundedRadius: 10,
+                              tooltipPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                                final stat = stats[group.x.toInt()];
+                                return BarTooltipItem(
+                                  '${stat.consumed} ml',
+                                  GoogleFonts.inter(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          titlesData: FlTitlesData(
+                            show: true,
+                            // ── X Ekseni (Günler) ──
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                reservedSize: 32,
+                                getTitlesWidget: (value, meta) {
+                                  final idx = value.toInt();
+                                  if (idx < 0 || idx >= stats.length) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: Text(
+                                      stats[idx].dayLabel,
+                                      style: GoogleFonts.inter(
+                                        color: Colors.white54,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            // ── Y Ekseni (ml) ──
+                            leftTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                reservedSize: 42,
+                                interval: yMax / 4,
+                                getTitlesWidget: (value, meta) {
+                                  if (value == 0) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Text(
+                                    '${(value / 1000).toStringAsFixed(1)}L',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white30,
+                                      fontSize: 10,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            topTitles: const AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
+                            ),
+                            rightTitles: const AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
+                            ),
+                          ),
+                          gridData: FlGridData(
+                            show: true,
+                            drawVerticalLine: false,
+                            horizontalInterval: yMax / 4,
+                            getDrawingHorizontalLine: (value) => FlLine(
+                              color: Colors.white.withOpacity(0.05),
+                              strokeWidth: 1,
+                            ),
+                          ),
+                          borderData: FlBorderData(show: false),
+                          barGroups: List.generate(stats.length, (i) {
+                            final stat = stats[i];
+                            final isReached = stat.targetReached;
+                            return BarChartGroupData(
+                              x: i,
+                              barRods: [
+                                BarChartRodData(
+                                  toY: stat.consumed.toDouble(),
+                                  width: 22,
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(6),
+                                  ),
+                                  gradient: isReached
+                                      ? const LinearGradient(
+                                          begin: Alignment.bottomCenter,
+                                          end: Alignment.topCenter,
+                                          colors: [
+                                            Color(0xFF00BCD4),
+                                            Color(0xFF00E5FF),
+                                          ],
+                                        )
+                                      : LinearGradient(
+                                          begin: Alignment.bottomCenter,
+                                          end: Alignment.topCenter,
+                                          colors: [
+                                            Colors.grey[700]!,
+                                            Colors.grey[500]!,
+                                          ],
+                                        ),
+                                  backDrawRodData: BackgroundBarChartRodData(
+                                    show: true,
+                                    toY: yMax,
+                                    color: Colors.white.withOpacity(0.03),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }),
+                        ),
+                        swapAnimationDuration:
+                            const Duration(milliseconds: 600),
+                        swapAnimationCurve: Curves.easeOutCubic,
+                      ),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // ── Özet İstatistik Kartları ──
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.water_drop_outlined,
+                      title: 'Haftalık Ortalama',
+                      value: '$weeklyAvg ml',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.emoji_events_outlined,
+                      title: 'Hedefe Ulaşılan',
+                      value: '$daysReached/7 Gün',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFF00E5FF).withOpacity(0.1),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFF00E5FF), size: 20),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              color: Colors.white54,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
