@@ -32,6 +32,8 @@ import '../features/profile/presentation/screens/measurement_dashboard_screen.da
 import '../features/profile/presentation/screens/measurement_add_screen.dart';
 import '../features/health/presentation/screens/water_screen.dart';
 import '../features/health/presentation/screens/water_report_screen.dart';
+import '../features/settings/presentation/screens/settings_screen.dart';
+import '../features/settings/presentation/screens/privacy_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -49,6 +51,7 @@ abstract final class AppRoutes {
   static const String subscription = '/subscription';
   static const String paywall = '/subscription/paywall';
   static const String settings = '/settings';
+  static const String privacy = '/settings/privacy';
   static const String activeWorkout = '/active-workout';
   static const String exerciseLibrary = '/exercise-library';
   static const String createWorkout = '/create-workout';
@@ -272,6 +275,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.membership,
         name: 'membership',
         builder: (context, state) => const MembershipScreen(),
+      ),
+
+      // ── Settings (Ayarlar) ──
+      GoRoute(
+        path: AppRoutes.settings,
+        name: 'settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+
+      // ── Privacy (Hesap Gizliliği) ──
+      GoRoute(
+        path: AppRoutes.privacy,
+        name: 'privacy',
+        builder: (context, state) => const PrivacyScreen(),
       ),
 
       // ── Reports ──

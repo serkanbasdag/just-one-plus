@@ -85,9 +85,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
         GestureDetector(
-          onTap: () {
-            // TODO: Ayarlar sayfasına yönlendir
-          },
+          onTap: () => context.push(AppRoutes.settings),
           child: Container(
             width: 40,
             height: 40,
