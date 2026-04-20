@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router.dart';
 import '../../../../shared/utils/legal_bottom_sheet.dart';
@@ -42,13 +43,6 @@ class SettingsScreen extends ConsumerWidget {
                     title: 'Hesap Gizliliği',
                     onTap: () => context.push(AppRoutes.privacy),
                   ),
-                  _buildMenuItem(
-                    icon: Icons.lock_outline_rounded,
-                    title: 'Şifre Değiştir',
-                    onTap: () {
-                      // TODO: Şifre değiştirme sayfası
-                    },
-                  ),
                   const SizedBox(height: 24),
 
                   // ── TERCİHLER ──
@@ -74,9 +68,7 @@ class SettingsScreen extends ConsumerWidget {
                   _buildMenuItem(
                     icon: Icons.headset_mic_outlined,
                     title: 'Bize Ulaşın',
-                    onTap: () {
-                      // TODO: Bize ulaşın — mail veya form
-                    },
+                    onTap: () => _openWhatsApp(context),
                   ),
                   _buildMenuItem(
                     icon: Icons.description_outlined,
@@ -307,6 +299,43 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   /// Çıkış yap dialog.
+
+  /// WhatsApp üzerinden destek hattına yönlendirme.
+  /// Evrensel link: iOS ve Android'de sorunsuz çalışır.
+  Future<void> _openWhatsApp(BuildContext context) async {
+    final uri = Uri.parse('https://wa.me/905335644346');
+    try {
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.grey[900],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            content: Text(
+              'WhatsApp açılamadı',
+              style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.grey[900],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            content: Text(
+              'WhatsApp açılamadı',
+              style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   void _showLogoutDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
