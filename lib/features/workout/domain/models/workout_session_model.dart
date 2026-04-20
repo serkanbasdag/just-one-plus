@@ -123,6 +123,18 @@ class WorkoutSessionModel extends Equatable {
   /// Kullanıcı favori olarak işaretledi mi?
   final bool isFavorite;
 
+  /// Antrenmanı atayan kişinin adı (DB-Ready).
+  final String? assignerName;
+
+  /// Atayan kişinin rolü (ör: 'Eğitmen', 'Sistem').
+  final String? assignerRole;
+
+  /// Atanma tarihi.
+  final DateTime? assignedDate;
+
+  /// Kullanıcı bu atanmış antrenmanı okudu mu?
+  final bool isRead;
+
   const WorkoutSessionModel({
     required this.id,
     required this.title,
@@ -136,6 +148,10 @@ class WorkoutSessionModel extends Equatable {
     this.exercises = const [],
     this.isFromTrainer = false,
     this.isFavorite = false,
+    this.assignerName,
+    this.assignerRole,
+    this.assignedDate,
+    this.isRead = false,
   });
 
   /// Antrenman süresi (hesaplanmış).
@@ -168,6 +184,12 @@ class WorkoutSessionModel extends Equatable {
           [],
       isFromTrainer: json['is_from_trainer'] as bool? ?? false,
       isFavorite: json['is_favorite'] as bool? ?? false,
+      assignerName: json['assigner_name'] as String?,
+      assignerRole: json['assigner_role'] as String?,
+      assignedDate: json['assigned_date'] != null
+          ? DateTime.parse(json['assigned_date'] as String)
+          : null,
+      isRead: json['is_read'] as bool? ?? false,
     );
   }
 
@@ -186,6 +208,10 @@ class WorkoutSessionModel extends Equatable {
       'exercises': exercises.map((e) => e.toJson()).toList(),
       'is_from_trainer': isFromTrainer,
       'is_favorite': isFavorite,
+      'assigner_name': assignerName,
+      'assigner_role': assignerRole,
+      'assigned_date': assignedDate?.toIso8601String(),
+      'is_read': isRead,
     };
   }
 
@@ -203,6 +229,10 @@ class WorkoutSessionModel extends Equatable {
     List<ExerciseWithSets>? exercises,
     bool? isFromTrainer,
     bool? isFavorite,
+    String? assignerName,
+    String? assignerRole,
+    DateTime? assignedDate,
+    bool? isRead,
   }) {
     return WorkoutSessionModel(
       id: id ?? this.id,
@@ -217,6 +247,10 @@ class WorkoutSessionModel extends Equatable {
       exercises: exercises ?? this.exercises,
       isFromTrainer: isFromTrainer ?? this.isFromTrainer,
       isFavorite: isFavorite ?? this.isFavorite,
+      assignerName: assignerName ?? this.assignerName,
+      assignerRole: assignerRole ?? this.assignerRole,
+      assignedDate: assignedDate ?? this.assignedDate,
+      isRead: isRead ?? this.isRead,
     );
   }
 
@@ -234,5 +268,9 @@ class WorkoutSessionModel extends Equatable {
         exercises,
         isFromTrainer,
         isFavorite,
+        assignerName,
+        assignerRole,
+        assignedDate,
+        isRead,
       ];
 }

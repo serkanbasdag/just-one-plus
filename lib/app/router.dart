@@ -20,6 +20,7 @@ import '../features/workout/presentation/screens/favorites_screen.dart';
 import '../features/workout/presentation/screens/workout_session_screen.dart';
 import '../features/workout/presentation/screens/workout_summary_screen.dart';
 import '../features/workout/presentation/screens/activity_log_screen.dart';
+import '../features/workout/presentation/screens/assigned_workouts_screen.dart';
 import '../features/workout/presentation/screens/workout_detail_screen.dart';
 import '../features/workout/domain/models/workout_session_model.dart';
 import '../features/home/presentation/screens/streak_screen.dart';
@@ -65,6 +66,7 @@ abstract final class AppRoutes {
   static const String measurementsAdd = '/measurements/add';
   static const String water = '/water';
   static const String waterReport = '/water/report';
+  static const String assignedWorkouts = '/assigned-workouts';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -221,6 +223,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final workout = state.extra as Map<String, dynamic>;
           return WorkoutDetailScreen(workout: workout);
         },
+      ),
+
+      // ── Assigned Workouts (Bana Özel Atananlar) ──
+      GoRoute(
+        path: AppRoutes.assignedWorkouts,
+        name: 'assigned-workouts',
+        builder: (context, state) => const AssignedWorkoutsScreen(),
       ),
 
       // ── Activity Log ──

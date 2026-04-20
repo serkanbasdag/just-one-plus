@@ -196,6 +196,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               if (index == 0) {
                 // KENDİ RUTİNİM → My Workouts sayfasına git
                 context.push(AppRoutes.myWorkouts);
+              } else if (index == 1) {
+                // BANA ÖZEL ATANANLAR → Assigned Workouts sayfasına git
+                context.push(AppRoutes.assignedWorkouts);
               } else if (index == 2) {
                 // FAVORİLERİM → Favorilerim sayfasına git
                 context.push(AppRoutes.favorites);
@@ -203,7 +206,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 // AKTİVİTE GÜNLÜĞÜM → Activity Log sayfasına git
                 context.push(AppRoutes.activityLog);
               }
-              // Diğer kartlar ileride eklenecek
             },
             child: _buildActionCard(
               title: item['title'] as String,

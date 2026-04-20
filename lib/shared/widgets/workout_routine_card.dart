@@ -25,6 +25,8 @@ class WorkoutRoutineCard extends StatelessWidget {
   final VoidCallback? onFavoriteTap;
   final bool showFavoriteButton;
   final String? subtitle; // Tarih / kaynak bilgisi (Activity Log)
+  final bool isNew; // "YENİ" badge göster (Atanmış antrenmanlar)
+  final String? assignerInfo; // Atayan kişi bilgisi (ör: "👤 Eğitmen Serkan")
 
   const WorkoutRoutineCard({
     super.key,
@@ -40,6 +42,8 @@ class WorkoutRoutineCard extends StatelessWidget {
     this.onFavoriteTap,
     this.showFavoriteButton = true,
     this.subtitle,
+    this.isNew = false,
+    this.assignerInfo,
   });
 
   @override
@@ -119,6 +123,39 @@ class WorkoutRoutineCard extends StatelessWidget {
                     ),
                   ),
 
+                // ── 3.5. Katman: "YENİ" Badge ──
+                if (isNew)
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF00E5FF), Color(0xFF00B8D4)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF00E5FF).withOpacity(0.45),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: const Text(
+                        'YENİ',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.black,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+
                 // ── 4. Katman: Veri Yerleşimi ──
                 Positioned(
                   bottom: 16,
@@ -176,6 +213,10 @@ class WorkoutRoutineCard extends StatelessWidget {
                           if (exerciseCount != null && exerciseCount! > 0)
                             _buildInfoChip(Icons.fitness_center_rounded,
                                 '$exerciseCount Egzersiz'),
+                          // Atayan Kişi Bilgisi
+                          if (assignerInfo != null)
+                            _buildInfoChip(Icons.person_rounded,
+                                assignerInfo!),
                         ],
                       ),
                     ],

@@ -305,11 +305,11 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Serkan Başdağ',
+                Text(widget.workout['assignerName'] as String? ?? 'Serkan Başdağ',
                   style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700,
                       color: Colors.black)),
                 const SizedBox(height: 2),
-                Text('Kişisel Antrenör',
+                Text(widget.workout['assignerRole'] as String? ?? 'Kişisel Antrenör',
                   style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
               ],
             ),

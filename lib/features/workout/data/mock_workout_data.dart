@@ -421,6 +421,10 @@ abstract final class MockWorkoutData {
       estimatedMinutes: 50,
       difficulty: 'Orta Seviye',
       isFromTrainer: true,
+      assignerName: 'Serkan Başdağ',
+      assignerRole: 'Eğitmen',
+      assignedDate: DateTime(2026, 4, 18),
+      isRead: false,
       exercises: [
         ExerciseWithSets(
           exercise: exercises[0], // Bench Press
@@ -490,6 +494,10 @@ abstract final class MockWorkoutData {
       estimatedMinutes: 45,
       difficulty: 'İleri Seviye',
       isFromTrainer: true,
+      assignerName: 'Serkan Başdağ',
+      assignerRole: 'Eğitmen',
+      assignedDate: DateTime(2026, 4, 15),
+      isRead: true,
       exercises: [
         ExerciseWithSets(
           exercise: exercises[1], // Squat
@@ -536,7 +544,7 @@ abstract final class MockWorkoutData {
         ),
       ],
     ),
-    const WorkoutSessionModel(
+    WorkoutSessionModel(
       id: 'tw-003',
       title: 'Kişisel Program C',
       subtitle: '40 dk • Orta Seviye',
@@ -544,8 +552,47 @@ abstract final class MockWorkoutData {
       estimatedMinutes: 40,
       difficulty: 'Orta Seviye',
       isFromTrainer: true,
+      assignerName: 'Ayşe Yılmaz',
+      assignerRole: 'Eğitmen',
+      assignedDate: DateTime(2026, 4, 20),
+      isRead: false,
+    ),
+    WorkoutSessionModel(
+      id: 'tw-004',
+      title: 'Sistem Önerisi: HIIT',
+      subtitle: '25 dk • Yüksek Yoğunluk',
+      imageAsset: 'assets/images/bg3.jpg',
+      estimatedMinutes: 25,
+      difficulty: 'Yüksek Yoğunluk',
+      isFromTrainer: true,
+      assignerName: 'Just One+',
+      assignerRole: 'Sistem',
+      assignedDate: DateTime(2026, 4, 19),
+      isRead: false,
     ),
   ];
+
+  // ═══════════════════════════════════════════════════
+  // ATANMIŞ ANTRENMAN SERVİSİ (DB-Ready Async API)
+  // ═══════════════════════════════════════════════════
+
+  /// Kullanıcıya atanmış tüm antrenmanları döndürür.
+  /// İleride Supabase RPC çağrısıyla değiştirilecek.
+  static Future<List<WorkoutSessionModel>> getAssignedWorkouts() async {
+    // Network gecikmesi simülasyonu
+    await Future.delayed(const Duration(milliseconds: 400));
+    return List<WorkoutSessionModel>.from(trainerWorkouts);
+  }
+
+  /// Belirli bir atanmış antrenmanı okundu olarak işaretler.
+  /// İleride Supabase UPDATE çağrısıyla değiştirilecek.
+  static Future<void> markWorkoutAsRead(String id) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    final index = trainerWorkouts.indexWhere((w) => w.id == id);
+    if (index != -1) {
+      trainerWorkouts[index] = trainerWorkouts[index].copyWith(isRead: true);
+    }
+  }
 
   // ═══════════════════════════════════════════════════
   // ÖRNEK SET VERİSİ (Ghost Data demo)
