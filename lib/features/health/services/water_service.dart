@@ -217,18 +217,7 @@ class WaterService {
   /// İleride Supabase'den çekilecek.
   Future<List<DailyWaterStat>> getWeeklyWaterStats() async {
     try {
-      // TODO: Supabase entegrasyonunda burası:
-      // final now = DateTime.now();
-      // final weekAgo = now.subtract(const Duration(days: 6));
-      // final response = await supabase
-      //     .from('daily_water_stats')
-      //     .select()
-      //     .eq('user_id', userId)
-      //     .gte('date', weekAgo.toIso8601String())
-      //     .order('date', ascending: true);
       await Future.delayed(const Duration(milliseconds: 500));
-
-      // Mock: Son 7 günün verileri
       return const [
         DailyWaterStat(dayLabel: 'Pzt', consumed: 3200, target: 3000),
         DailyWaterStat(dayLabel: 'Sal', consumed: 1500, target: 3000),
@@ -242,6 +231,124 @@ class WaterService {
       return [];
     }
   }
+
+  /// Tam sayfa rapor dashboard'u için kapsamlı veri döner.
+  ///
+  /// Haftalık, aylık ve yıllık grafik verileri + özet metrikler.
+  Future<WaterReportData> getWaterReportStats() async {
+    try {
+      await Future.delayed(const Duration(milliseconds: 600));
+
+      // ── Haftalık (7 gün) ──
+      const weeklyStats = [
+        DailyWaterStat(dayLabel: 'Pzt', consumed: 3200, target: 3000),
+        DailyWaterStat(dayLabel: 'Sal', consumed: 1500, target: 3000),
+        DailyWaterStat(dayLabel: 'Çar', consumed: 2800, target: 3000),
+        DailyWaterStat(dayLabel: 'Per', consumed: 3000, target: 3000),
+        DailyWaterStat(dayLabel: 'Cum', consumed: 2100, target: 3000),
+        DailyWaterStat(dayLabel: 'Cmt', consumed: 3500, target: 3000),
+        DailyWaterStat(dayLabel: 'Paz', consumed: 1250, target: 3000),
+      ];
+
+      // ── Aylık (30 gün trend + takvim) ──
+      final now = DateTime(2026, 4, 19);
+      final monthlyDaily = List.generate(30, (i) {
+        final date = now.subtract(Duration(days: 29 - i));
+        final consumed = [
+          2800, 3100, 2200, 3000, 2500, 1800, 3200,
+          2900, 2100, 3500, 2700, 1500, 3000, 2400,
+          3100, 2000, 2600, 3300, 2800, 1900, 3000,
+          2500, 3200, 2100, 2800, 3500, 2400, 3000,
+          2700, 1250,
+        ][i];
+        return MonthlyDayData(
+          date: date,
+          consumed: consumed,
+          target: 3000,
+        );
+      });
+
+      // ── Yıllık (12 ay ortalamaları) ──
+      const yearlyStats = [
+        DailyWaterStat(dayLabel: 'Oca', consumed: 2200, target: 3000),
+        DailyWaterStat(dayLabel: 'Şub', consumed: 2400, target: 3000),
+        DailyWaterStat(dayLabel: 'Mar', consumed: 2600, target: 3000),
+        DailyWaterStat(dayLabel: 'Nis', consumed: 2450, target: 3000),
+        DailyWaterStat(dayLabel: 'May', consumed: 2800, target: 3000),
+        DailyWaterStat(dayLabel: 'Haz', consumed: 3100, target: 3000),
+        DailyWaterStat(dayLabel: 'Tem', consumed: 3400, target: 3000),
+        DailyWaterStat(dayLabel: 'Ağu', consumed: 3200, target: 3000),
+        DailyWaterStat(dayLabel: 'Eyl', consumed: 2900, target: 3000),
+        DailyWaterStat(dayLabel: 'Eki', consumed: 2700, target: 3000),
+        DailyWaterStat(dayLabel: 'Kas', consumed: 2500, target: 3000),
+        DailyWaterStat(dayLabel: 'Ara', consumed: 2300, target: 3000),
+      ];
+
+      return WaterReportData(
+        weeklyStats: weeklyStats,
+        monthlyDaily: monthlyDaily,
+        yearlyStats: yearlyStats,
+        streakDays: 5,
+        averageMl: 2450,
+        totalLitres: 72.5,
+        recordMl: 3500,
+      );
+    } catch (_) {
+      return const WaterReportData(
+        weeklyStats: [],
+        monthlyDaily: [],
+        yearlyStats: [],
+        streakDays: 0,
+        averageMl: 0,
+        totalLitres: 0,
+        recordMl: 0,
+      );
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// MONTHLY DAY DATA MODEL
+// ═══════════════════════════════════════════════════
+
+/// Aylık takvim + trend grafiği için tek gün verisi.
+class MonthlyDayData {
+  final DateTime date;
+  final int consumed;
+  final int target;
+
+  const MonthlyDayData({
+    required this.date,
+    required this.consumed,
+    required this.target,
+  });
+
+  bool get targetReached => consumed >= target;
+}
+
+// ═══════════════════════════════════════════════════
+// WATER REPORT DATA MODEL
+// ═══════════════════════════════════════════════════
+
+/// Tam sayfa rapor dashboard'u için kapsamlı veri modeli.
+class WaterReportData {
+  final List<DailyWaterStat> weeklyStats;
+  final List<MonthlyDayData> monthlyDaily;
+  final List<DailyWaterStat> yearlyStats;
+  final int streakDays;
+  final int averageMl;
+  final double totalLitres;
+  final int recordMl;
+
+  const WaterReportData({
+    required this.weeklyStats,
+    required this.monthlyDaily,
+    required this.yearlyStats,
+    required this.streakDays,
+    required this.averageMl,
+    required this.totalLitres,
+    required this.recordMl,
+  });
 }
 
 // ═══════════════════════════════════════════════════
