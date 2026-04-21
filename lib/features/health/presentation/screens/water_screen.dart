@@ -270,14 +270,12 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00E5FF)
-                            .withOpacity((0.15 * _glowAnimation.value).clamp(0.0, 1.0)),
+                        color: Color.fromRGBO(0, 229, 255, (0.15 * _glowAnimation.value).clamp(0.0, 1.0)),
                         blurRadius: 60,
                         spreadRadius: 10,
                       ),
                       BoxShadow(
-                        color: const Color(0xFF00BCD4)
-                            .withOpacity((0.08 * _glowAnimation.value).clamp(0.0, 1.0)),
+                        color: Color.fromRGBO(0, 188, 212, (0.08 * _glowAnimation.value).clamp(0.0, 1.0)),
                         blurRadius: 100,
                         spreadRadius: 20,
                       ),
@@ -301,8 +299,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
                     // ── Su damlası ikonu ──
                     Icon(
                       Icons.water_drop_rounded,
-                      color: const Color(0xFF00E5FF)
-                          .withOpacity((0.6 + 0.4 * _glowAnimation.value).clamp(0.0, 1.0)),
+                      color: Color.fromRGBO(0, 229, 255, (0.6 + 0.4 * _glowAnimation.value).clamp(0.0, 1.0)),
                       size: 28,
                     ),
                     const SizedBox(height: 8),
@@ -667,10 +664,10 @@ class _NeonRingPainter extends CustomPainter {
         startAngle: startAngle,
         endAngle: startAngle + sweepAngle,
         colors: [
-          const Color(0xFF00E5FF).withOpacity(0.0),
-          const Color(0xFF00E5FF).withOpacity((0.3 * glowIntensity).clamp(0.0, 1.0)),
-          const Color(0xFF00BCD4).withOpacity((0.4 * glowIntensity).clamp(0.0, 1.0)),
-          const Color(0xFF00E5FF).withOpacity((0.3 * glowIntensity).clamp(0.0, 1.0)),
+          const Color.fromRGBO(0, 229, 255, 0.0),
+          Color.fromRGBO(0, 229, 255, (0.3 * glowIntensity).clamp(0.0, 1.0)),
+          Color.fromRGBO(0, 188, 212, (0.4 * glowIntensity).clamp(0.0, 1.0)),
+          Color.fromRGBO(0, 229, 255, (0.3 * glowIntensity).clamp(0.0, 1.0)),
         ],
         stops: const [0.0, 0.3, 0.7, 1.0],
         // ignore: prefer_const_constructors
@@ -720,7 +717,7 @@ class _NeonRingPainter extends CustomPainter {
     final tipX = center.dx + radius * math.cos(startAngle + sweepAngle);
     final tipY = center.dy + radius * math.sin(startAngle + sweepAngle);
     final tipGlow = Paint()
-      ..color = const Color(0xFF00E5FF).withOpacity((0.8 * glowIntensity).clamp(0.0, 1.0))
+      ..color = Color.fromRGBO(0, 229, 255, (0.8 * glowIntensity).clamp(0.0, 1.0))
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
     canvas.drawCircle(Offset(tipX, tipY), 6, tipGlow);
 
