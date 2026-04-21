@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/exercise_history_model.dart';
 import '../../data/mock_workout_data.dart';
@@ -198,16 +199,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           children: [
             // Arka plan görseli (model'den)
             if (hasImage)
-              Image.network(
-                _ex.imageUrl!,
+              CachedImage(
+                imageUrl: _ex.imageUrl!,
                 width: double.infinity,
                 height: 220,
                 fit: BoxFit.cover,
-                loadingBuilder: (ctx, child, progress) {
-                  if (progress == null) return child;
-                  return _buildImagePlaceholder();
-                },
-                errorBuilder: (_, __, ___) => _buildImagePlaceholder(),
+                placeholder: _buildImagePlaceholder(),
+                errorWidget: _buildImagePlaceholder(),
               )
             else
               _buildImagePlaceholder(),
@@ -450,26 +448,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           child: Stack(
             children: [
               if (hasAnatomicalImage)
-                Image.network(
-                  _ex.anatomicalImageUrl!,
+                CachedImage(
+                  imageUrl: _ex.anatomicalImageUrl!,
                   width: double.infinity,
                   height: 220,
                   fit: BoxFit.cover,
-                  loadingBuilder: (ctx, child, progress) {
-                    if (progress == null) return child;
-                    return Container(
-                      width: double.infinity,
-                      height: 220,
-                      color: Colors.grey.shade100,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.grey.shade300,
-                        ),
-                      ),
-                    );
-                  },
-                  errorBuilder: (_, __, ___) => _buildAnatomyPlaceholder(color),
+                  errorWidget: _buildAnatomyPlaceholder(color),
                 )
               else
                 _buildAnatomyPlaceholder(color),

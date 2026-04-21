@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
 import 'workout_detail_screen.dart';
@@ -353,8 +354,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
-                  ? Image.network(exercise.imageUrl!, width: 52, height: 52, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(Icons.fitness_center_rounded,
+                  ? CachedImage(
+                      imageUrl: exercise.imageUrl!, width: 52, height: 52, fit: BoxFit.cover,
+                      errorWidget: Icon(Icons.fitness_center_rounded,
                           color: AppColors.primary.withOpacity(0.5), size: 22))
                   : Icon(Icons.fitness_center_rounded,
                       color: AppColors.primary.withOpacity(0.5), size: 22),

@@ -54,19 +54,30 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // BODY — Sayfa indeksine göre içerik değişimi
+  // BODY — IndexedStack ile kalıcı sekme durumu
   // ═══════════════════════════════════════════════════
 
   Widget _buildBody() {
-    switch (_currentNavIndex) {
-      case 1: // Antrenman
-        return const WorkoutScreen();
-      case 3: // Profil
-        return const ProfileScreen();
-      case 0: // Ana Sayfa
-      default:
-        return _buildHomeContent();
-    }
+    return IndexedStack(
+      index: _currentNavIndex,
+      children: [
+        _buildHomeContent(),       // 0: Ana Sayfa
+        const WorkoutScreen(),     // 1: Antrenman
+        _buildCalendarPlaceholder(), // 2: Takvim (Placeholder)
+        const ProfileScreen(),     // 3: Profil
+      ],
+    );
+  }
+
+  Widget _buildCalendarPlaceholder() {
+    return const SafeArea(
+      child: Center(
+        child: Text(
+          'Takvim — Yakında',
+          style: TextStyle(color: Colors.white54, fontSize: 16),
+        ),
+      ),
+    );
   }
 
   /// Ana Sayfa dashboard içeriği.

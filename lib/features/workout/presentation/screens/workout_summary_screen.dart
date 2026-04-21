@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/workout_session_model.dart';
 import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
@@ -568,16 +569,16 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: ews.exercise.imageUrl != null
-                        ? ClipRRect(
+                        ? CachedImage(
+                            imageUrl: ews.exercise.imageUrl!,
+                            width: 46,
+                            height: 46,
+                            fit: BoxFit.cover,
                             borderRadius: BorderRadius.circular(12),
-                            child: Image.network(
-                              ews.exercise.imageUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.fitness_center_rounded,
-                                color: Colors.white.withOpacity(0.2),
-                                size: 20,
-                              ),
+                            errorWidget: Icon(
+                              Icons.fitness_center_rounded,
+                              color: Colors.white.withOpacity(0.2),
+                              size: 20,
                             ),
                           )
                         : Icon(

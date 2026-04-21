@@ -12,6 +12,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
@@ -690,9 +691,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         Container(width: 44, height: 44,
           decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
           child: item.exercise.imageUrl != null
-              ? ClipRRect(borderRadius: BorderRadius.circular(10),
-                  child: Image.network(item.exercise.imageUrl!, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 20)))
+              ? CachedImage(
+                  imageUrl: item.exercise.imageUrl!,
+                  width: 44, height: 44,
+                  fit: BoxFit.cover,
+                  borderRadius: BorderRadius.circular(10),
+                  errorWidget: Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 20))
               : Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 20)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -8,6 +8,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/presentation/widgets/cached_image.dart';
+
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/workout_session_model.dart';
 import '../../data/mock_workout_data.dart';
@@ -377,10 +379,12 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
                     height: 44,
                     color: Colors.black.withOpacity(0.05),
                     child: hasImage
-                        ? Image.network(
-                            alt.imageUrl!,
+                        ? CachedImage(
+                            imageUrl: alt.imageUrl!,
+                            width: 44,
+                            height: 44,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Icon(
+                            errorWidget: Icon(
                               Icons.fitness_center_rounded,
                               color: Colors.black.withOpacity(0.2),
                               size: 18,

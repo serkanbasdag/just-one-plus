@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../data/mock_workout_data.dart';
 import '../widgets/data_entry_drawer.dart';
@@ -453,34 +454,15 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
-                    ? Image.network(
-                        exercise.imageUrl!,
+                    ? CachedImage(
+                        imageUrl: exercise.imageUrl!,
                         width: 52,
                         height: 52,
                         fit: BoxFit.cover,
-                        loadingBuilder: (ctx, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: AppColors.primary.withOpacity(0.15),
-                            child: Center(
-                              child: SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1.5,
-                                  color: AppColors.primary.withOpacity(0.5),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                        errorBuilder: (_, __, ___) => Container(
-                          color: AppColors.primary.withOpacity(0.15),
-                          child: Icon(
-                            _getEquipmentIcon(exercise.equipment),
-                            color: AppColors.primary.withOpacity(0.5),
-                            size: 22,
-                          ),
+                        errorWidget: Icon(
+                          _getEquipmentIcon(exercise.equipment),
+                          color: AppColors.primary.withOpacity(0.5),
+                          size: 22,
                         ),
                       )
                     : Icon(

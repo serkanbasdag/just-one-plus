@@ -7,6 +7,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/presentation/widgets/cached_image.dart';
+
 import '../../domain/models/workout_session_model.dart';
 import '../widgets/data_entry_drawer.dart';
 
@@ -92,11 +94,12 @@ class ExerciseListItem extends StatelessWidget {
                 height: 44,
                 color: Colors.black.withOpacity(0.05),
                 child: hasImage
-                    ? Image.network(
-                        exercise.imageUrl!,
+                    ? CachedImage(
+                        imageUrl: exercise.imageUrl!,
+                        width: 44,
+                        height: 44,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            _buildPlaceholderIcon(),
+                        errorWidget: _buildPlaceholderIcon(),
                       )
                     : _buildPlaceholderIcon(),
               ),

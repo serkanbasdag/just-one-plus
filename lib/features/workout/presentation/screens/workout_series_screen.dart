@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
 import 'exercise_detail_screen.dart';
 
@@ -168,11 +169,12 @@ class WorkoutSeriesScreen extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: imageUrl.isNotEmpty
-                      ? Image.network(imageUrl,
+                      ? CachedImage(
+                          imageUrl: imageUrl,
                           width: 52,
                           height: 52,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Icon(
+                          errorWidget: Icon(
                               Icons.fitness_center_rounded,
                               color: Colors.grey.shade400,
                               size: 22))
