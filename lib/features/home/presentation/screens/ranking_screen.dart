@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Liderlik Tablosu Ekranı
-// Faz 9.25.1: Glassmorphism, baş harf avatarlar,
-// podyum stili ve premium dark mode cila.
+// Faz 9.25.2: Elite UI/UX — Monokrom, minimalist,
+// tipografi-odaklı Claude Design prensibi.
 // ─────────────────────────────────────────────────────
 
 import 'dart:ui';
@@ -47,29 +47,12 @@ extension LeaderboardPeriodX on LeaderboardPeriod {
 // INITIALS HELPER
 // ═══════════════════════════════════════════════════
 
-/// Kullanıcının ad-soyadından baş harfleri üretir.
-/// Örn: "Serkan Başdağ" → "SB", "Emre" → "E"
 String _getInitials(String fullName) {
   final parts = fullName.trim().split(RegExp(r'\s+'));
   if (parts.length >= 2) {
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
   return parts[0].isNotEmpty ? parts[0][0].toUpperCase() : '?';
-}
-
-/// Baş harfe göre tutarlı gradient rengi döner.
-const _avatarGradients = [
-  [Color(0xFF1A3A5C), Color(0xFF0D1F33)], // Koyu mavi
-  [Color(0xFF2D1B4E), Color(0xFF1A0F2E)], // Koyu mor
-  [Color(0xFF1B3A2F), Color(0xFF0F2A1E)], // Koyu yeşil
-  [Color(0xFF3A1B2D), Color(0xFF2E0F1A)], // Koyu bordo
-  [Color(0xFF2D3A1B), Color(0xFF1E2A0F)], // Koyu zeytin
-  [Color(0xFF1B2D3A), Color(0xFF0F1E2E)], // Koyu çelik
-];
-
-List<Color> _avatarGradientFor(String name) {
-  final index = name.hashCode.abs() % _avatarGradients.length;
-  return _avatarGradients[index];
 }
 
 // ═══════════════════════════════════════════════════
@@ -85,13 +68,11 @@ class RankingScreen extends ConsumerStatefulWidget {
 
 class _RankingScreenState extends ConsumerState<RankingScreen>
     with SingleTickerProviderStateMixin {
-  // ── State ──
   LeaderboardPeriod _selectedPeriod = LeaderboardPeriod.monthly;
-  DateTime _selectedDate = DateTime(2026, 4); // Nisan 2026
+  DateTime _selectedDate = DateTime(2026, 4);
   LeaderboardResult? _result;
   bool _isLoading = true;
 
-  // ── Ay isimleri ──
   static const _monthNames = [
     '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
     'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
@@ -151,7 +132,6 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
     }
   }
 
-  // ── "Nasıl Puan Kazanılır?" bottom sheet ──
   void _showInfoSheet() {
     showModalBottomSheet(
       context: context,
@@ -168,24 +148,14 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
       body: SafeArea(
         child: Stack(
           children: [
-            // ── Ana İçerik ──
             Column(
               children: [
-                // ── App Bar ──
                 _buildAppBar(),
-
-                // ── Segmented Control ──
                 _buildSegmentedControl(),
-
                 const SizedBox(height: 12),
-
-                // ── Tarih Seçici ──
                 if (_selectedPeriod != LeaderboardPeriod.allTime)
                   _buildDateSelector(),
-
                 const SizedBox(height: 4),
-
-                // ── Liderlik Listesi ──
                 Expanded(
                   child: _isLoading
                       ? _buildLoadingState()
@@ -193,14 +163,12 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
                 ),
               ],
             ),
-
-            // ── Alt Sabit Glassmorphism Kullanıcı Kartı ──
             if (_result != null && !_isLoading)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: _buildGlassUserCard(),
+                child: _buildStickyCard(),
               ),
           ],
         ),
@@ -217,7 +185,6 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          // Geri butonu
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
             child: Container(
@@ -226,38 +193,23 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
               decoration: BoxDecoration(
                 color: AppColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.border,
-                  width: 0.5,
-                ),
+                border: Border.all(color: AppColors.border, width: 0.5),
               ),
-              child: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
-                size: 16,
-              ),
+              child: const Icon(Icons.arrow_back_ios_new_rounded,
+                  color: Colors.white, size: 16),
             ),
           ),
           const SizedBox(width: 14),
-          // Başlık
           Expanded(
-            child: Row(
-              children: [
-                const Icon(Icons.emoji_events_rounded,
-                    color: Color(0xFFFFD700), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  'Liderlik Tablosu',
-                  style: GoogleFonts.outfit(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
+            child: Text(
+              'Liderlik Tablosu',
+              style: GoogleFonts.outfit(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
             ),
           ),
-          // Bilgi butonu
           GestureDetector(
             onTap: _showInfoSheet,
             child: Container(
@@ -266,16 +218,10 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
               decoration: BoxDecoration(
                 color: AppColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.border,
-                  width: 0.5,
-                ),
+                border: Border.all(color: AppColors.border, width: 0.5),
               ),
-              child: const Icon(
-                Icons.info_outline_rounded,
-                color: AppColors.onBackgroundSubtle,
-                size: 18,
-              ),
+              child: const Icon(Icons.info_outline_rounded,
+                  color: AppColors.onBackgroundSubtle, size: 18),
             ),
           ),
         ],
@@ -402,10 +348,10 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
   }
 
   // ═══════════════════════════════════════════════════
-  // GLASSMORPHISM BOTTOM STICKY USER CARD
+  // STICKY BOTTOM CARD — Minimalist Glassmorphism
   // ═══════════════════════════════════════════════════
 
-  Widget _buildGlassUserCard() {
+  Widget _buildStickyCard() {
     final user = _result!.currentUser;
     final entry = user.entry;
 
@@ -413,13 +359,13 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.04),
-            border: Border(
+            color: Colors.white.withOpacity(0.03),
+            border: const Border(
               top: BorderSide(
-                color: const Color(0xFF2DD4BF).withOpacity(0.2),
-                width: 0.5,
+                color: Color(0xFF222222),
+                width: 0.3,
               ),
             ),
           ),
@@ -427,56 +373,48 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
             top: false,
             child: Row(
               children: [
-                // Sıra numarası
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: const Color(0xFF2DD4BF).withOpacity(0.12),
-                      width: 0.5,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '#${entry.rank}',
-                      style: GoogleFonts.outfit(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
                 // Avatar
                 _buildAvatar(entry, radius: 19),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 // İsim + Motivasyon
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        entry.fullName,
-                        style: GoogleFonts.outfit(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+                      Row(
+                        children: [
+                          Text(
+                            '#${entry.rank}',
+                            style: GoogleFonts.outfit(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              entry.fullName,
+                              style: GoogleFonts.outfit(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                       if (user.pointsToNextRank > 0) ...[
                         const SizedBox(height: 3),
                         Text(
-                          'Bir üst sıraya çıkmak için ${user.pointsToNextRank} puan kaldı!',
+                          'Bir üst sıraya çıkmak için ${user.pointsToNextRank} puan kaldı',
                           style: GoogleFonts.inter(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w400,
                             fontStyle: FontStyle.italic,
-                            color: Colors.white.withOpacity(0.3),
+                            color: Colors.grey[600],
                             height: 1.3,
                           ),
                         ),
@@ -484,23 +422,15 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                // Puan + Trend
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${entry.score}',
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF2DD4BF),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    _buildTrendBadge(entry.trend, entry.trendValue),
-                  ],
+                const SizedBox(width: 12),
+                // Puan
+                Text(
+                  '${entry.score}',
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                 ),
               ],
             ),
@@ -529,7 +459,6 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
     }
 
     return ListView.builder(
-      // Alt sticky kart için boşluk bırak
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
       physics: const BouncingScrollPhysics(),
       itemCount: entries.length,
@@ -539,8 +468,6 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
           entry: entry,
           index: index,
           isLast: index == entries.length - 1,
-          buildAvatar: _buildAvatar,
-          buildTrendBadge: _buildTrendBadge,
         );
       },
     );
@@ -579,37 +506,28 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
   }
 
   // ═══════════════════════════════════════════════════
-  // AVATAR BUILDER — Baş Harf Avatarları
+  // AVATAR — Monokrom Baş Harf
   // ═══════════════════════════════════════════════════
 
   Widget _buildAvatar(LeaderboardEntry entry, {double radius = 20}) {
-    // Gerçek fotoğraf varsa ve maskelenmemişse göster
     if (!entry.isMasked && entry.avatarUrl != null) {
       return CircleAvatar(
         radius: radius,
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: Colors.grey[900],
         backgroundImage: NetworkImage(entry.avatarUrl!),
       );
     }
 
-    // Baş harf avatarı
-    final displayName =
-        entry.isMasked ? maskName(entry.fullName) : entry.fullName;
     final initials = entry.isMasked ? '?' : _getInitials(entry.fullName);
-    final gradient = _avatarGradientFor(displayName);
 
     return Container(
       width: radius * 2,
       height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradient,
-        ),
+        color: const Color(0xFF161616),
         border: Border.all(
-          color: Colors.white.withOpacity(0.06),
+          color: const Color(0xFF2A2A2A),
           width: 0.5,
         ),
       ),
@@ -617,97 +535,59 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
         child: Text(
           initials,
           style: GoogleFonts.outfit(
-            fontSize: radius * 0.75,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withOpacity(0.7),
+            fontSize: radius * 0.72,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withOpacity(0.75),
+            letterSpacing: 0.5,
           ),
         ),
       ),
     );
   }
-
-  // ═══════════════════════════════════════════════════
-  // TREND BADGE — Kompakt
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildTrendBadge(String trend, int trendValue,
-      {bool isLarge = false}) {
-    if (trend == 'stable' || trendValue == 0) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.horizontal_rule_rounded,
-            size: 10,
-            color: AppColors.onBackgroundMuted.withOpacity(0.35),
-          ),
-        ],
-      );
-    }
-
-    final isUp = trend == 'up';
-    final color = isUp ? const Color(0xFF2DD4BF) : const Color(0xFFEF4444);
-    final icon = isUp
-        ? Icons.arrow_upward_rounded
-        : Icons.arrow_downward_rounded;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 11, color: color),
-        const SizedBox(width: 1),
-        Text(
-          '$trendValue',
-          style: GoogleFonts.inter(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 // ═══════════════════════════════════════════════════
-// LEADERBOARD TILE — Temiz, divider-ayrımlı tasarım
+// LEADERBOARD TILE — Elite Minimalist
 // ═══════════════════════════════════════════════════
 
 class _LeaderboardTile extends StatelessWidget {
   final LeaderboardEntry entry;
   final int index;
   final bool isLast;
-  final Widget Function(LeaderboardEntry, {double radius}) buildAvatar;
-  final Widget Function(String, int, {bool isLarge}) buildTrendBadge;
 
   const _LeaderboardTile({
     required this.entry,
     required this.index,
     required this.isLast,
-    required this.buildAvatar,
-    required this.buildTrendBadge,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isTopThree = index < 3;
     final displayName =
         entry.isMasked ? maskName(entry.fullName) : entry.fullName;
+    final initials = entry.isMasked ? '?' : _getInitials(entry.fullName);
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           child: Row(
             children: [
-              // ── Sıra numarası ──
+              // ── Sıra numarası (sadece tipografi) ──
               SizedBox(
-                width: 32,
-                child: Center(child: _buildRankNumber(index)),
+                width: 30,
+                child: Text(
+                  (index + 1).toString().padLeft(2, '0'),
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _rankTextColor(index),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
-              // ── Avatar ──
-              buildAvatar(entry, radius: 20),
+              // ── Monokrom Avatar ──
+              _buildMonoAvatar(entry, initials),
               const SizedBox(width: 12),
               // ── İsim ──
               Expanded(
@@ -715,16 +595,16 @@ class _LeaderboardTile extends StatelessWidget {
                   displayName,
                   style: GoogleFonts.outfit(
                     fontSize: 14,
-                    fontWeight: isTopThree ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: index < 3 ? FontWeight.w600 : FontWeight.w500,
                     color: entry.isMasked
-                        ? AppColors.onBackgroundMuted
-                        : Colors.white,
+                        ? Colors.grey[600]
+                        : Colors.white.withOpacity(index < 3 ? 1.0 : 0.85),
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
-              // ── Puan + Trend (sağ tarafa taşındı) ──
+              // ── Puan + Trend (sağ taraf) ──
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -732,119 +612,102 @@ class _LeaderboardTile extends StatelessWidget {
                   Text(
                     '${entry.score}',
                     style: GoogleFonts.outfit(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: isTopThree
-                          ? _medalColor(index)
-                          : AppColors.onBackgroundMedium,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white.withOpacity(0.9),
                     ),
                   ),
-                  const SizedBox(height: 1),
-                  buildTrendBadge(entry.trend, entry.trendValue),
+                  const SizedBox(height: 2),
+                  _buildTrend(entry.trend, entry.trendValue),
                 ],
               ),
             ],
           ),
         ),
-        // ── İnce Divider ──
         if (!isLast)
           Divider(
             height: 1,
-            thickness: 0.4,
-            color: AppColors.onBackgroundMuted.withOpacity(0.08),
+            thickness: 0.3,
+            color: Colors.white.withOpacity(0.04),
           ),
       ],
     );
   }
 
-  Widget _buildRankNumber(int index) {
-    if (index < 3) {
-      // ── Premium Podyum Madalyaları ──
-      final colors = _medalGradient(index);
-      return Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors,
-          ),
-          shape: BoxShape.circle,
-          boxShadow: [
-            // Dış ışıma — madalyanın parlaması
-            BoxShadow(
-              color: colors[0].withOpacity(0.35),
-              blurRadius: 10,
-              spreadRadius: 1,
-              offset: const Offset(0, 2),
-            ),
-            BoxShadow(
-              color: colors[0].withOpacity(0.15),
-              blurRadius: 20,
-              spreadRadius: -2,
-            ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            '${index + 1}',
-            style: GoogleFonts.outfit(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: index == 1 ? const Color(0xFF1A1A1A) : Colors.black,
-            ),
-          ),
-        ),
+  /// Sıra numarası rengi — sadece top 3 için soluk metalik tonlar.
+  Color _rankTextColor(int index) {
+    switch (index) {
+      case 0:
+        return const Color(0xFFCDB46C); // Soluk altın
+      case 1:
+        return const Color(0xFF9A9A9A); // Soluk gümüş
+      case 2:
+        return const Color(0xFF9A7B56); // Soluk bronz
+      default:
+        return Colors.grey[700]!;
+    }
+  }
+
+  /// Monokrom baş harf avatarı.
+  Widget _buildMonoAvatar(LeaderboardEntry entry, String initials) {
+    if (!entry.isMasked && entry.avatarUrl != null) {
+      return CircleAvatar(
+        radius: 18,
+        backgroundColor: Colors.grey[900],
+        backgroundImage: NetworkImage(entry.avatarUrl!),
       );
     }
 
-    return Text(
-      '${entry.rank}',
-      style: GoogleFonts.outfit(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.onBackgroundMuted,
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF161616),
+        border: Border.all(
+          color: const Color(0xFF2A2A2A),
+          width: 0.5,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: GoogleFonts.outfit(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withOpacity(0.75),
+            letterSpacing: 0.5,
+          ),
+        ),
       ),
     );
   }
 
-  List<Color> _medalGradient(int index) {
-    switch (index) {
-      case 0: // Altın — parlak, sıcak
-        return const [
-          Color(0xFFFFE066),
-          Color(0xFFFFD700),
-          Color(0xFFDAA520),
-        ];
-      case 1: // Gümüş — soğuk parlaklık
-        return const [
-          Color(0xFFE8E8E8),
-          Color(0xFFC0C0C0),
-          Color(0xFF9A9A9A),
-        ];
-      case 2: // Bronz — zengin bakır
-        return const [
-          Color(0xFFE8A96C),
-          Color(0xFFCD7F32),
-          Color(0xFFA0622E),
-        ];
-      default:
-        return [AppColors.onBackgroundMuted, AppColors.onBackgroundMuted];
+  /// Trend oku — arka plansız, sadece soluk renkli yazı.
+  Widget _buildTrend(String trend, int trendValue) {
+    if (trend == 'stable' || trendValue == 0) {
+      return Text(
+        '—',
+        style: GoogleFonts.inter(
+          fontSize: 10,
+          color: Colors.grey[700],
+        ),
+      );
     }
-  }
 
-  Color _medalColor(int index) {
-    switch (index) {
-      case 0:
-        return const Color(0xFFFFD700);
-      case 1:
-        return const Color(0xFFC0C0C0);
-      case 2:
-        return const Color(0xFFCD7F32);
-      default:
-        return AppColors.onBackgroundMuted;
-    }
+    final isUp = trend == 'up';
+    final color = isUp ? Colors.green[400]! : Colors.red[400]!;
+    final arrow = isUp ? '↑' : '↓';
+
+    return Text(
+      '$arrow $trendValue',
+      style: GoogleFonts.inter(
+        fontSize: 10,
+        fontWeight: FontWeight.w600,
+        color: color,
+        letterSpacing: 0.5,
+      ),
+    );
   }
 }
 
@@ -866,7 +729,6 @@ class _InfoBottomSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Handle
           Container(
             margin: const EdgeInsets.only(top: 12),
             width: 40,
@@ -877,67 +739,39 @@ class _InfoBottomSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-
-          // Başlık
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.emoji_events_rounded,
-                  color: Color(0xFFFFD700), size: 22),
-              const SizedBox(width: 8),
-              Text(
-                'Nasıl Puan Kazanılır?',
-                style: GoogleFonts.outfit(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-            ],
+          Text(
+            'Nasıl Puan Kazanılır?',
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 24),
-
-          // Puan listesi
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
               physics: const BouncingScrollPhysics(),
               child: Column(
                 children: [
-                  _infoRow(Icons.fitness_center_rounded,
-                      'Antrenman Tamamla', '+50 puan',
-                      color: const Color(0xFF2DD4BF)),
-                  _infoRow(Icons.local_fire_department_rounded,
-                      'Günlük Streak Koru', '+20 puan',
-                      color: const Color(0xFFFF6B6B)),
-                  _infoRow(Icons.water_drop_rounded,
-                      'Su Hedefini Tamamla', '+10 puan',
-                      color: const Color(0xFF60A5FA)),
-                  _infoRow(Icons.straighten_rounded,
-                      'Ölçüm Girişi Yap', '+15 puan',
-                      color: const Color(0xFFA78BFA)),
-                  _infoRow(Icons.task_alt_rounded,
-                      'Görev Tamamla', '+25 puan',
-                      color: const Color(0xFFFBBF24)),
-                  _infoRow(Icons.calendar_month_rounded,
-                      'Aylık Mücadele Kazan', '+100 puan',
-                      color: const Color(0xFF34D399)),
+                  _infoRow('Antrenman Tamamla', '+50'),
+                  _infoRow('Günlük Streak Koru', '+20'),
+                  _infoRow('Su Hedefini Tamamla', '+10'),
+                  _infoRow('Ölçüm Girişi Yap', '+15'),
+                  _infoRow('Görev Tamamla', '+25'),
+                  _infoRow('Aylık Mücadele Kazan', '+100'),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.border,
-                        width: 0.5,
-                      ),
+                      border: Border.all(color: AppColors.border, width: 0.5),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.shield_rounded,
-                            color: AppColors.onBackgroundMuted.withOpacity(0.5),
-                            size: 18),
+                        Icon(Icons.shield_outlined,
+                            color: Colors.grey[600], size: 16),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -945,7 +779,7 @@ class _InfoBottomSheet extends StatelessWidget {
                             'Maskelenmiş hesaplar listede anonim görünür.',
                             style: GoogleFonts.inter(
                               fontSize: 12,
-                              color: AppColors.onBackgroundMuted,
+                              color: Colors.grey[600],
                               height: 1.5,
                             ),
                           ),
@@ -962,55 +796,29 @@ class _InfoBottomSheet extends StatelessWidget {
     );
   }
 
-  Widget _infoRow(IconData icon, String title, String points,
-      {required Color color}) {
+  Widget _infoRow(String title, String points) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: color.withOpacity(0.1),
-            width: 0.6,
-          ),
-        ),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 18),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 title,
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.onBackgroundMedium,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.white.withOpacity(0.7),
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                points,
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
+            Text(
+              points,
+              style: GoogleFonts.outfit(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.white.withOpacity(0.9),
               ),
             ),
           ],
