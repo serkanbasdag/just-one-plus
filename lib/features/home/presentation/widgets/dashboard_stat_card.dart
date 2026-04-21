@@ -81,7 +81,7 @@ class DashboardStatCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Icon(icon, color: AppColors.primary, size: 24),
+                Icon(icon, color: Colors.white.withOpacity(0.45), size: 22),
                 const SizedBox(width: 4),
                 Text(
                   value,

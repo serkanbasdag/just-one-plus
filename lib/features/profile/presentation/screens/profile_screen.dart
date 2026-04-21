@@ -250,7 +250,7 @@ class ProfileScreen extends ConsumerWidget {
           child: _buildStatCard(
             title: 'Kalori (Kcal)',
             value: _formatNumber(MockUserData.totalCalories),
-            valueColor: const Color(0xFFE53935),
+            valueColor: Colors.white.withOpacity(0.7),
           ),
         ),
         const SizedBox(width: 10),
@@ -326,7 +326,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget _buildActionsMenu(BuildContext context, AsyncValue<String?> lastDateAsync) {
     final items = [
       const _ActionItem(
-        icon: Icons.card_membership_rounded,
+        icon: Icons.card_membership_outlined,
         title: 'Üyelik Bilgilerim',
         route: AppRoutes.membership,
       ),
@@ -336,7 +336,7 @@ class ProfileScreen extends ConsumerWidget {
         route: AppRoutes.reports,
       ),
       _ActionItem(
-        icon: Icons.straighten_rounded,
+        icon: Icons.straighten_outlined,
         title: 'Ölçümlerim',
         route: AppRoutes.measurements,
         subtitle: lastDateAsync.when(
@@ -346,7 +346,7 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
       const _ActionItem(
-        icon: Icons.emoji_events_rounded,
+        icon: Icons.emoji_events_outlined,
         title: 'Sıralama & Topluluk',
         route: AppRoutes.ranking,
       ),

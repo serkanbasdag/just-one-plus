@@ -48,7 +48,7 @@ Future<void> main() async {
   debugPrint('🚀 Supabase bağlantısı kuruldu.');
 
   // Uygulama başladı log'u
-  debugPrint('✅ Just One+ başlatılıyor...');
+  debugPrint('Just One+ başlatılıyor...');
 
   // Uygulamayı başlat — ProviderScope ile sarmalanmış
   runApp(

@@ -346,7 +346,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
                     Text(
                       _waterData.remaining > 0
                           ? '${_waterData.remaining} ml kaldı'
-                          : '🎉 Hedefine ulaştın!',
+                          : 'Hedefine ulaştın!',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,

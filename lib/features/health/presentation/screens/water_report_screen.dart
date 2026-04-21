@@ -521,19 +521,19 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
           children: [
             Expanded(
               child: _buildGamifiedCard(
-                emoji: '🔥',
+                icon: Icons.local_fire_department_outlined,
                 title: 'Ateş Serisi',
                 value: '${_data.streakDays} Gün',
-                accent: const Color(0xFFFF6B35),
+                accent: Colors.white.withOpacity(0.12),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _buildGamifiedCard(
-                emoji: '📈',
+                icon: Icons.trending_up_rounded,
                 title: 'Ortalama',
                 value: '${_data.averageMl} ml/gün',
-                accent: _neonCyan,
+                accent: _neonCyan.withOpacity(0.15),
               ),
             ),
           ],
@@ -543,19 +543,19 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
           children: [
             Expanded(
               child: _buildGamifiedCard(
-                emoji: '💧',
+                icon: Icons.water_drop_outlined,
                 title: 'Toplam Tüketim',
                 value: '${_data.totalLitres} Litre',
-                accent: const Color(0xFF40C4FF),
+                accent: Colors.white.withOpacity(0.10),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _buildGamifiedCard(
-                emoji: '🏆',
+                icon: Icons.emoji_events_outlined,
                 title: 'Rekor Gün',
                 value: '${(_data.recordMl / 1000).toStringAsFixed(1)} Litre',
-                accent: const Color(0xFFFFD700),
+                accent: Colors.white.withOpacity(0.10),
               ),
             ),
           ],
@@ -565,7 +565,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
   }
 
   Widget _buildGamifiedCard({
-    required String emoji,
+    required IconData icon,
     required String title,
     required String value,
     required Color accent,
@@ -576,22 +576,15 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
         color: Colors.grey[900],
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: accent.withOpacity(0.12),
-          width: 1,
+          color: accent,
+          width: 0.5,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withOpacity(0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Emoji ──
-          Text(emoji, style: const TextStyle(fontSize: 22)),
+          // ── Minimalist İkon (emoji yerine) ──
+          Icon(icon, size: 22, color: Colors.white.withOpacity(0.45)),
           const SizedBox(height: 10),
           // ── Başlık ──
           Text(

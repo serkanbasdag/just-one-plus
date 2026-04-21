@@ -178,7 +178,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
         backgroundColor: AppColors.surfaceHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Antrenman Tamamlandı! 💪',
+          'Antrenman Tamamlandı!',
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.w700,

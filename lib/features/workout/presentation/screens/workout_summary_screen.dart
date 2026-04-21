@@ -432,7 +432,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             final elapsed = _formatDuration(_d.elapsed);
             Share.share(
               'Just One+ ile "${_d.workout.title}" antrenmanını tamamladım! '
-              'Süre: $elapsed, Ağırlık: ${_totalWeight.toStringAsFixed(0)} Kg 💪🔥',
+              'Süre: $elapsed, Ağırlık: ${_totalWeight.toStringAsFixed(0)} Kg',
             );
           },
           icon: const Icon(Icons.ios_share_rounded, size: 16),

@@ -133,10 +133,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
                   color: Colors.white,
                 ),
               ),
-              TextSpan(
-                text: ' 👋',
-                style: GoogleFonts.inter(fontSize: 22),
-              ),
+              // El sallama ikonu kaldırıldı — premium minimalizm
             ],
           ),
         ),
@@ -173,17 +170,17 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
 
   Widget _buildStreakCalendar() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.primary.withOpacity(0.08),
-          width: 1,
+          color: AppColors.primary.withOpacity(0.06),
+          width: 0.5,
         ),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: List.generate(7, (index) {
           final isCompleted = _streakDays[index];
           final isToday = index == _todayIndex;
@@ -217,10 +214,10 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
         ),
         const SizedBox(height: 8),
 
-        // ── Streak dairesi ──
+        // ── Streak dairesi ── (%15 küçültülmüş)
         Container(
-          width: isToday ? 32 : 28,
-          height: isToday ? 32 : 28,
+          width: isToday ? 27 : 24,
+          height: isToday ? 27 : 24,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: isCompleted ? AppColors.primary : Colors.transparent,
@@ -236,8 +233,9 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           child: isCompleted
               ? Icon(
                   Icons.check_rounded,
-                  size: isToday ? 16 : 14,
+                  size: isToday ? 13 : 11,
                   color: Colors.black,
+                  weight: 300,
                 )
               : null,
         ),
@@ -254,14 +252,14 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       children: [
         Expanded(
           child: DashboardStatCard(
-            icon: Icons.local_fire_department_rounded,
+            icon: Icons.local_fire_department_outlined,
             value: '5',
             title: 'HAFTALIK SERİ',
             onTap: () => context.push(AppRoutes.streak),
             onInfoTap: () => showStatInfoModal(
               context,
               title: 'Haftalık Seri',
-              icon: Icons.local_fire_department_rounded,
+              icon: Icons.local_fire_department_outlined,
               description:
                   'Haftalık antrenman serini koru!\nHer hafta en az bir antrenman yaparak serini sürdür ve rekorunu kır.',
             ),
@@ -270,14 +268,14 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: DashboardStatCard(
-            icon: Icons.task_alt_rounded,
+            icon: Icons.check_circle_outline_rounded,
             value: '3/7',
             title: 'GÖREVLER',
             onTap: () => context.push(AppRoutes.quests),
             onInfoTap: () => showStatInfoModal(
               context,
               title: 'Görevler',
-              icon: Icons.task_alt_rounded,
+              icon: Icons.check_circle_outline_rounded,
               description:
                   'Haftalık görevlerini tamamla, ödüller kazan!\n7 görevin 3\'ünü tamamladın, harika gidiyorsun!',
             ),
@@ -286,14 +284,14 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: DashboardStatCard(
-            icon: Icons.emoji_events_rounded,
+            icon: Icons.emoji_events_outlined,
             value: '#12',
             title: 'SIRALAMA',
             onTap: () => context.push(AppRoutes.ranking),
             onInfoTap: () => showStatInfoModal(
               context,
               title: 'Sıralama',
-              icon: Icons.emoji_events_rounded,
+              icon: Icons.emoji_events_outlined,
               description:
                   'Topluluktaki sıralamana göz at!\nDaha çok antrenman yaparak zirveye tırman.',
             ),
@@ -337,16 +335,17 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              // Alt kısma doğru karartma gradienti
+              // Alt kısma doğru güçlü karartma gradienti — premium okunabilirlik
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
                   Colors.transparent,
-                  Colors.black.withOpacity(0.3),
-                  Colors.black.withOpacity(0.85),
+                  Colors.black.withOpacity(0.15),
+                  Colors.black.withOpacity(0.55),
+                  Colors.black.withOpacity(0.92),
                 ],
-                stops: const [0.3, 0.6, 1.0],
+                stops: const [0.15, 0.4, 0.65, 1.0],
               ),
             ),
             padding: const EdgeInsets.all(24),
@@ -374,27 +373,31 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // ── Başla butonu ──
+                // ── Başla butonu (premium outline) ──
                 SizedBox(
                   width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
+                  height: 42,
+                  child: OutlinedButton(
                     onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(
+                        color: Colors.white24,
+                        width: 1,
+                      ),
+                      backgroundColor: Colors.white.withOpacity(0.08),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     child: Text(
                       'Başla',
                       style: GoogleFonts.outfit(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
-                        letterSpacing: 0.3,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
                       ),
                     ),
                   ),
@@ -476,76 +479,72 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     return Container(
       width: 260,
       decoration: BoxDecoration(
-        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.primary.withOpacity(0.08),
-          width: 1,
+          color: Colors.white.withOpacity(0.06),
+          width: 0.5,
         ),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            // ── Üst: Görsel (%60) ──
-            Expanded(
-              flex: 6,
-              child: Container(
-                width: double.infinity,
+            // ── Tam kaplama görsel ──
+            Image.asset(
+              imagePath,
+              fit: BoxFit.cover,
+            ),
+
+            // ── Alt gradient overlay — metin okunabilirliği ──
+            Positioned.fill(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage(imagePath),
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                // Altta hafif karartma
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        AppColors.surface.withOpacity(0.8),
-                      ],
-                      stops: const [0.5, 1.0],
-                    ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.15),
+                      Colors.black.withOpacity(0.75),
+                      Colors.black.withOpacity(0.92),
+                    ],
+                    stops: const [0.2, 0.45, 0.7, 1.0],
                   ),
                 ),
               ),
             ),
 
-            // ── Alt: Başlık + alt açıklama (%40) ──
-            Expanded(
-              flex: 4,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        height: 1.3,
-                      ),
+            // ── Alt: Başlık + alt açıklama (görsel üzerinde) ──
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      height: 1.3,
                     ),
-                    const Spacer(),
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.primary.withOpacity(0.6),
-                      ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.white.withOpacity(0.55),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],
