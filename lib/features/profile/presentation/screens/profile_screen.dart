@@ -345,6 +345,11 @@ class ProfileScreen extends ConsumerWidget {
           error: (_, __) => null,
         ),
       ),
+      const _ActionItem(
+        icon: Icons.emoji_events_rounded,
+        title: 'Sıralama & Topluluk',
+        route: AppRoutes.ranking,
+      ),
     ];
 
     return Container(
