@@ -1,8 +1,10 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Liderlik Tablosu Ekranı
-// Faz 9.25: Dinamik filtreli, trend oklu, kişi bazlı
-// maskeleme ve motivasyon destekli premium leaderboard.
+// Faz 9.25.1: Glassmorphism, baş harf avatarlar,
+// podyum stili ve premium dark mode cila.
 // ─────────────────────────────────────────────────────
+
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +41,35 @@ extension LeaderboardPeriodX on LeaderboardPeriod {
         return 'allTime';
     }
   }
+}
+
+// ═══════════════════════════════════════════════════
+// INITIALS HELPER
+// ═══════════════════════════════════════════════════
+
+/// Kullanıcının ad-soyadından baş harfleri üretir.
+/// Örn: "Serkan Başdağ" → "SB", "Emre" → "E"
+String _getInitials(String fullName) {
+  final parts = fullName.trim().split(RegExp(r'\s+'));
+  if (parts.length >= 2) {
+    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+  }
+  return parts[0].isNotEmpty ? parts[0][0].toUpperCase() : '?';
+}
+
+/// Baş harfe göre tutarlı gradient rengi döner.
+const _avatarGradients = [
+  [Color(0xFF1A3A5C), Color(0xFF0D1F33)], // Koyu mavi
+  [Color(0xFF2D1B4E), Color(0xFF1A0F2E)], // Koyu mor
+  [Color(0xFF1B3A2F), Color(0xFF0F2A1E)], // Koyu yeşil
+  [Color(0xFF3A1B2D), Color(0xFF2E0F1A)], // Koyu bordo
+  [Color(0xFF2D3A1B), Color(0xFF1E2A0F)], // Koyu zeytin
+  [Color(0xFF1B2D3A), Color(0xFF0F1E2E)], // Koyu çelik
+];
+
+List<Color> _avatarGradientFor(String name) {
+  final index = name.hashCode.abs() % _avatarGradients.length;
+  return _avatarGradients[index];
 }
 
 // ═══════════════════════════════════════════════════
@@ -135,29 +166,42 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
-            // ── App Bar ──
-            _buildAppBar(),
+            // ── Ana İçerik ──
+            Column(
+              children: [
+                // ── App Bar ──
+                _buildAppBar(),
 
-            // ── Segmented Control ──
-            _buildSegmentedControl(),
+                // ── Segmented Control ──
+                _buildSegmentedControl(),
 
-            const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-            // ── Tarih Seçici ──
-            if (_selectedPeriod != LeaderboardPeriod.allTime)
-              _buildDateSelector(),
+                // ── Tarih Seçici ──
+                if (_selectedPeriod != LeaderboardPeriod.allTime)
+                  _buildDateSelector(),
 
-            const SizedBox(height: 8),
+                const SizedBox(height: 4),
 
-            // ── Sabit Kullanıcı Kartı ──
-            if (_result != null && !_isLoading) _buildCurrentUserCard(),
-
-            // ── Liderlik Listesi ──
-            Expanded(
-              child: _isLoading ? _buildLoadingState() : _buildLeaderboardList(),
+                // ── Liderlik Listesi ──
+                Expanded(
+                  child: _isLoading
+                      ? _buildLoadingState()
+                      : _buildLeaderboardList(),
+                ),
+              ],
             ),
+
+            // ── Alt Sabit Glassmorphism Kullanıcı Kartı ──
+            if (_result != null && !_isLoading)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _buildGlassUserCard(),
+              ),
           ],
         ),
       ),
@@ -358,109 +402,110 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
   }
 
   // ═══════════════════════════════════════════════════
-  // CURRENT USER STICKY CARD
+  // GLASSMORPHISM BOTTOM STICKY USER CARD
   // ═══════════════════════════════════════════════════
 
-  Widget _buildCurrentUserCard() {
+  Widget _buildGlassUserCard() {
     final user = _result!.currentUser;
     final entry = user.entry;
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0A1A4A),
-            Color(0xFF050E2D),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFF1A2E6A).withOpacity(0.5),
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF00072D).withOpacity(0.5),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: const Color(0xFF1A3A8A).withOpacity(0.08),
-            blurRadius: 40,
-            spreadRadius: -4,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Sıra numarası
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: Text(
-                '#${entry.rank}',
-                style: GoogleFonts.outfit(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.04),
+            border: Border(
+              top: BorderSide(
+                color: const Color(0xFF2DD4BF).withOpacity(0.2),
+                width: 0.5,
               ),
             ),
           ),
-          const SizedBox(width: 14),
-          // Avatar
-          _buildAvatar(entry, radius: 22),
-          const SizedBox(width: 12),
-          // İsim + Motivasyon
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: SafeArea(
+            top: false,
+            child: Row(
               children: [
-                Text(
-                  entry.fullName,
-                  style: GoogleFonts.outfit(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${entry.score} puan',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.onBackgroundSubtle,
-                  ),
-                ),
-                if (user.pointsToNextRank > 0) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Bir üst sıraya çıkmak için ${user.pointsToNextRank} puan kaldı!',
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      fontStyle: FontStyle.italic,
-                      color: const Color(0xFF5B8DEF).withOpacity(0.7),
+                // Sıra numarası
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.06),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFF2DD4BF).withOpacity(0.12),
+                      width: 0.5,
                     ),
                   ),
-                ],
+                  child: Center(
+                    child: Text(
+                      '#${entry.rank}',
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Avatar
+                _buildAvatar(entry, radius: 19),
+                const SizedBox(width: 10),
+                // İsim + Motivasyon
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        entry.fullName,
+                        style: GoogleFonts.outfit(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (user.pointsToNextRank > 0) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Bir üst sıraya çıkmak için ${user.pointsToNextRank} puan kaldı!',
+                          style: GoogleFonts.inter(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w400,
+                            fontStyle: FontStyle.italic,
+                            color: Colors.white.withOpacity(0.3),
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Puan + Trend
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${entry.score}',
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF2DD4BF),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    _buildTrendBadge(entry.trend, entry.trendValue),
+                  ],
+                ),
               ],
             ),
           ),
-          // Trend oku
-          _buildTrendBadge(entry.trend, entry.trendValue, isLarge: true),
-        ],
+        ),
       ),
     );
   }
@@ -484,7 +529,8 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      // Alt sticky kart için boşluk bırak
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
       physics: const BouncingScrollPhysics(),
       itemCount: entries.length,
       itemBuilder: (context, index) {
@@ -492,6 +538,7 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
         return _LeaderboardTile(
           entry: entry,
           index: index,
+          isLast: index == entries.length - 1,
           buildAvatar: _buildAvatar,
           buildTrendBadge: _buildTrendBadge,
         );
@@ -532,51 +579,69 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
   }
 
   // ═══════════════════════════════════════════════════
-  // AVATAR BUILDER
+  // AVATAR BUILDER — Baş Harf Avatarları
   // ═══════════════════════════════════════════════════
 
   Widget _buildAvatar(LeaderboardEntry entry, {double radius = 20}) {
-    // Masked → varsayılan silüet ikon
-    if (entry.isMasked || entry.avatarUrl == null) {
+    // Gerçek fotoğraf varsa ve maskelenmemişse göster
+    if (!entry.isMasked && entry.avatarUrl != null) {
       return CircleAvatar(
         radius: radius,
         backgroundColor: AppColors.surfaceHigh,
-        child: Icon(
-          Icons.person_rounded,
-          size: radius * 1.1,
-          color: AppColors.onBackgroundMuted.withOpacity(0.4),
-        ),
+        backgroundImage: NetworkImage(entry.avatarUrl!),
       );
     }
 
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: AppColors.surfaceHigh,
-      backgroundImage: NetworkImage(entry.avatarUrl!),
+    // Baş harf avatarı
+    final displayName =
+        entry.isMasked ? maskName(entry.fullName) : entry.fullName;
+    final initials = entry.isMasked ? '?' : _getInitials(entry.fullName);
+    final gradient = _avatarGradientFor(displayName);
+
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gradient,
+        ),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.06),
+          width: 0.5,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: GoogleFonts.outfit(
+            fontSize: radius * 0.75,
+            fontWeight: FontWeight.w700,
+            color: Colors.white.withOpacity(0.7),
+          ),
+        ),
+      ),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // TREND BADGE
+  // TREND BADGE — Kompakt
   // ═══════════════════════════════════════════════════
 
   Widget _buildTrendBadge(String trend, int trendValue,
       {bool isLarge = false}) {
     if (trend == 'stable' || trendValue == 0) {
-      return Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: isLarge ? 8 : 6,
-          vertical: isLarge ? 4 : 2,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.onBackgroundMuted.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(
-          Icons.remove_rounded,
-          size: isLarge ? 16 : 12,
-          color: AppColors.onBackgroundMuted.withOpacity(0.5),
-        ),
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.horizontal_rule_rounded,
+            size: 10,
+            color: AppColors.onBackgroundMuted.withOpacity(0.35),
+          ),
+        ],
       );
     }
 
@@ -586,48 +651,39 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
         ? Icons.arrow_upward_rounded
         : Icons.arrow_downward_rounded;
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isLarge ? 8 : 6,
-        vertical: isLarge ? 4 : 3,
-      ),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.15), width: 0.5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: isLarge ? 14 : 11, color: color),
-          const SizedBox(width: 2),
-          Text(
-            '$trendValue',
-            style: GoogleFonts.inter(
-              fontSize: isLarge ? 12 : 10,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 11, color: color),
+        const SizedBox(width: 1),
+        Text(
+          '$trendValue',
+          style: GoogleFonts.inter(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            color: color,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
 // ═══════════════════════════════════════════════════
-// LEADERBOARD TILE (Extracted Widget)
+// LEADERBOARD TILE — Temiz, divider-ayrımlı tasarım
 // ═══════════════════════════════════════════════════
 
 class _LeaderboardTile extends StatelessWidget {
   final LeaderboardEntry entry;
   final int index;
+  final bool isLast;
   final Widget Function(LeaderboardEntry, {double radius}) buildAvatar;
   final Widget Function(String, int, {bool isLarge}) buildTrendBadge;
 
   const _LeaderboardTile({
     required this.entry,
     required this.index,
+    required this.isLast,
     required this.buildAvatar,
     required this.buildTrendBadge,
   });
@@ -638,98 +694,95 @@ class _LeaderboardTile extends StatelessWidget {
     final displayName =
         entry.isMasked ? maskName(entry.fullName) : entry.fullName;
 
-    return AnimatedContainer(
-      duration: Duration(milliseconds: 300 + index * 20),
-      curve: Curves.easeOut,
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: isTopThree
-            ? AppColors.surfaceHighest.withOpacity(0.7)
-            : AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isTopThree
-              ? _medalColor(index).withOpacity(0.15)
-              : AppColors.border.withOpacity(0.4),
-          width: 0.6,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              // ── Sıra numarası ──
+              SizedBox(
+                width: 32,
+                child: Center(child: _buildRankNumber(index)),
+              ),
+              const SizedBox(width: 12),
+              // ── Avatar ──
+              buildAvatar(entry, radius: 20),
+              const SizedBox(width: 12),
+              // ── İsim ──
+              Expanded(
+                child: Text(
+                  displayName,
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    fontWeight: isTopThree ? FontWeight.w700 : FontWeight.w500,
+                    color: entry.isMasked
+                        ? AppColors.onBackgroundMuted
+                        : Colors.white,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              // ── Puan + Trend (sağ tarafa taşındı) ──
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${entry.score}',
+                    style: GoogleFonts.outfit(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: isTopThree
+                          ? _medalColor(index)
+                          : AppColors.onBackgroundMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  buildTrendBadge(entry.trend, entry.trendValue),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          // ── Sıra numarası + Trend ──
-          SizedBox(
-            width: 36,
-            child: Column(
-              children: [
-                _buildRankNumber(index),
-                const SizedBox(height: 3),
-                buildTrendBadge(entry.trend, entry.trendValue),
-              ],
-            ),
+        // ── İnce Divider ──
+        if (!isLast)
+          Divider(
+            height: 1,
+            thickness: 0.4,
+            color: AppColors.onBackgroundMuted.withOpacity(0.08),
           ),
-          const SizedBox(width: 12),
-          // ── Avatar ──
-          buildAvatar(entry, radius: 20),
-          const SizedBox(width: 12),
-          // ── İsim ──
-          Expanded(
-            child: Text(
-              displayName,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: isTopThree ? FontWeight.w700 : FontWeight.w500,
-                color: entry.isMasked
-                    ? AppColors.onBackgroundMuted
-                    : Colors.white,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          // ── Puan ──
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.04),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              '${entry.score}',
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: isTopThree
-                    ? _medalColor(index)
-                    : AppColors.onBackgroundSubtle,
-              ),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 
   Widget _buildRankNumber(int index) {
     if (index < 3) {
-      // Altın / Gümüş / Bronz madalya
+      // ── Premium Podyum Madalyaları ──
+      final colors = _medalGradient(index);
       return Container(
-        width: 28,
-        height: 28,
+        width: 30,
+        height: 30,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              _medalColor(index),
-              _medalColor(index).withOpacity(0.6),
-            ],
+            colors: colors,
           ),
           shape: BoxShape.circle,
           boxShadow: [
+            // Dış ışıma — madalyanın parlaması
             BoxShadow(
-              color: _medalColor(index).withOpacity(0.3),
-              blurRadius: 8,
+              color: colors[0].withOpacity(0.35),
+              blurRadius: 10,
+              spreadRadius: 1,
               offset: const Offset(0, 2),
+            ),
+            BoxShadow(
+              color: colors[0].withOpacity(0.15),
+              blurRadius: 20,
+              spreadRadius: -2,
             ),
           ],
         ),
@@ -739,7 +792,7 @@ class _LeaderboardTile extends StatelessWidget {
             style: GoogleFonts.outfit(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: Colors.black,
+              color: index == 1 ? const Color(0xFF1A1A1A) : Colors.black,
             ),
           ),
         ),
@@ -756,14 +809,39 @@ class _LeaderboardTile extends StatelessWidget {
     );
   }
 
+  List<Color> _medalGradient(int index) {
+    switch (index) {
+      case 0: // Altın — parlak, sıcak
+        return const [
+          Color(0xFFFFE066),
+          Color(0xFFFFD700),
+          Color(0xFFDAA520),
+        ];
+      case 1: // Gümüş — soğuk parlaklık
+        return const [
+          Color(0xFFE8E8E8),
+          Color(0xFFC0C0C0),
+          Color(0xFF9A9A9A),
+        ];
+      case 2: // Bronz — zengin bakır
+        return const [
+          Color(0xFFE8A96C),
+          Color(0xFFCD7F32),
+          Color(0xFFA0622E),
+        ];
+      default:
+        return [AppColors.onBackgroundMuted, AppColors.onBackgroundMuted];
+    }
+  }
+
   Color _medalColor(int index) {
     switch (index) {
       case 0:
-        return const Color(0xFFFFD700); // Altın
+        return const Color(0xFFFFD700);
       case 1:
-        return const Color(0xFFC0C0C0); // Gümüş
+        return const Color(0xFFC0C0C0);
       case 2:
-        return const Color(0xFFCD7F32); // Bronz
+        return const Color(0xFFCD7F32);
       default:
         return AppColors.onBackgroundMuted;
     }
