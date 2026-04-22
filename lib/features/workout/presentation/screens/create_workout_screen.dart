@@ -77,7 +77,8 @@ class RestItem extends WorkoutBuilderItem {
 
 class CreateWorkoutScreen extends StatefulWidget {
   final bool isEditMode;
-  const CreateWorkoutScreen({super.key, this.isEditMode = false});
+  final Map<String, dynamic>? existingWorkout;
+  const CreateWorkoutScreen({super.key, this.isEditMode = false, this.existingWorkout});
 
   @override
   State<CreateWorkoutScreen> createState() => _CreateWorkoutScreenState();
@@ -122,9 +123,27 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(
-      text: 'Antrenmanım_${DateFormat('ddMMyyyy').format(DateTime.now())}',
-    );
+    final existing = widget.existingWorkout;
+    if (existing != null) {
+      _nameController = TextEditingController(text: existing['name'] as String? ?? '');
+      _descController.text = existing['description'] as String? ?? '';
+      final wt = existing['workoutType'];
+      _workoutType = (wt is int) ? wt : 0;
+      _selectedSeviye = existing['seviye'] as String? ?? 'Başlangıç';
+      final odak = existing['odakBolge'];
+      if (odak is List) {
+        _selectedOdakBolge
+          ..clear()
+          ..addAll(odak.cast<String>());
+      }
+      _selectedHedef = existing['hedef'] as String? ?? 'Kilo Vermek';
+      _selectedKategori = existing['kategori'] as String? ?? 'Kuvvet';
+      _selectedSure = existing['sure'] as int? ?? 10;
+    } else {
+      _nameController = TextEditingController(
+        text: 'Antrenmanım_${DateFormat('ddMMyyyy').format(DateTime.now())}',
+      );
+    }
   }
 
   @override
@@ -723,40 +742,55 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   Widget _buildExerciseCard(ExerciseItem item, int index) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.06))),
-      child: Row(children: [
-        ReorderableDragStartListener(
-          index: index,
-          child: const Padding(
-            padding: EdgeInsets.only(right: 10),
-            child: Icon(Icons.menu_rounded, color: Colors.white24, size: 20),
+    return GestureDetector(
+      onTap: () async {
+        final result = await showDataEntryDrawer(
+          context,
+          exerciseName: item.exercise.name,
+          currentData: item.entryData,
+        );
+        if (result != null && mounted) {
+          setState(() {
+            _items[index] = ExerciseItem(exercise: item.exercise, entryData: result);
+          });
+          _markDirty();
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withOpacity(0.06))),
+        child: Row(children: [
+          ReorderableDragStartListener(
+            index: index,
+            child: const Padding(
+              padding: EdgeInsets.only(right: 10),
+              child: Icon(Icons.menu_rounded, color: Colors.white24, size: 20),
+            ),
           ),
-        ),
-        Container(width: 44, height: 44,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
-          child: item.exercise.imageUrl != null
-              ? CachedImage(
-                  imageUrl: item.exercise.imageUrl!,
-                  width: 44, height: 44,
-                  fit: BoxFit.cover,
-                  borderRadius: BorderRadius.circular(10),
-                  errorWidget: const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20))
-              : const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20)),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item.exercise.name, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
-              maxLines: 1, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 2),
-          Text(item.summary, style: GoogleFonts.inter(fontSize: 12, color: Colors.white38)),
-        ])),
-        GestureDetector(onTap: () => _duplicateItem(index),
-            child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
-      ]),
+          Container(width: 44, height: 44,
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
+            child: item.exercise.imageUrl != null
+                ? CachedImage(
+                    imageUrl: item.exercise.imageUrl!,
+                    width: 44, height: 44,
+                    fit: BoxFit.cover,
+                    borderRadius: BorderRadius.circular(10),
+                    errorWidget: const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20))
+                : const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.exercise.name, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            Text(item.summary, style: GoogleFonts.inter(fontSize: 12, color: Colors.white38)),
+          ])),
+          GestureDetector(onTap: () => _duplicateItem(index),
+              child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
+        ]),
+      ),
     );
   }
 

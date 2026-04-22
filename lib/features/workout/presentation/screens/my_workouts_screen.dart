@@ -6,13 +6,16 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
+import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
 import '../../../../shared/widgets/workout_routine_card.dart';
 import '../../data/mock_workout_data.dart';
+import 'create_workout_screen.dart';
 import 'workout_detail_screen.dart';
 
 class MyWorkoutsScreen extends StatefulWidget {
@@ -215,7 +218,36 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                       typeIcon = Icons.format_list_bulleted;
                     }
 
-                    return WorkoutRoutineCard(
+                    return Slidable(
+                      endActionPane: ActionPane(
+                        motion: const BehindMotion(),
+                        extentRatio: 0.4,
+                        children: [
+                          SlidableAction(
+                            onPressed: (_) => _editWorkout(workout),
+                            backgroundColor: AppColors.surfaceHighest,
+                            foregroundColor: Colors.white,
+                            icon: Icons.edit_rounded,
+                            label: 'Düzenle',
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(12),
+                              bottomLeft: Radius.circular(12),
+                            ),
+                          ),
+                          SlidableAction(
+                            onPressed: (_) => _confirmDelete(workout, name),
+                            backgroundColor: Colors.red[800]!,
+                            foregroundColor: Colors.white,
+                            icon: Icons.delete_outline_rounded,
+                            label: 'Sil',
+                            borderRadius: const BorderRadius.only(
+                              topRight: Radius.circular(12),
+                              bottomRight: Radius.circular(12),
+                            ),
+                          ),
+                        ],
+                      ),
+                      child: WorkoutRoutineCard(
                       title: name,
                       backgroundImage: bgImage,
                       durationMinutes: workout['sure'] as int?,
@@ -234,6 +266,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                           ),
                         );
                       },
+                    ),
                     );
                   },
                 ),
@@ -374,6 +407,42 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: const Duration(seconds: 2),
       ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // DÜZENLE — Edit Mode ile CreateWorkoutScreen'e git
+  // ═══════════════════════════════════════════════════
+
+  void _editWorkout(Map<String, dynamic> workout) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CreateWorkoutScreen(
+          isEditMode: true,
+          existingWorkout: workout,
+        ),
+      ),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SİL — Onay Modalı
+  // ═══════════════════════════════════════════════════
+
+  Future<void> _confirmDelete(Map<String, dynamic> workout, String name) async {
+    await showCustomConfirmDialog(
+      context: context,
+      title: 'Antrenmanı Sil',
+      subtitle: '"$name" antrenmanını silmek\nistediğine emin misin?',
+      primaryButtonText: 'SİL',
+      onPrimaryPressed: () {
+        setState(() {
+          MockWorkoutData.myWorkouts.remove(workout);
+        });
+        _showFavSnackBar('$name silindi', Icons.delete_outline_rounded);
+      },
     );
   }
 

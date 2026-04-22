@@ -31,7 +31,7 @@ Future<void> showCustomConfirmDialog({
     context: context,
     barrierColor: Colors.black.withOpacity(0.5),
     builder: (ctx) => Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFF1E1E1E),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
       ),
@@ -47,7 +47,7 @@ Future<void> showCustomConfirmDialog({
               style: GoogleFonts.outfit(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: Colors.black,
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 10),
@@ -58,7 +58,7 @@ Future<void> showCustomConfirmDialog({
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: Colors.grey.shade600,
+                color: Colors.white54,
                 height: 1.4,
               ),
             ),
@@ -74,8 +74,8 @@ Future<void> showCustomConfirmDialog({
                   onPrimaryPressed();
                 },
                 style: TextButton.styleFrom(
-                  backgroundColor: Colors.grey.shade200,
-                  foregroundColor: Colors.black,
+                  backgroundColor: Colors.white.withOpacity(0.1),
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -100,9 +100,9 @@ Future<void> showCustomConfirmDialog({
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
-                  color: Colors.grey.shade500,
+                  color: Colors.white38,
                   decoration: TextDecoration.underline,
-                  decorationColor: Colors.grey.shade400,
+                  decorationColor: Colors.white24,
                 ),
               ),
             ),

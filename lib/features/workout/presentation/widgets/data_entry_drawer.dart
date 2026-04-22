@@ -120,9 +120,12 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1A1A),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(
+          top: BorderSide(color: Colors.white.withOpacity(0.06)),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -143,7 +146,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.12),
+                    color: Colors.white.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -161,7 +164,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
                       style: GoogleFonts.outfit(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -171,12 +174,12 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.06),
+                        color: Colors.white.withOpacity(0.06),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         Icons.close_rounded,
-                        color: Colors.black.withOpacity(0.5),
+                        color: Colors.white.withOpacity(0.5),
                         size: 20,
                       ),
                     ),
@@ -233,12 +236,12 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
               ),
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.black : Colors.transparent,
+                color: isSelected ? Colors.white : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isSelected
-                      ? Colors.black
-                      : Colors.black.withOpacity(0.15),
+                      ? Colors.white
+                      : Colors.white.withOpacity(0.15),
                   width: 1.5,
                 ),
               ),
@@ -248,7 +251,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : Colors.black54,
+                  color: isSelected ? Colors.black : Colors.white54,
                 ),
               ),
             ),
@@ -398,7 +401,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
           style: GoogleFonts.inter(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: Colors.black.withOpacity(0.4),
+            color: Colors.white.withOpacity(0.4),
             letterSpacing: 1.5,
           ),
         ),
@@ -425,7 +428,7 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
                   style: GoogleFonts.outfit(
                     fontSize: 48,
                     fontWeight: FontWeight.w800,
-                    color: Colors.black,
+                    color: Colors.white,
                     letterSpacing: -1,
                   ),
                 ),
@@ -482,8 +485,8 @@ class _DataEntryDrawerState extends State<_DataEntryDrawer> {
       child: ElevatedButton(
         onPressed: _save,
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
