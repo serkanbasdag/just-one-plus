@@ -39,6 +39,7 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _expandAnimation;
+  late Animation<double> _fadeAnimation;
 
   bool _isOpen = false;
   OverlayEntry? _overlayEntry;
@@ -66,11 +67,18 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
       vsync: this,
     );
 
-    // Spring physics hissi için eğri
+    // Spring physics hissi için eğri — scale/position için (overshoot OK)
     _expandAnimation = CurvedAnimation(
       parent: _controller,
       curve: Curves.elasticOut,
       reverseCurve: Curves.easeInBack,
+    );
+
+    // Opacity için güvenli eğri — asla 0..1 aralığını aşmaz
+    _fadeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOut,
+      reverseCurve: Curves.easeIn,
     );
   }
 
@@ -178,7 +186,7 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
               child: GestureDetector(
                 onTap: _close,
                 child: Container(
-                  color: Colors.black.withOpacity(0.7 * _expandAnimation.value),
+                  color: Colors.black.withOpacity(0.7 * _fadeAnimation.value),
                 ),
               ),
             ),
@@ -216,13 +224,15 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
       final x = centerX + radius * math.cos(angle) * progress - 28;
       final y = centerY + radius * math.sin(angle) * progress - 28;
 
+      final fadeProgress = _fadeAnimation.value;
+
       return Positioned(
         left: x,
         top: y,
         child: Transform.scale(
-          scale: progress,
+          scale: progress.clamp(0.0, 1.5),
           child: Opacity(
-            opacity: progress.clamp(0.0, 1.0),
+            opacity: fadeProgress.clamp(0.0, 1.0),
             child: _buildRadialButton(_items[index]),
           ),
         ),
