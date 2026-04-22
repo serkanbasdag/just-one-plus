@@ -7,6 +7,8 @@
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
 
+import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -404,68 +406,86 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   Widget _buildNameField() {
-    return TextField(
-      controller: _nameController,
-      onChanged: (_) { _markDirty(); setState(() {}); },
-      style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black),
-      decoration: InputDecoration(
-        hintText: 'Antrenman İsmi',
-        hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.grey.shade400),
-        filled: true, fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade200)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade200)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.black54)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: TextField(
+          controller: _nameController,
+          onChanged: (_) { _markDirty(); setState(() {}); },
+          style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'Antrenman İsmi',
+            hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.white38),
+            filled: true, fillColor: Colors.grey[900]!.withOpacity(0.55),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFF00E5CC), width: 1.2)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildDescField() {
-    return TextField(
-      controller: _descController, onChanged: (_) => _markDirty(), maxLines: 3,
-      style: GoogleFonts.inter(fontSize: 14, color: Colors.black),
-      decoration: InputDecoration(
-        hintText: 'Açıklama (opsiyonel)',
-        hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.grey.shade400),
-        filled: true, fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade200)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade200)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.black54)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: TextField(
+          controller: _descController, onChanged: (_) => _markDirty(), maxLines: 3,
+          style: GoogleFonts.inter(fontSize: 14, color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'Açıklama (opsiyonel)',
+            hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.white38),
+            filled: true, fillColor: Colors.grey[900]!.withOpacity(0.55),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFF00E5CC), width: 1.2)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildTypeSelector() {
-    return Row(
-      children: [
-        Expanded(child: _buildTypeButton('Liste', 0)),
-        const SizedBox(width: 12),
-        Expanded(child: _buildTypeButton('Sıralı', 1)),
-      ],
-    );
-  }
-
-  Widget _buildTypeButton(String label, int index) {
-    final isSelected = _workoutType == index;
-    return GestureDetector(
-      onTap: () { setState(() => _workoutType = index); _markDirty(); },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200), height: 46,
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: isSelected ? null : Border.all(color: AppColors.primary.withOpacity(0.3))),
-        child: Center(
-          child: Text(label,
-              style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.black : Colors.white))),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: CupertinoSlidingSegmentedControl<int>(
+        groupValue: _workoutType,
+        thumbColor: const Color(0xFF00E5CC),
+        backgroundColor: Colors.transparent,
+        padding: const EdgeInsets.all(2),
+        children: {
+          0: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+            child: Text('Liste',
+                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600,
+                    color: _workoutType == 0 ? Colors.black : Colors.white70)),
+          ),
+          1: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+            child: Text('Sıralı',
+                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600,
+                    color: _workoutType == 1 ? Colors.black : Colors.white70)),
+          ),
+        },
+        onValueChanged: (val) {
+          if (val != null) { setState(() => _workoutType = val); _markDirty(); }
+        },
       ),
     );
   }
@@ -572,12 +592,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150), height: 38,
               decoration: BoxDecoration(
-                color: s ? Colors.white : Colors.transparent,
+                color: s ? const Color(0xFF00E5CC) : Colors.white.withOpacity(0.04),
                 borderRadius: BorderRadius.circular(8),
-                border: s ? null : Border.all(color: AppColors.primary.withOpacity(0.25))),
+                border: s ? null : Border.all(color: Colors.white.withOpacity(0.08))),
               child: Center(child: Text(o, textAlign: TextAlign.center,
                   style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500,
-                      color: s ? Colors.black : AppColors.primary.withOpacity(0.7)))),
+                      color: s ? Colors.black : Colors.white70))),
             ),
           )));
           if (j < cols - 1) r.add(const SizedBox(width: 8));
@@ -599,7 +619,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       child: SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
         onPressed: active ? _goToStep2 : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: active ? Colors.white : AppColors.surfaceHigh,
+          backgroundColor: active ? const Color(0xFF00E5CC) : AppColors.surfaceHigh,
           foregroundColor: active ? Colors.black : Colors.grey.shade600,
           disabledBackgroundColor: AppColors.surfaceHigh,
           disabledForegroundColor: Colors.grey.shade600,
@@ -634,22 +654,28 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         Expanded(child: GestureDetector(
           onTap: _addExercise,
           child: Container(height: 50,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: const Color(0xFF00E5CC).withOpacity(0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF00E5CC).withOpacity(0.3))),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.fitness_center_rounded, color: Colors.black, size: 18),
+              const Icon(Icons.fitness_center_rounded, color: Color(0xFF00E5CC), size: 18),
               const SizedBox(width: 8),
-              Text('Egzersiz Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black)),
+              Text('Egzersiz Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF00E5CC))),
             ])),
         )),
         const SizedBox(width: 12),
         Expanded(child: GestureDetector(
           onTap: _addRest,
           child: Container(height: 50,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.06),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withOpacity(0.1))),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.timer_rounded, color: Colors.black, size: 18),
+              Icon(Icons.timer_rounded, color: Colors.white.withOpacity(0.7), size: 18),
               const SizedBox(width: 8),
-              Text('Dinlenme Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black)),
+              Text('Dinlenme Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white70)),
             ])),
         )),
       ]),
@@ -684,32 +710,35 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   Widget _buildExerciseCard(ExerciseItem item, int index) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Row(children: [
-        Icon(Icons.drag_handle_rounded, color: Colors.grey.shade300, size: 22),
+        Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22),
         const SizedBox(width: 10),
         Container(width: 44, height: 44,
-          decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
           child: item.exercise.imageUrl != null
               ? CachedImage(
                   imageUrl: item.exercise.imageUrl!,
                   width: 44, height: 44,
                   fit: BoxFit.cover,
                   borderRadius: BorderRadius.circular(10),
-                  errorWidget: Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 20))
-              : Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 20)),
+                  errorWidget: Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20))
+              : Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item.exercise.name, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black),
+          Text(item.exercise.name, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
               maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
-          Text(item.summary, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
+          Text(item.summary, style: GoogleFonts.inter(fontSize: 12, color: Colors.white38)),
         ])),
         GestureDetector(onTap: () => _duplicateItem(index),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.grey.shade400))),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
         const SizedBox(width: 4),
         GestureDetector(onTap: () => _removeItem(index),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade300))),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade400))),
       ]),
     );
   }
@@ -717,21 +746,24 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   Widget _buildRestCard(RestItem item, int index) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Row(children: [
-        Icon(Icons.drag_handle_rounded, color: Colors.grey.shade300, size: 22),
+        const Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22),
         const SizedBox(width: 10),
         Container(width: 36, height: 36,
-          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
-          child: Icon(Icons.timer_rounded, color: Colors.blue.shade400, size: 18)),
+          decoration: BoxDecoration(color: const Color(0xFF00E5CC).withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+          child: const Icon(Icons.timer_rounded, color: Color(0xFF00E5CC), size: 18)),
         const SizedBox(width: 12),
         Expanded(child: Text('${item.seconds} sn dinlen',
-            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87))),
+            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white))),
         GestureDetector(onTap: () => _duplicateItem(index),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.grey.shade400))),
+            child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
         const SizedBox(width: 4),
         GestureDetector(onTap: () => _removeItem(index),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade300))),
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade400))),
       ]),
     );
   }
@@ -743,7 +775,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       child: SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
         onPressed: active ? _save : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: active ? Colors.white : AppColors.surfaceHigh,
+          backgroundColor: active ? const Color(0xFF00E5CC) : AppColors.surfaceHigh,
           foregroundColor: active ? Colors.black : Colors.grey.shade600,
           disabledBackgroundColor: AppColors.surfaceHigh,
           disabledForegroundColor: Colors.grey.shade600,

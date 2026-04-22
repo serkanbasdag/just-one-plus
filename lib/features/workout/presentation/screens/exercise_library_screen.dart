@@ -244,10 +244,11 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        height: 46,
+        height: 48,
         decoration: BoxDecoration(
-          color: AppColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(12),
+          color: Colors.grey[800]!.withOpacity(0.5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withOpacity(0.06)),
         ),
         child: TextField(
           controller: _searchController,
@@ -259,13 +260,13 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           decoration: InputDecoration(
             hintText: 'Egzersiz ara...',
             hintStyle: GoogleFonts.inter(
-              color: AppColors.primary.withOpacity(0.35),
+              color: Colors.white30,
               fontSize: 14,
             ),
-            prefixIcon: Icon(
+            prefixIcon: const Icon(
               Icons.search_rounded,
-              color: AppColors.primary.withOpacity(0.4),
-              size: 20,
+              color: Color(0xFF00E5CC),
+              size: 22,
             ),
             suffixIcon: _searchQuery.isNotEmpty
                 ? GestureDetector(
@@ -276,7 +277,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                     },
                     child: Icon(
                       Icons.close_rounded,
-                      color: AppColors.primary.withOpacity(0.4),
+                      color: Colors.white.withOpacity(0.4),
                       size: 18,
                     ),
                   )
@@ -314,16 +315,17 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               });
               _resetAndReload();
             },
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white : Colors.transparent,
+                color: isSelected ? const Color(0xFF00E5CC) : Colors.white.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: isSelected
-                      ? Colors.white
-                      : AppColors.primary.withOpacity(0.25),
-                  width: 1,
+                      ? const Color(0xFF00E5CC)
+                      : Colors.white.withOpacity(0.08),
+                  width: 0.5,
                 ),
               ),
               child: Center(
@@ -332,7 +334,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.black : AppColors.primary,
+                    color: isSelected ? Colors.black : Colors.white70,
                   ),
                 ),
               ),
@@ -388,7 +390,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.white,
+                  color: Color(0xFF00E5CC),
                 ),
               ),
             ),
@@ -397,37 +399,32 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
         final exercise = _displayedExercises[index];
         final isFav = MockWorkoutData.favoriteExerciseIds.contains(exercise.id);
+        final isLast = index == _displayedExercises.length - 1 && !_hasMore;
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _buildExerciseCard(exercise, isFav),
-        );
+        return _buildExerciseRow(exercise, isFav, isLast);
       },
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // TEKİL EGZERSİZ KARTI
+  // TEKİL EGZERSİZ SATIRI — Sleek List (Divider ile)
   // ═══════════════════════════════════════════════════
 
-  Widget _buildExerciseCard(ExerciseModel exercise, bool isFav) {
+  Widget _buildExerciseRow(ExerciseModel exercise, bool isFav, bool isLast) {
     return GestureDetector(
       onTap: () async {
         if (widget.isSelectionMode) {
-          // Seçim modu — data entry drawer aç
           final entryResult = await showDataEntryDrawer(
             context,
             exerciseName: exercise.name,
           );
           if (entryResult != null && mounted) {
-            // Egzersiz + giriş verisini geri döndür
             Navigator.of(context).pop({
               'exercise': exercise,
               'entry': entryResult,
             });
           }
         } else {
-          // Normal mod — detay ekranına git
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => ExerciseDetailScreen(exercise: exercise),
@@ -435,110 +432,95 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           );
         }
       },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            // Sol: Dinamik egzersiz görseli (CMS'den)
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
-                    ? CachedImage(
-                        imageUrl: exercise.imageUrl!,
-                        width: 52,
-                        height: 52,
-                        fit: BoxFit.cover,
-                        errorWidget: Icon(
-                          _getEquipmentIcon(exercise.equipment),
-                          color: AppColors.primary.withOpacity(0.5),
-                          size: 22,
-                        ),
-                      )
-                    : Icon(
-                        _getEquipmentIcon(exercise.equipment),
-                        color: AppColors.primary.withOpacity(0.5),
-                        size: 22,
-                      ),
-              ),
-            ),
-            const SizedBox(width: 14),
-
-            // Orta: Ad + Hedef Kas
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    exercise.name,
-                    style: GoogleFonts.outfit(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black,
-                    ),
+      child: Column(
+        children: [
+          Container(
+            color: Colors.transparent,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                // Thumbnail
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          exercise.targetMuscle,
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey.shade600,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
+                        ? CachedImage(
+                            imageUrl: exercise.imageUrl!,
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            errorWidget: Icon(
+                              _getEquipmentIcon(exercise.equipment),
+                              color: Colors.white24,
+                              size: 22,
+                            ),
+                          )
+                        : Icon(
+                            _getEquipmentIcon(exercise.equipment),
+                            color: Colors.white24,
+                            size: 22,
                           ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+
+                // Name + Tags
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exercise.name,
+                        style: GoogleFonts.outfit(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(height: 3),
                       Text(
-                        exercise.equipment,
+                        '${exercise.targetMuscle}  ·  ${exercise.equipment}',
                         style: GoogleFonts.inter(
-                          fontSize: 11,
-                          color: Colors.grey.shade500,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white38,
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-
-            // Sağ: Favori ikonu
-            GestureDetector(
-              onTap: () => _toggleFavorite(exercise),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                transitionBuilder: (child, anim) =>
-                    ScaleTransition(scale: anim, child: child),
-                child: Icon(
-                  isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  key: ValueKey(isFav),
-                  color: isFav ? Colors.red : Colors.grey.shade400,
-                  size: 22,
                 ),
-              ),
+
+                // Favorite
+                GestureDetector(
+                  onTap: () => _toggleFavorite(exercise),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    transitionBuilder: (child, anim) =>
+                        ScaleTransition(scale: anim, child: child),
+                    child: Icon(
+                      isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      key: ValueKey(isFav),
+                      color: isFav ? const Color(0xFF00E5CC) : Colors.white24,
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          if (!isLast)
+            Divider(
+              height: 1,
+              thickness: 0.4,
+              color: Colors.white.withOpacity(0.06),
+            ),
+        ],
       ),
     );
   }
