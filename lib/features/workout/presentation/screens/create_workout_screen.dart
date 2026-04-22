@@ -169,8 +169,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         }
       }
 
-      // Edit modunda direkt Adım 2'ye geç
-      if (_items.isNotEmpty) _currentStep = 2;
     } else {
       _nameController = TextEditingController(
         text: 'Antrenmanım_${DateFormat('ddMMyyyy').format(DateTime.now())}',
@@ -755,6 +753,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
     }
 
     return ReorderableListView.builder(
+      buildDefaultDragHandles: false,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       itemCount: _items.length, onReorder: _onReorder,
       proxyDecorator: (child, _, __) => Material(color: Colors.transparent, child: Transform.scale(scale: 1.03, child: child)),

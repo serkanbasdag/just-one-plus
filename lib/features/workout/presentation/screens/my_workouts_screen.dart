@@ -228,7 +228,6 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                             backgroundColor: AppColors.surfaceHighest,
                             foregroundColor: Colors.white,
                             icon: Icons.edit_rounded,
-                            label: 'Düzenle',
                             borderRadius: const BorderRadius.only(
                               topLeft: Radius.circular(12),
                               bottomLeft: Radius.circular(12),
