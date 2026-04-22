@@ -423,7 +423,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: Color(0xFF00E5CC), width: 1.2)),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.5), width: 1.2)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
@@ -448,7 +448,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: Color(0xFF00E5CC), width: 1.2)),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.5), width: 1.2)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
@@ -466,7 +466,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       ),
       child: CupertinoSlidingSegmentedControl<int>(
         groupValue: _workoutType,
-        thumbColor: const Color(0xFF00E5CC),
+        thumbColor: Colors.white,
         backgroundColor: Colors.transparent,
         padding: const EdgeInsets.all(2),
         children: {
@@ -493,10 +493,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   // ── Etiket accordion ──
 
   Widget _buildTagAccordion() {
-    return Container(
-      decoration: BoxDecoration(color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(14)),
-      child: Column(
-        children: [
+    return Column(
+      children: [
           _buildSingleGridTile('SEVİYE', _seviyeler, _selectedSeviye,
               (v) => setState(() { _selectedSeviye = v; _markDirty(); })),
           _divider(),
@@ -510,12 +508,11 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
               (v) => setState(() { _selectedKategori = v; _markDirty(); })),
           _divider(),
           _buildDurationGridTile(),
-        ],
-      ),
+      ],
     );
   }
 
-  Widget _divider() => Divider(height: 1, color: AppColors.primary.withOpacity(0.08), indent: 16, endIndent: 16);
+  Widget _divider() => Divider(height: 1, thickness: 0.4, color: Colors.white.withOpacity(0.06));
 
   Widget _buildSingleGridTile(String title, List<String> options, String selected, void Function(String) onSelect) {
     return Theme(
@@ -592,7 +589,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150), height: 38,
               decoration: BoxDecoration(
-                color: s ? const Color(0xFF00E5CC) : Colors.white.withOpacity(0.04),
+                color: s ? Colors.white : Colors.white.withOpacity(0.04),
                 borderRadius: BorderRadius.circular(8),
                 border: s ? null : Border.all(color: Colors.white.withOpacity(0.08))),
               child: Center(child: Text(o, textAlign: TextAlign.center,
@@ -619,7 +616,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       child: SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
         onPressed: active ? _goToStep2 : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: active ? const Color(0xFF00E5CC) : AppColors.surfaceHigh,
+          backgroundColor: active ? Colors.white : AppColors.surfaceHigh,
           foregroundColor: active ? Colors.black : Colors.grey.shade600,
           disabledBackgroundColor: AppColors.surfaceHigh,
           disabledForegroundColor: Colors.grey.shade600,
@@ -655,13 +652,13 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           onTap: _addExercise,
           child: Container(height: 50,
             decoration: BoxDecoration(
-              color: const Color(0xFF00E5CC).withOpacity(0.12),
+              color: Colors.white.withOpacity(0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF00E5CC).withOpacity(0.3))),
+              border: Border.all(color: Colors.white.withOpacity(0.12))),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.fitness_center_rounded, color: Color(0xFF00E5CC), size: 18),
+              const Icon(Icons.fitness_center_rounded, color: Colors.white, size: 18),
               const SizedBox(width: 8),
-              Text('Egzersiz Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF00E5CC))),
+              Text('Egzersiz Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
             ])),
         )),
         const SizedBox(width: 12),
@@ -754,8 +751,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         const Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22),
         const SizedBox(width: 10),
         Container(width: 36, height: 36,
-          decoration: BoxDecoration(color: const Color(0xFF00E5CC).withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-          child: const Icon(Icons.timer_rounded, color: Color(0xFF00E5CC), size: 18)),
+          decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(8)),
+          child: const Icon(Icons.timer_rounded, color: Colors.white70, size: 18)),
         const SizedBox(width: 12),
         Expanded(child: Text('${item.seconds} sn dinlen',
             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white))),
@@ -775,7 +772,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       child: SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
         onPressed: active ? _save : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: active ? const Color(0xFF00E5CC) : AppColors.surfaceHigh,
+          backgroundColor: active ? Colors.white : AppColors.surfaceHigh,
           foregroundColor: active ? Colors.black : Colors.grey.shade600,
           disabledBackgroundColor: AppColors.surfaceHigh,
           disabledForegroundColor: Colors.grey.shade600,

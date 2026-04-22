@@ -265,7 +265,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             ),
             prefixIcon: const Icon(
               Icons.search_rounded,
-              color: Color(0xFF00E5CC),
+              color: Colors.white54,
               size: 22,
             ),
             suffixIcon: _searchQuery.isNotEmpty
@@ -319,11 +319,11 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFF00E5CC) : Colors.white.withOpacity(0.05),
+                color: isSelected ? Colors.white : Colors.white.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: isSelected
-                      ? const Color(0xFF00E5CC)
+                      ? Colors.white
                       : Colors.white.withOpacity(0.08),
                   width: 0.5,
                 ),
@@ -390,7 +390,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Color(0xFF00E5CC),
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -506,7 +506,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                     child: Icon(
                       isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                       key: ValueKey(isFav),
-                      color: isFav ? const Color(0xFF00E5CC) : Colors.white24,
+                      color: isFav ? Colors.red.shade400 : Colors.white24,
                       size: 22,
                     ),
                   ),
