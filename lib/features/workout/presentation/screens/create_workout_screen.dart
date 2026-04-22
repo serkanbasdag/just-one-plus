@@ -730,6 +730,13 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Row(children: [
+        ReorderableDragStartListener(
+          index: index,
+          child: const Padding(
+            padding: EdgeInsets.only(right: 10),
+            child: Icon(Icons.menu_rounded, color: Colors.white24, size: 20),
+          ),
+        ),
         Container(width: 44, height: 44,
           decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
           child: item.exercise.imageUrl != null
@@ -749,11 +756,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         ])),
         GestureDetector(onTap: () => _duplicateItem(index),
             child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
-        const SizedBox(width: 8),
-        ReorderableDragStartListener(
-          index: index,
-          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22)),
-        ),
       ]),
     );
   }
@@ -766,6 +768,13 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Row(children: [
+        ReorderableDragStartListener(
+          index: index,
+          child: const Padding(
+            padding: EdgeInsets.only(right: 10),
+            child: Icon(Icons.menu_rounded, color: Colors.white24, size: 20),
+          ),
+        ),
         Container(width: 36, height: 36,
           decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(8)),
           child: const Icon(Icons.timer_rounded, color: Colors.white70, size: 18)),
@@ -774,11 +783,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white))),
         GestureDetector(onTap: () => _duplicateItem(index),
             child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
-        const SizedBox(width: 8),
-        ReorderableDragStartListener(
-          index: index,
-          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22)),
-        ),
       ]),
     );
   }
