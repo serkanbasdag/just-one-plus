@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Antrenman Ekranı
+// Faz 9.31: Premium UI Standartlarına Yükseltme.
 // 4'lü Aksiyon Grid, Serbest Antrenman Banner, Top 10 Carousel.
 // Egzersiz Kütüphanesi + 3-2-1 Geri Sayım Animasyonu.
-// Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
@@ -64,8 +64,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildHeader(),
-                  const SizedBox(height: 20),
-                  _buildSearchBar(),
                   const SizedBox(height: 24),
                   _buildStartNowBanner(),
                   const SizedBox(height: 24),
@@ -123,56 +121,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // ARAMA ÇUBUĞU — Premium dark search field
-  // ═══════════════════════════════════════════════════
 
-  Widget _buildSearchBar() {
-    return Container(
-      height: 52,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: TextField(
-        style: GoogleFonts.inter(
-          color: Colors.white,
-          fontSize: 15,
-        ),
-        cursorColor: AppColors.primary,
-        decoration: InputDecoration(
-          hintText: 'Ara',
-          hintStyle: GoogleFonts.inter(
-            color: AppColors.primary.withOpacity(0.4),
-            fontSize: 15,
-            fontWeight: FontWeight.w400,
-          ),
-          prefixIcon: Icon(
-            Icons.search_rounded,
-            color: AppColors.primary.withOpacity(0.5),
-            size: 22,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(
-              color: AppColors.primary.withOpacity(0.3),
-              width: 1,
-            ),
-          ),
-          contentPadding:
-              const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-        ),
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // 4'LÜ AKSİYON GRİD — 2x2 premium kartlar
@@ -254,9 +203,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             title,
             style: GoogleFonts.outfit(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: Colors.white,
-              letterSpacing: 0.8,
+              letterSpacing: 0.5,
               height: 1.3,
             ),
           ),
@@ -285,6 +234,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               BlendMode.darken,
             ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.white.withOpacity(0.03),
+              blurRadius: 24,
+              spreadRadius: 0,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
         child: Container(
           decoration: BoxDecoration(
@@ -339,18 +296,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     return Container(
       width: double.infinity,
-      color: Colors.white,
+      color: Colors.transparent,
       padding: const EdgeInsets.fromLTRB(20, 28, 0, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'TOP 10 ANTRENMAN',
-            style: GoogleFonts.outfit(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Colors.black,
-              letterSpacing: 1.2,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.5),
+              letterSpacing: 2.0,
             ),
           ),
           const SizedBox(height: 16),
@@ -419,7 +376,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   style: GoogleFonts.outfit(
                     fontSize: 72,
                     fontWeight: FontWeight.w900,
-                    color: AppColors.primary.withOpacity(0.12),
+                    color: Colors.white.withOpacity(0.06),
                     height: 1.0,
                   ),
                 ),
@@ -482,6 +439,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               BlendMode.darken,
             ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.white.withOpacity(0.03),
+              blurRadius: 24,
+              spreadRadius: 0,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
         child: Container(
           decoration: BoxDecoration(
