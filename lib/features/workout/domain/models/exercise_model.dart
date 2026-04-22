@@ -2,6 +2,7 @@
 // Just One+ — Egzersiz Modeli
 // Domain-Driven Design: Antrenman içindeki tekil egzersiz tanımı.
 // CMS (Web Panel) uyumlu — tüm alanlar veritabanından beslenecek.
+// Faz 9.39: Dinamik Anatomi — primaryMuscles & secondaryMuscles
 // ─────────────────────────────────────────────────────
 
 import 'package:equatable/equatable.dart';
@@ -10,6 +11,10 @@ import 'package:equatable/equatable.dart';
 ///
 /// Web Admin panelinden veya Supabase'den beslenecek şekilde
 /// JSON serileştirmeye hazır yapıdadır.
+///
+/// [primaryMuscles] ve [secondaryMuscles] alanları, Supabase web panelinden
+/// gelen string verileri (ör: "chest", "shoulders") tutar.
+/// Bu veriler [MuscleMapper] aracılığıyla anatomik görsele dönüştürülür.
 class ExerciseModel extends Equatable {
   /// Benzersiz tanımlayıcı (UUID veya Supabase id).
   final String id;
@@ -38,6 +43,16 @@ class ExerciseModel extends Equatable {
   /// Hedef bölgenin anatomik kas görseli URL'i.
   final String? anatomicalImageUrl;
 
+  /// Birincil (ana) çalışan kas grupları — Kırmızı ile gösterilir.
+  /// Supabase web panelinden string listesi olarak gelir.
+  /// Örn: ["chest"], ["quadriceps", "glutes"]
+  final List<String> primaryMuscles;
+
+  /// İkincil (yardımcı) çalışan kas grupları — Mavi ile gösterilir.
+  /// Supabase web panelinden string listesi olarak gelir.
+  /// Örn: ["shoulders", "triceps"], ["hamstrings", "core"]
+  final List<String> secondaryMuscles;
+
   const ExerciseModel({
     required this.id,
     required this.name,
@@ -48,6 +63,8 @@ class ExerciseModel extends Equatable {
     this.imageUrl,
     this.videoUrl,
     this.anatomicalImageUrl,
+    this.primaryMuscles = const [],
+    this.secondaryMuscles = const [],
   });
 
   /// JSON'dan model oluşturma (Supabase / API response).
@@ -62,6 +79,14 @@ class ExerciseModel extends Equatable {
       imageUrl: json['image_url'] as String?,
       videoUrl: json['video_url'] as String?,
       anatomicalImageUrl: json['anatomical_image_url'] as String?,
+      primaryMuscles: (json['primary_muscles'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      secondaryMuscles: (json['secondary_muscles'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
     );
   }
 
@@ -77,6 +102,8 @@ class ExerciseModel extends Equatable {
       'image_url': imageUrl,
       'video_url': videoUrl,
       'anatomical_image_url': anatomicalImageUrl,
+      'primary_muscles': primaryMuscles,
+      'secondary_muscles': secondaryMuscles,
     };
   }
 
@@ -91,6 +118,8 @@ class ExerciseModel extends Equatable {
     String? imageUrl,
     String? videoUrl,
     String? anatomicalImageUrl,
+    List<String>? primaryMuscles,
+    List<String>? secondaryMuscles,
   }) {
     return ExerciseModel(
       id: id ?? this.id,
@@ -102,6 +131,8 @@ class ExerciseModel extends Equatable {
       imageUrl: imageUrl ?? this.imageUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       anatomicalImageUrl: anatomicalImageUrl ?? this.anatomicalImageUrl,
+      primaryMuscles: primaryMuscles ?? this.primaryMuscles,
+      secondaryMuscles: secondaryMuscles ?? this.secondaryMuscles,
     );
   }
 
@@ -116,5 +147,7 @@ class ExerciseModel extends Equatable {
         imageUrl,
         videoUrl,
         anatomicalImageUrl,
+        primaryMuscles,
+        secondaryMuscles,
       ];
 }

@@ -14,6 +14,7 @@ import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/exercise_history_model.dart';
 import '../../data/mock_workout_data.dart';
+import '../widgets/anatomy_atlas_widget.dart';
 
 class ExerciseDetailScreen extends StatefulWidget {
   final ExerciseModel exercise;
@@ -427,150 +428,72 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildTargetMuscleVisual() {
-    final muscleColors = {
-      'Göğüs': const Color(0xFFE53935),
-      'Sırt': const Color(0xFF1E88E5),
-      'Bacak': const Color(0xFF43A047),
-      'Omuz': const Color(0xFFFB8C00),
-      'Kol': const Color(0xFF8E24AA),
-      'Core': const Color(0xFF00ACC1),
-    };
+    final hasMuscleData =
+        _ex.primaryMuscles.isNotEmpty || _ex.secondaryMuscles.isNotEmpty;
 
-    final color = muscleColors[_ex.targetMuscle] ?? Colors.grey;
-    final hasAnatomicalImage =
-        _ex.anatomicalImageUrl != null && _ex.anatomicalImageUrl!.isNotEmpty;
+    if (!hasMuscleData) {
+      // Fallback: Eski stil kas etiketi (veri yoksa)
+      final muscleColors = {
+        'Göğüs': const Color(0xFFE53935),
+        'Sırt': const Color(0xFF1E88E5),
+        'Bacak': const Color(0xFF43A047),
+        'Omuz': const Color(0xFFFB8C00),
+        'Kol': const Color(0xFF8E24AA),
+        'Core': const Color(0xFF00ACC1),
+      };
+      final color = muscleColors[_ex.targetMuscle] ?? Colors.grey;
 
-    return Column(
-      children: [
-        // Anatomik görsel (model'den)
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Stack(
-            children: [
-              if (hasAnatomicalImage)
-                CachedImage(
-                  imageUrl: _ex.anatomicalImageUrl!,
-                  width: double.infinity,
-                  height: 220,
-                  fit: BoxFit.cover,
-                  errorWidget: _buildAnatomyPlaceholder(color),
-                )
-              else
-                _buildAnatomyPlaceholder(color),
-
-              // Alt gradient
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: 80,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withOpacity(0.5),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // Sağ üst etiket
-              Positioned(
-                top: 12,
-                right: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Anatomik Görsel',
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white.withOpacity(0.7),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
         ),
-        const SizedBox(height: 14),
-
-        // Hedef kas etiketi
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 10),
-              Text(
-                _ex.targetMuscle,
-                style: GoogleFonts.outfit(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '• Birincil hedef',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: Colors.grey.shade500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAnatomyPlaceholder(Color color) {
-    return Container(
-      width: double.infinity,
-      height: 220,
-      color: color.withOpacity(0.06),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.accessibility_new_rounded,
-            size: 64,
-            color: color.withOpacity(0.3),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Görsel yükleniyor...',
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: color.withOpacity(0.4),
             ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Text(
+              _ex.targetMuscle,
+              style: GoogleFonts.outfit(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '• Birincil hedef',
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: Colors.grey.shade500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // ── Premium Dinamik Anatomi Atlas ──
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0C0C0C),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF222222), width: 0.5),
+      ),
+      child: AnatomyAtlasWidget(
+        primaryMuscles: _ex.primaryMuscles,
+        secondaryMuscles: _ex.secondaryMuscles,
       ),
     );
   }
