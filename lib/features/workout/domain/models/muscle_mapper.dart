@@ -1,36 +1,23 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Kas Mapper (Köprü Sınıfı)
-// Faz 9.39: Dinamik Anatomi Mimarisi
+// Faz 9.40: Elite Anatomy Dashboard Mimarisi
 //
 // Supabase web panelinden gelen string verileri (ör: "chest",
-// "shoulders") anatomik isim ve görselleştirme verilerine
+// "shoulders") anatomik isim, ikon ve engagement verilerine
 // dönüştüren yardımcı sınıf.
-//
-// İleride flutter_body_atlas entegrasyonu yapıldığında,
-// bu sınıf MuscleCatalog.byIdOrThrow() ile eşleştirilecek.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 
 /// Tek bir kas grubunun anatomik metadata'sı.
-///
-/// Supabase'den gelen ham string → UI'da gösterilebilir
-/// anatomik bilgiye dönüşüm sonucu.
 class MuscleMapResult {
-  /// Web panelinden gelen orijinal anahtar (ör: "chest").
   final String key;
-
-  /// Kullanıcıya gösterilen anatomik isim (ör: "Pectoralis Major").
   final String anatomicalName;
-
-  /// Türkçe karşılığı (ör: "Göğüs").
   final String turkishName;
-
-  /// Bu kas için kullanılacak renk (Birincil: Kırmızı, İkincil: Mavi).
   final Color color;
-
-  /// Birincil mi yoksa ikincil mi?
   final bool isPrimary;
+  final IconData icon;
+  final int engagementPercent;
 
   const MuscleMapResult({
     required this.key,
@@ -38,99 +25,72 @@ class MuscleMapResult {
     required this.turkishName,
     required this.color,
     required this.isPrimary,
+    required this.icon,
+    required this.engagementPercent,
   });
 }
 
 /// Supabase / CMS string verilerini anatomik görselleştirme
 /// verilerine dönüştüren köprü sınıfı.
-///
-/// Kullanım:
-/// ```dart
-/// final primaries = MuscleMapper.mapPrimaries(exercise.primaryMuscles);
-/// final secondaries = MuscleMapper.mapSecondaries(exercise.secondaryMuscles);
-/// ```
 abstract final class MuscleMapper {
   // ═══════════════════════════════════════════════════
   // RENK SABİTLERİ
   // ═══════════════════════════════════════════════════
 
-  /// Birincil kaslar için lüks mat kırmızı.
   static const Color primaryColor = Color(0xFFE53935);
-
-  /// İkincil kaslar için premium mavi.
   static const Color secondaryColor = Color(0xFF42A5F5);
-
-  /// Çalışmayan kaslar / silüet için koyu gri.
   static const Color inactiveColor = Color(0xFF424242);
-
-  /// Silüet arka planı — tamamen saydam.
   static const Color backgroundColor = Colors.transparent;
 
   // ═══════════════════════════════════════════════════
-  // ANATOMİK İSİM HARİTASI
-  // Web panelinden gelen key → (Anatomik İsim, Türkçe İsim)
+  // ANATOMİK İSİM + İKON + ENGAGEMENT HARİTASI
+  // key → (Anatomik İsim, Türkçe İsim, İkon, Birincil %, İkincil %)
   // ═══════════════════════════════════════════════════
 
-  static const Map<String, (String, String)> _anatomyMap = {
-    // ── Göğüs ──
-    'chest': ('Pectoralis Major', 'Göğüs'),
-    'upper_chest': ('Pectoralis Major (Clavicular)', 'Üst Göğüs'),
-    'lower_chest': ('Pectoralis Major (Sternal)', 'Alt Göğüs'),
-
-    // ── Sırt ──
-    'back': ('Latissimus Dorsi', 'Sırt'),
-    'lats': ('Latissimus Dorsi', 'Lat (Sırt)'),
-    'upper_back': ('Trapezius', 'Üst Sırt'),
-    'lower_back': ('Erector Spinae', 'Alt Sırt'),
-    'rhomboids': ('Rhomboids', 'Romboidler'),
-
-    // ── Omuz ──
-    'shoulders': ('Deltoideus', 'Omuz'),
-    'front_delts': ('Anterior Deltoid', 'Ön Omuz'),
-    'side_delts': ('Lateral Deltoid', 'Yan Omuz'),
-    'rear_delts': ('Posterior Deltoid', 'Arka Omuz'),
-
-    // ── Kol ──
-    'biceps': ('Biceps Brachii', 'Biceps'),
-    'triceps': ('Triceps Brachii', 'Triceps'),
-    'forearms': ('Brachioradialis', 'Ön Kol'),
-    'brachialis': ('Brachialis', 'Brachialis'),
-
-    // ── Bacak ──
-    'quadriceps': ('Quadriceps Femoris', 'Quadriceps'),
-    'hamstrings': ('Biceps Femoris', 'Hamstring'),
-    'glutes': ('Gluteus Maximus', 'Kalça'),
-    'calves': ('Gastrocnemius', 'Baldır'),
-    'hip_flexors': ('Iliopsoas', 'Kalça Fleksörleri'),
-    'adductors': ('Adductor Magnus', 'İç Bacak'),
-
-    // ── Core ──
-    'core': ('Rectus Abdominis', 'Karın'),
-    'abs': ('Rectus Abdominis', 'Karın'),
-    'obliques': ('External Oblique', 'Oblikler'),
-    'transverse_abs': ('Transversus Abdominis', 'Derin Karın'),
-
-    // ── Boyun / Diğer ──
-    'neck': ('Sternocleidomastoid', 'Boyun'),
-    'traps': ('Trapezius', 'Trapez'),
-    'rotator_cuff': ('Infraspinatus', 'Rotator Cuff'),
+  static const Map<String, (String, String, IconData, int, int)> _anatomyMap = {
+    'chest': ('Pectoralis Major', 'Göğüs', Icons.favorite_rounded, 40, 15),
+    'upper_chest': ('Pect. Major (Clav.)', 'Üst Göğüs', Icons.favorite_rounded, 35, 10),
+    'lower_chest': ('Pect. Major (Stern.)', 'Alt Göğüs', Icons.favorite_rounded, 35, 10),
+    'back': ('Latissimus Dorsi', 'Sırt', Icons.airline_seat_flat_rounded, 40, 15),
+    'lats': ('Latissimus Dorsi', 'Lat', Icons.airline_seat_flat_rounded, 35, 12),
+    'upper_back': ('Trapezius', 'Üst Sırt', Icons.airline_seat_flat_rounded, 30, 10),
+    'lower_back': ('Erector Spinae', 'Alt Sırt', Icons.airline_seat_flat_rounded, 25, 10),
+    'rhomboids': ('Rhomboids', 'Romboidler', Icons.airline_seat_flat_rounded, 20, 8),
+    'shoulders': ('Deltoideus', 'Omuz', Icons.accessibility_new_rounded, 35, 15),
+    'front_delts': ('Anterior Deltoid', 'Ön Omuz', Icons.accessibility_new_rounded, 30, 12),
+    'side_delts': ('Lateral Deltoid', 'Yan Omuz', Icons.accessibility_new_rounded, 30, 10),
+    'rear_delts': ('Posterior Deltoid', 'Arka Omuz', Icons.accessibility_new_rounded, 25, 10),
+    'biceps': ('Biceps Brachii', 'Biceps', Icons.fitness_center_rounded, 40, 15),
+    'triceps': ('Triceps Brachii', 'Triceps', Icons.fitness_center_rounded, 35, 12),
+    'forearms': ('Brachioradialis', 'Ön Kol', Icons.front_hand_rounded, 30, 10),
+    'brachialis': ('Brachialis', 'Brachialis', Icons.fitness_center_rounded, 25, 8),
+    'quadriceps': ('Quadriceps Femoris', 'Quadriceps', Icons.directions_walk_rounded, 40, 15),
+    'hamstrings': ('Biceps Femoris', 'Hamstring', Icons.directions_walk_rounded, 35, 12),
+    'glutes': ('Gluteus Maximus', 'Kalça', Icons.directions_walk_rounded, 35, 15),
+    'calves': ('Gastrocnemius', 'Baldır', Icons.directions_walk_rounded, 30, 10),
+    'hip_flexors': ('Iliopsoas', 'Kalça Fleksörleri', Icons.directions_walk_rounded, 20, 8),
+    'adductors': ('Adductor Magnus', 'İç Bacak', Icons.directions_walk_rounded, 25, 10),
+    'core': ('Rectus Abdominis', 'Karın', Icons.shield_rounded, 35, 15),
+    'abs': ('Rectus Abdominis', 'Karın', Icons.shield_rounded, 35, 15),
+    'obliques': ('External Oblique', 'Oblikler', Icons.shield_rounded, 25, 10),
+    'transverse_abs': ('Transversus Abdominis', 'Derin Karın', Icons.shield_rounded, 20, 8),
+    'neck': ('Sternocleidomastoid', 'Boyun', Icons.self_improvement_rounded, 15, 5),
+    'traps': ('Trapezius', 'Trapez', Icons.airline_seat_flat_rounded, 25, 10),
+    'rotator_cuff': ('Infraspinatus', 'Rotator Cuff', Icons.accessibility_new_rounded, 20, 8),
   };
 
   // ═══════════════════════════════════════════════════
   // PUBLIC API
   // ═══════════════════════════════════════════════════
 
-  /// Birincil kas string listesini [MuscleMapResult] listesine dönüştürür.
   static List<MuscleMapResult> mapPrimaries(List<String> muscles) {
     return muscles.map((key) => _resolve(key, isPrimary: true)).toList();
   }
 
-  /// İkincil kas string listesini [MuscleMapResult] listesine dönüştürür.
   static List<MuscleMapResult> mapSecondaries(List<String> muscles) {
     return muscles.map((key) => _resolve(key, isPrimary: false)).toList();
   }
 
-  /// Tüm birincil ve ikincil kasları birleşik liste olarak döndürür.
   static List<MuscleMapResult> mapAll({
     required List<String> primaries,
     required List<String> secondaries,
@@ -141,13 +101,10 @@ abstract final class MuscleMapper {
     ];
   }
 
-  /// Tek bir string key'i anatomik isme çevirir.
-  /// Eşleşme bulunamazsa key'in kendisini capitalize eder.
   static String getAnatomicalName(String key) {
     return _anatomyMap[key.toLowerCase()]?.$1 ?? _capitalize(key);
   }
 
-  /// Tek bir string key'i Türkçe isme çevirir.
   static String getTurkishName(String key) {
     return _anatomyMap[key.toLowerCase()]?.$2 ?? _capitalize(key);
   }
@@ -166,6 +123,8 @@ abstract final class MuscleMapper {
       turkishName: entry?.$2 ?? _capitalize(key),
       color: isPrimary ? primaryColor : secondaryColor,
       isPrimary: isPrimary,
+      icon: entry?.$3 ?? Icons.circle,
+      engagementPercent: isPrimary ? (entry?.$4 ?? 20) : (entry?.$5 ?? 10),
     );
   }
 
