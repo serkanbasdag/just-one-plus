@@ -1,22 +1,22 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Member Home Screen
-// Pure Black/White/Silver dashboard + BottomAppBar + RadialMenu.
-// Streak takvimi + kompakt stat kartları.
+// Faz 9.29: Elite Dashboard Dönüşümü
+// Apple Fitness+ / Equinox tasarım dili.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../workout/presentation/screens/workout_screen.dart';
 import '../widgets/premium_radial_menu.dart';
 import '../../../home/presentation/widgets/dashboard_stat_card.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
+import '../widgets/activity_rings_painter.dart';
 
-/// Member Home — Premium dashboard ekranı.
+/// Member Home — Elite Premium Dashboard.
 class MemberHomeScreen extends ConsumerStatefulWidget {
   const MemberHomeScreen({super.key});
 
@@ -27,44 +27,66 @@ class MemberHomeScreen extends ConsumerStatefulWidget {
 class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   int _currentNavIndex = 0;
 
-  // ── Mock streak verisi — Hangi günler antrenman yapıldı ──
-  // Pazartesi'den Pazar'a: true = yapıldı, false = yapılmadı
+  // ── Mock streak verisi ──
   final List<bool> _streakDays = const [true, true, false, true, true, false, false];
-  final List<String> _dayLabels = const ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
 
-  // Bugün haftanın kaçıncı günü (0 = Pazartesi, mock: Çarşamba = 2 → yarın)
-  int get _todayIndex => DateTime.now().weekday - 1; // 0-indexed
+  int get _todayIndex => DateTime.now().weekday - 1;
+
+  // ── Haftalık takvim verileri ──
+  List<Map<String, dynamic>> get _weekDays {
+    final now = DateTime.now();
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+    const labels = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+    return List.generate(7, (i) {
+      final day = monday.add(Duration(days: i));
+      return {
+        'label': labels[i],
+        'date': day.day,
+        'completed': _streakDays[i],
+        'isToday': i == _todayIndex,
+      };
+    });
+  }
+
+  // ── Türkçe günün karşılama metni ──
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Günaydın, Serkan.';
+    if (hour < 18) return 'İyi Günler, Serkan.';
+    return 'İyi Akşamlar, Serkan.';
+  }
+
+  // ── Türkçe tarih ──
+  String get _formattedDate {
+    final now = DateTime.now();
+    const days = ['PAZARTESİ', 'SALI', 'ÇARŞAMBA', 'PERŞEMBE', 'CUMA', 'CUMARTESİ', 'PAZAR'];
+    const months = [
+      '', 'OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN',
+      'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK',
+    ];
+    return '${days[now.weekday - 1]}, ${now.day} ${months[now.month]}';
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
       extendBody: true,
-
-      // ── Radial Menu FAB (Center Docked) ──
       floatingActionButton: const PremiumRadialMenu(),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-
-      // ── Premium Bottom Navigation ──
       bottomNavigationBar: _buildBottomBar(),
-
-      // ── Dashboard Body ──
       body: _buildBody(),
     );
   }
-
-  // ═══════════════════════════════════════════════════
-  // BODY — IndexedStack ile kalıcı sekme durumu
-  // ═══════════════════════════════════════════════════
 
   Widget _buildBody() {
     return IndexedStack(
       index: _currentNavIndex,
       children: [
-        _buildHomeContent(),       // 0: Ana Sayfa
-        const WorkoutScreen(),     // 1: Antrenman
-        _buildCalendarPlaceholder(), // 2: Takvim (Placeholder)
-        const ProfileScreen(),     // 3: Profil
+        _buildHomeContent(),
+        const WorkoutScreen(),
+        _buildCalendarPlaceholder(),
+        const ProfileScreen(),
       ],
     );
   }
@@ -80,7 +102,10 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     );
   }
 
-  /// Ana Sayfa dashboard içeriği.
+  // ═══════════════════════════════════════════════════
+  // HOME CONTENT
+  // ═══════════════════════════════════════════════════
+
   Widget _buildHomeContent() {
     return SafeArea(
       bottom: false,
@@ -91,8 +116,10 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(),
-            const SizedBox(height: 20),
-            _buildStreakCalendar(),
+            const SizedBox(height: 24),
+            _buildWeeklyCalendar(),
+            const SizedBox(height: 24),
+            _buildActivityPanel(),
             const SizedBox(height: 24),
             _buildStatCards(),
             const SizedBox(height: 28),
@@ -106,34 +133,37 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // HEADER — Merhaba + Bildirim
+  // HEADER — Tarih + Karşılama
   // ═══════════════════════════════════════════════════
 
   Widget _buildHeader() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Sol: Selamlama (tek satır) ──
-        Text.rich(
-          TextSpan(
+        // ── Sol: Tarih + Selamlama ──
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextSpan(
-                text: 'Merhaba ',
+              Text(
+                _formattedDate,
                 style: GoogleFonts.inter(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.primary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF00E5BF),
+                  letterSpacing: 2.5,
                 ),
               ),
-              TextSpan(
-                text: 'Serkan',
+              const SizedBox(height: 6),
+              Text(
+                _greeting,
                 style: GoogleFonts.outfit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
               ),
-              // El sallama ikonu kaldırıldı — premium minimalizm
             ],
           ),
         ),
@@ -165,79 +195,240 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // STREAK TAKVİMİ — 7 günlük devamlılık
+  // HAFTALIK TAKVİM — Lüks Pill/Sütun Yapısı
   // ═══════════════════════════════════════════════════
 
-  Widget _buildStreakCalendar() {
+  Widget _buildWeeklyCalendar() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.primary.withOpacity(0.06),
+          color: Colors.white.withOpacity(0.04),
           width: 0.5,
         ),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(7, (index) {
-          final isCompleted = _streakDays[index];
-          final isToday = index == _todayIndex;
-
-          return _buildStreakDay(
-            label: _dayLabels[index],
-            isCompleted: isCompleted,
-            isToday: isToday,
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: _weekDays.map((day) {
+          return _buildCalendarDay(
+            label: day['label'] as String,
+            date: day['date'] as int,
+            isCompleted: day['completed'] as bool,
+            isToday: day['isToday'] as bool,
           );
-        }),
+        }).toList(),
       ),
     );
   }
 
-  Widget _buildStreakDay({
+  Widget _buildCalendarDay({
     required String label,
+    required int date,
     required bool isCompleted,
     required bool isToday,
   }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // ── Gün harfi ──
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-            color: isToday ? Colors.white : AppColors.primary.withOpacity(0.5),
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        // ── Streak dairesi ── (%15 küçültülmüş)
-        Container(
-          width: isToday ? 27 : 24,
-          height: isToday ? 27 : 24,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isCompleted ? AppColors.primary : Colors.transparent,
-            border: Border.all(
-              color: isToday
-                  ? Colors.white
-                  : isCompleted
-                      ? AppColors.primary
-                      : AppColors.primary.withOpacity(0.25),
-              width: isToday ? 2 : 1,
+    return Container(
+      width: 40,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      decoration: BoxDecoration(
+        color: isToday ? Colors.white.withOpacity(0.08) : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // ── Gün harfi ──
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: isToday ? Colors.white : Colors.white.withOpacity(0.35),
             ),
           ),
-          child: isCompleted
-              ? Icon(
-                  Icons.check_rounded,
-                  size: isToday ? 13 : 11,
-                  color: Colors.black,
-                  weight: 300,
-                )
-              : null,
+          const SizedBox(height: 8),
+          // ── Gün rakamı ──
+          Text(
+            '$date',
+            style: GoogleFonts.outfit(
+              fontSize: 16,
+              fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+              color: isToday ? Colors.white : Colors.white.withOpacity(0.6),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // ── Tamamlanma noktaları ──
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildDot(isCompleted ? const Color(0xFFFF2D55) : Colors.white.withOpacity(0.1)),
+              const SizedBox(width: 3),
+              _buildDot(isCompleted ? const Color(0xFF00E5BF) : Colors.white.withOpacity(0.1)),
+              const SizedBox(width: 3),
+              _buildDot(isCompleted ? const Color(0xFF007AFF) : Colors.white.withOpacity(0.1)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDot(Color color) {
+    return Container(
+      width: 5,
+      height: 5,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          if (color.opacity > 0.5)
+            BoxShadow(
+              color: color.withOpacity(0.6),
+              blurRadius: 4,
+              spreadRadius: 1,
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // AKTİVİTE PANELİ — Halkalar + Sayısal Değerler
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildActivityPanel() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.04),
+          width: 0.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00E5BF).withOpacity(0.04),
+            blurRadius: 32,
+            spreadRadius: 0,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // ── Sol: Aktivite Halkaları ──
+          SizedBox(
+            width: 130,
+            height: 130,
+            child: CustomPaint(
+              painter: ActivityRingsPainter(
+                workout: 0.75,
+                calories: 0.70,
+                water: 0.40,
+              ),
+            ),
+          ),
+          const SizedBox(width: 28),
+
+          // ── Sağ: Sayısal Değerler ──
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildRingStat(
+                  color: const Color(0xFFFF2D55),
+                  label: 'Antrenman',
+                  value: '45',
+                  unit: '/ 60 dk',
+                ),
+                const SizedBox(height: 18),
+                _buildRingStat(
+                  color: const Color(0xFF00E5BF),
+                  label: 'Kalori',
+                  value: '350',
+                  unit: '/ 500 kcal',
+                ),
+                const SizedBox(height: 18),
+                _buildRingStat(
+                  color: const Color(0xFF007AFF),
+                  label: 'Su',
+                  value: '1.2',
+                  unit: '/ 3 L',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRingStat({
+    required Color color,
+    required String label,
+    required String value,
+    required String unit,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        // ── Renk noktası ──
+        Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.only(bottom: 4, right: 10),
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.5),
+                blurRadius: 6,
+              ),
+            ],
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w400,
+                color: Colors.white.withOpacity(0.45),
+                letterSpacing: 0.3,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  value,
+                  style: GoogleFonts.outfit(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    height: 1.0,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  unit,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w300,
+                    color: Colors.white.withOpacity(0.30),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ],
     );
@@ -269,7 +460,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
         Expanded(
           child: DashboardStatCard(
             icon: Icons.check_circle_outline_rounded,
-            value: '3/7',
+            value: '3 / 7',
             title: 'GÖREVLER',
             onTap: () => context.push(AppRoutes.quests),
             onInfoTap: () => showStatInfoModal(
@@ -285,7 +476,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
         Expanded(
           child: DashboardStatCard(
             icon: Icons.emoji_events_outlined,
-            value: '#12',
+            value: '12',
             title: 'SIRALAMA',
             onTap: () => context.push(AppRoutes.ranking),
             onInfoTap: () => showStatInfoModal(
@@ -302,119 +493,115 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // PROGRAM BÖLÜMÜ — Büyük antrenman kartı
+  // GÜNÜN ANTRENMANI — Öne Çıkanlar'ın hemen üstünde
   // ═══════════════════════════════════════════════════
 
   Widget _buildProgramSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Başlık ──
-        Text(
-          'SENİN PROGRAMIN',
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            letterSpacing: 1.2,
+    return Container(
+      width: double.infinity,
+      height: 240,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        image: const DecorationImage(
+          image: AssetImage('assets/images/bg1.jpg'),
+          fit: BoxFit.cover,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withOpacity(0.03),
+            blurRadius: 24,
+            spreadRadius: 0,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.transparent,
+              Colors.black.withOpacity(0.15),
+              Colors.black.withOpacity(0.55),
+              Colors.black.withOpacity(0.92),
+            ],
+            stops: const [0.15, 0.4, 0.65, 1.0],
           ),
         ),
-        const SizedBox(height: 16),
-
-        // ── Büyük antrenman kartı ──
-        Container(
-          width: double.infinity,
-          height: 260,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            image: const DecorationImage(
-              image: AssetImage('assets/images/bg1.jpg'),
-              fit: BoxFit.cover,
-            ),
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              // Alt kısma doğru güçlü karartma gradienti — premium okunabilirlik
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.black.withOpacity(0.15),
-                  Colors.black.withOpacity(0.55),
-                  Colors.black.withOpacity(0.92),
-                ],
-                stops: const [0.15, 0.4, 0.65, 1.0],
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Üst etiket ──
+            Text(
+              'GÜNÜN ANTRENMANI',
+              style: GoogleFonts.inter(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF00E5BF),
+                letterSpacing: 2.0,
               ),
             ),
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Kart başlığı ──
-                Text(
-                  'Günün Antrenmanı',
-                  style: GoogleFonts.outfit(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Üst Vücut • 45 dk • Orta Seviye',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.white.withOpacity(0.7),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ── Başla butonu (premium outline) ──
-                SizedBox(
-                  width: double.infinity,
-                  height: 42,
-                  child: OutlinedButton(
-                    onPressed: () {},
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(
-                        color: Colors.white24,
-                        width: 1,
-                      ),
-                      backgroundColor: Colors.white.withOpacity(0.08),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      'Başla',
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 8),
+            Text(
+              'Üst Vücut Gücü',
+              style: GoogleFonts.outfit(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              '45 dk  •  Orta Seviye',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                color: Colors.white.withOpacity(0.6),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: OutlinedButton(
+                onPressed: () {},
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(
+                    color: Colors.white24,
+                    width: 1,
+                  ),
+                  backgroundColor: Colors.white.withOpacity(0.08),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: Text(
+                  'Başla',
+                  style: GoogleFonts.outfit(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // ÖNE ÇIKANLAR — Yatay kaydırmalı içerik carousel
+  // ÖNE ÇIKANLAR
   // ═══════════════════════════════════════════════════
 
-  /// Mock featured içerik verisi.
   static const List<Map<String, String>> _featuredItems = [
     {
       'title': 'Beslenmede Doğru Bilinen Yanlışlar',
@@ -437,19 +624,16 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Başlık ──
         Text(
           'JUST ONE\'DA ÖNE ÇIKANLAR',
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            letterSpacing: 1.2,
+          style: GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: Colors.white.withOpacity(0.5),
+            letterSpacing: 2.0,
           ),
         ),
         const SizedBox(height: 16),
-
-        // ── Yatay kaydırmalı kart listesi ──
         SizedBox(
           height: 240,
           child: ListView.separated(
@@ -484,19 +668,21 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           color: Colors.white.withOpacity(0.06),
           width: 0.5,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withOpacity(0.02),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // ── Tam kaplama görsel ──
-            Image.asset(
-              imagePath,
-              fit: BoxFit.cover,
-            ),
-
-            // ── Alt gradient overlay — metin okunabilirliği ──
+            Image.asset(imagePath, fit: BoxFit.cover),
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -514,8 +700,6 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
                 ),
               ),
             ),
-
-            // ── Alt: Başlık + alt açıklama (görsel üzerinde) ──
             Positioned(
               left: 16,
               right: 16,
@@ -554,7 +738,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // BOTTOM APP BAR — 4 ikon + ortada FAB çentiği
+  // BOTTOM APP BAR
   // ═══════════════════════════════════════════════════
 
   Widget _buildBottomBar() {
@@ -568,14 +752,9 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          // ── Sol 2 ikon ──
           _buildNavItem(Icons.home_rounded, 'Ana Sayfa', 0),
           _buildNavItem(Icons.fitness_center_rounded, 'Antrenman', 1),
-
-          // ── Ortada FAB boşluğu ──
           const SizedBox(width: 48),
-
-          // ── Sağ 2 ikon ──
           _buildNavItem(Icons.calendar_today_rounded, 'Takvim', 2),
           _buildNavItem(Icons.person_outline_rounded, 'Profil', 3),
         ],
@@ -585,7 +764,6 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
 
   Widget _buildNavItem(IconData icon, String label, int index) {
     final isSelected = _currentNavIndex == index;
-
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _currentNavIndex = index),

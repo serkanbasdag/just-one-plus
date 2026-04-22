@@ -36,6 +36,7 @@ class DashboardStatCard extends StatelessWidget {
   });
 
   @override
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
@@ -45,6 +46,14 @@ class DashboardStatCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.grey[900],
           borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.white.withOpacity(0.03),
+              blurRadius: 16,
+              spreadRadius: 1,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,8 +69,9 @@ class DashboardStatCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
                       fontSize: 10,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: Colors.white.withOpacity(0.5),
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ),
@@ -82,14 +92,12 @@ class DashboardStatCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Icon(icon, color: Colors.white.withOpacity(0.45), size: 22),
-                const SizedBox(width: 4),
+                const SizedBox(width: 6),
                 Text(
                   value,
-                  style: const TextStyle(
-                    fontFamily: 'Hanzel Wide',
-                    fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.outfit(
                     fontSize: 22,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                     height: 1.0,
                   ),
