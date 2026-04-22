@@ -239,7 +239,6 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                             backgroundColor: Colors.red[800]!,
                             foregroundColor: Colors.white,
                             icon: Icons.delete_outline_rounded,
-                            label: 'Sil',
                             borderRadius: const BorderRadius.only(
                               topRight: Radius.circular(12),
                               bottomRight: Radius.circular(12),

@@ -139,6 +139,38 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
       _selectedHedef = existing['hedef'] as String? ?? 'Kilo Vermek';
       _selectedKategori = existing['kategori'] as String? ?? 'Kuvvet';
       _selectedSure = existing['sure'] as int? ?? 10;
+
+      // ── Egzersiz listesini yükle ──
+      final exercises = existing['exercises'] as List<dynamic>?;
+      if (exercises != null) {
+        for (final e in exercises) {
+          final map = e as Map<String, dynamic>;
+          if (map['type'] == 'exercise') {
+            final exercise = ExerciseModel(
+              id: map['exerciseId'] as String? ?? '',
+              name: map['exerciseName'] as String? ?? '',
+              targetMuscle: map['targetMuscle'] as String? ?? '',
+              equipment: map['equipment'] as String? ?? '',
+              imageUrl: (map['imageUrl'] as String?)?.isNotEmpty == true ? map['imageUrl'] as String : null,
+            );
+            final entryTypeIdx = map['entryType'] as int? ?? 0;
+            _items.add(ExerciseItem(
+              exercise: exercise,
+              entryData: ExerciseEntryResult(
+                type: ExerciseInputType.values[entryTypeIdx.clamp(0, 2)],
+                sets: map['sets'] as int? ?? 3,
+                primaryValue: map['primaryValue'] as int? ?? 12,
+                weight: (map['weight'] as num?)?.toDouble() ?? 20,
+              ),
+            ));
+          } else if (map['type'] == 'rest') {
+            _items.add(RestItem(seconds: map['duration'] as int? ?? 30));
+          }
+        }
+      }
+
+      // Edit modunda direkt Adım 2'ye geç
+      if (_items.isNotEmpty) _currentStep = 2;
     } else {
       _nameController = TextEditingController(
         text: 'Antrenmanım_${DateFormat('ddMMyyyy').format(DateTime.now())}',
@@ -254,8 +286,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
 
     final name = _nameController.text.trim();
 
-    // In-memory kayıt — MockWorkoutData'ya ekle
-    MockWorkoutData.myWorkouts.add({
+    final workoutData = {
       'name': name,
       'description': _descController.text.trim(),
       'workoutType': _workoutType,
@@ -274,6 +305,10 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             'targetMuscle': item.exercise.targetMuscle,
             'equipment': item.exercise.equipment,
             'summary': item.summary,
+            'entryType': item.entryData.type.index,
+            'sets': item.entryData.sets,
+            'primaryValue': item.entryData.primaryValue,
+            'weight': item.entryData.weight,
           };
         } else if (item is RestItem) {
           return {'type': 'rest', 'duration': item.seconds};
@@ -281,12 +316,22 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         return null;
       }).whereType<Map<String, dynamic>>().toList(),
       'createdAt': DateTime.now().toIso8601String(),
-    });
+    };
+
+    if (widget.isEditMode && widget.existingWorkout != null) {
+      // Edit modunda mevcut veriyi güncelle
+      final idx = MockWorkoutData.myWorkouts.indexOf(widget.existingWorkout!);
+      if (idx != -1) {
+        MockWorkoutData.myWorkouts[idx] = workoutData;
+      }
+    } else {
+      MockWorkoutData.myWorkouts.add(workoutData);
+    }
 
     // Başarı bildirimi
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$name oluşturuldu!',
+        content: Text(widget.isEditMode ? '$name güncellendi!' : '$name oluşturuldu!',
             style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
         backgroundColor: Colors.black,
         behavior: SnackBarBehavior.floating,
