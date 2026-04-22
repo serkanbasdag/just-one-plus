@@ -101,6 +101,86 @@ abstract final class MuscleMapper {
     ];
   }
 
+  /// %100'e normalize edilmiş kas efor dağılımı.
+  ///
+  /// Birincil kaslar toplam eforun %70'ini, ikincil kaslar %30'unu alır.
+  /// Her grup kendi içinde eşit dağılır.
+  /// Eğer sadece birincil veya sadece ikincil kas varsa, o grup %100 alır.
+  ///
+  /// Dönen iki liste: [0] = normalize edilmiş birinciller, [1] = normalize edilmiş ikinciller
+  static (List<MuscleMapResult>, List<MuscleMapResult>) mapNormalized({
+    required List<String> primaries,
+    required List<String> secondaries,
+  }) {
+    final pCount = primaries.length;
+    final sCount = secondaries.length;
+
+    // Hiç kas yoksa boş dön
+    if (pCount == 0 && sCount == 0) {
+      return (const [], const []);
+    }
+
+    // Ağırlık hesapla
+    final double primaryShare;
+    final double secondaryShare;
+
+    if (pCount > 0 && sCount > 0) {
+      primaryShare = 70.0;  // Birincil kaslar toplam %70
+      secondaryShare = 30.0; // İkincil kaslar toplam %30
+    } else if (pCount > 0) {
+      primaryShare = 100.0;
+      secondaryShare = 0.0;
+    } else {
+      primaryShare = 0.0;
+      secondaryShare = 100.0;
+    }
+
+    // Her birincil kasın payı
+    final pPerMuscle = pCount > 0 ? (primaryShare / pCount).round() : 0;
+    // Her ikincil kasın payı
+    final sPerMuscle = sCount > 0 ? (secondaryShare / sCount).round() : 0;
+
+    // Yuvarlama farkını telafi et — toplamı tam 100 yap
+    final rawTotal = (pPerMuscle * pCount) + (sPerMuscle * sCount);
+    final diff = 100 - rawTotal; // Eksik veya fazla miktar
+
+    // Normalize edilmiş birincil kaslar
+    final normalizedPrimaries = <MuscleMapResult>[];
+    for (int i = 0; i < pCount; i++) {
+      final key = primaries[i];
+      final base = _resolve(key, isPrimary: true);
+      // Yuvarlama farkını ilk kasa ekle
+      final adjustedPercent = i == 0 ? pPerMuscle + diff : pPerMuscle;
+      normalizedPrimaries.add(MuscleMapResult(
+        key: base.key,
+        anatomicalName: base.anatomicalName,
+        turkishName: base.turkishName,
+        color: base.color,
+        isPrimary: true,
+        icon: base.icon,
+        engagementPercent: adjustedPercent.clamp(1, 100),
+      ));
+    }
+
+    // Normalize edilmiş ikincil kaslar
+    final normalizedSecondaries = <MuscleMapResult>[];
+    for (int i = 0; i < sCount; i++) {
+      final key = secondaries[i];
+      final base = _resolve(key, isPrimary: false);
+      normalizedSecondaries.add(MuscleMapResult(
+        key: base.key,
+        anatomicalName: base.anatomicalName,
+        turkishName: base.turkishName,
+        color: base.color,
+        isPrimary: false,
+        icon: base.icon,
+        engagementPercent: sPerMuscle.clamp(1, 100),
+      ));
+    }
+
+    return (normalizedPrimaries, normalizedSecondaries);
+  }
+
   static String getAnatomicalName(String key) {
     return _anatomyMap[key.toLowerCase()]?.$1 ?? _capitalize(key);
   }

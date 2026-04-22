@@ -193,6 +193,12 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
   Widget build(BuildContext context) {
     final colorMapping = _buildColorMapping();
 
+    final (normalizedPrimaries, normalizedSecondaries) =
+        MuscleMapper.mapNormalized(
+      primaries: widget.primaryMuscles,
+      secondaries: widget.secondaryMuscles,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -203,10 +209,10 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
         _legend(),
         const SizedBox(height: 28),
         _panel('ÇALIŞAN KASLAR (BİRİNCİL)', MuscleMapper.primaryColor,
-            MuscleMapper.mapPrimaries(widget.primaryMuscles)),
+            normalizedPrimaries),
         const SizedBox(height: 24),
         _panel('ÇALIŞAN KASLAR (İKİNCİL)', MuscleMapper.secondaryColor,
-            MuscleMapper.mapSecondaries(widget.secondaryMuscles)),
+            normalizedSecondaries),
       ],
     );
   }
