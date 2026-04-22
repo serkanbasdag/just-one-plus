@@ -167,7 +167,7 @@ abstract final class AppTheme {
       ),
 
       // ── CardTheme: Surface rengi, elevation 0, 16dp radius ──
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         color: AppColors.surface,        // Elevated Dark Grey
         elevation: 0,                     // Flat tasarım
         shadowColor: Colors.transparent,
@@ -207,7 +207,7 @@ abstract final class AppTheme {
       ),
 
       // ── Dialog ──
-      dialogTheme: const DialogTheme(
+      dialogTheme: const DialogThemeData(
         backgroundColor: AppColors.surfaceHighest,
         elevation: 0,
         // NOT: DialogTheme'de shape const RoundedRectangleBorder olarak
