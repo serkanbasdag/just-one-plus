@@ -698,9 +698,27 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         final item = _items[index];
         return Padding(
           key: ValueKey(item.uniqueKey), padding: const EdgeInsets.only(bottom: 10),
-          child: item is ExerciseItem ? _buildExerciseCard(item, index) : _buildRestCard(item as RestItem, index),
+          child: _buildDismissibleItem(item, index),
         );
       },
+    );
+  }
+
+  Widget _buildDismissibleItem(WorkoutBuilderItem item, int index) {
+    return Dismissible(
+      key: ValueKey('dismiss_${item.uniqueKey}'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => _removeItem(index),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          color: Colors.red[800],
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 24),
+      ),
+      child: item is ExerciseItem ? _buildExerciseCard(item, index) : _buildRestCard(item as RestItem, index),
     );
   }
 
@@ -712,8 +730,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Row(children: [
-        Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22),
-        const SizedBox(width: 10),
         Container(width: 44, height: 44,
           decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
           child: item.exercise.imageUrl != null
@@ -722,8 +738,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
                   width: 44, height: 44,
                   fit: BoxFit.cover,
                   borderRadius: BorderRadius.circular(10),
-                  errorWidget: Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20))
-              : Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20)),
+                  errorWidget: const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20))
+              : const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(item.exercise.name, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
@@ -732,10 +748,12 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           Text(item.summary, style: GoogleFonts.inter(fontSize: 12, color: Colors.white38)),
         ])),
         GestureDetector(onTap: () => _duplicateItem(index),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
-        const SizedBox(width: 4),
-        GestureDetector(onTap: () => _removeItem(index),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade400))),
+            child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
+        const SizedBox(width: 8),
+        ReorderableDragStartListener(
+          index: index,
+          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22)),
+        ),
       ]),
     );
   }
@@ -748,8 +766,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Row(children: [
-        const Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22),
-        const SizedBox(width: 10),
         Container(width: 36, height: 36,
           decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(8)),
           child: const Icon(Icons.timer_rounded, color: Colors.white70, size: 18)),
@@ -758,9 +774,11 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white))),
         GestureDetector(onTap: () => _duplicateItem(index),
             child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
-        const SizedBox(width: 4),
-        GestureDetector(onTap: () => _removeItem(index),
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red.shade400))),
+        const SizedBox(width: 8),
+        ReorderableDragStartListener(
+          index: index,
+          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.drag_handle_rounded, color: Colors.white24, size: 22)),
+        ),
       ]),
     );
   }
