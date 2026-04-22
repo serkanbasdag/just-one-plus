@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Dashboard İstatistik Kartı
-// Reusable premium stat card — Hanzel Wide tipografi.
+// Reusable premium stat card — Outfit tipografi.
 // Dark mode uyumlu, info pop-up destekli.
 // ─────────────────────────────────────────────────────
 
@@ -36,13 +36,12 @@ class DashboardStatCard extends StatelessWidget {
   });
 
   @override
-  @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         height: 85,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
           color: Colors.grey[900],
           borderRadius: BorderRadius.circular(20),
@@ -57,7 +56,8 @@ class DashboardStatCard extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.max,
           children: [
             // ── Üst Satır: Başlık + Info İkonu ──
             Row(
@@ -86,6 +86,8 @@ class DashboardStatCard extends StatelessWidget {
                   ),
               ],
             ),
+
+            const SizedBox(height: 8),
 
             // ── Alt Satır: İkon + Değer + SubValue ──
             Row(

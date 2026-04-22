@@ -1,9 +1,10 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Premium Member Home Screen
-// Faz 9.29: Elite Dashboard Dönüşümü
+// Faz 9.30: Elite Dashboard + Mikro Cila
 // Apple Fitness+ / Equinox tasarım dili.
 // ─────────────────────────────────────────────────────
 
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../../../workout/presentation/screens/workout_screen.dart';
 import '../widgets/premium_radial_menu.dart';
 import '../../../home/presentation/widgets/dashboard_stat_card.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
+import '../../../home/presentation/screens/ranking_screen.dart';
 import '../widgets/activity_rings_painter.dart';
 
 /// Member Home — Elite Premium Dashboard.
@@ -85,20 +87,9 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       children: [
         _buildHomeContent(),
         const WorkoutScreen(),
-        _buildCalendarPlaceholder(),
+        const RankingScreen(),
         const ProfileScreen(),
       ],
-    );
-  }
-
-  Widget _buildCalendarPlaceholder() {
-    return const SafeArea(
-      child: Center(
-        child: Text(
-          'Takvim — Yakında',
-          style: TextStyle(color: Colors.white54, fontSize: 16),
-        ),
-      ),
     );
   }
 
@@ -151,7 +142,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF00E5BF),
+                  color: Colors.grey[500],
                   letterSpacing: 2.5,
                 ),
               ),
@@ -535,14 +526,31 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Üst etiket ──
-            Text(
-              'GÜNÜN ANTRENMANI',
-              style: GoogleFonts.inter(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF00E5BF),
-                letterSpacing: 2.0,
+            // ── Üst etiket — Buzlu cam pill ──
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.45),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.08),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Text(
+                    'GÜNÜN ANTRENMANI',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF00E5BF),
+                      letterSpacing: 2.0,
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -635,7 +643,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 240,
+          height: 165,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -661,7 +669,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     required String imagePath,
   }) {
     return Container(
-      width: 260,
+      width: 280,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
@@ -755,7 +763,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           _buildNavItem(Icons.home_rounded, 'Ana Sayfa', 0),
           _buildNavItem(Icons.fitness_center_rounded, 'Antrenman', 1),
           const SizedBox(width: 48),
-          _buildNavItem(Icons.calendar_today_rounded, 'Takvim', 2),
+          _buildNavItem(Icons.leaderboard_outlined, 'Sıralama', 2),
           _buildNavItem(Icons.person_outline_rounded, 'Profil', 3),
         ],
       ),
