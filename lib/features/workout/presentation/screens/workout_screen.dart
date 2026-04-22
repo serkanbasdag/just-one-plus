@@ -296,18 +296,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     return Container(
       width: double.infinity,
-      color: Colors.transparent,
-      padding: const EdgeInsets.fromLTRB(20, 28, 0, 28),
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(20, 32, 0, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'TOP 10 ANTRENMAN',
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.5),
-              letterSpacing: 2.0,
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: Colors.grey[900],
+              letterSpacing: 1.5,
             ),
           ),
           const SizedBox(height: 16),
@@ -351,6 +351,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               BlendMode.darken,
             ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 16,
+              spreadRadius: 0,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Container(
           decoration: BoxDecoration(
