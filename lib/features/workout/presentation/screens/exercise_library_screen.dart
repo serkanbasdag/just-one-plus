@@ -493,7 +493,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 0.72,
+        childAspectRatio: 0.68,
       ),
       itemCount: _categories.length,
       itemBuilder: (context, index) {
@@ -552,7 +552,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 0.72,
+        childAspectRatio: 0.68,
       ),
       itemCount: itemCount,
       itemBuilder: (context, index) {
@@ -647,9 +647,9 @@ class _CategoryAtlasCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Atlas Görsel Alanı (%60) ──
+            // ── Atlas Görsel Alanı (%70) ──
             Expanded(
-              flex: 6,
+              flex: 7,
               child: ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16)),
@@ -672,9 +672,9 @@ class _CategoryAtlasCard extends StatelessWidget {
               ),
             ),
 
-            // ── Tipografi Alanı (%40) ──
+            // ── Tipografi Alanı (%30) ──
             Expanded(
-              flex: 4,
+              flex: 3,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 child: Column(
@@ -750,8 +750,18 @@ class _ExerciseAtlasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Birincil kaslar → Kırmızı
     final colorMapping =
         AtlasCmsMapping.buildColorMapping(exercise.primaryMuscles);
+    // İkincil kaslar → Mavi (putIfAbsent ile birincil üzerine yazmaz)
+    for (final key in exercise.secondaryMuscles) {
+      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
+      if (infos != null) {
+        for (final info in infos) {
+          colorMapping.putIfAbsent(info, () => MuscleMapper.secondaryColor);
+        }
+      }
+    }
     final atlasView = showBackView
         ? AtlasAsset.musclesBack
         : AtlasAsset.musclesFront;
@@ -770,9 +780,9 @@ class _ExerciseAtlasCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Atlas Görsel Alanı (%60) ──
+            // ── Atlas Görsel Alanı (%70) ──
             Expanded(
-              flex: 6,
+              flex: 7,
               child: Stack(
                 children: [
                   // Atlas
@@ -833,9 +843,9 @@ class _ExerciseAtlasCard extends StatelessWidget {
               ),
             ),
 
-            // ── Tipografi Alanı (%40) ──
+            // ── Tipografi Alanı (%30) ──
             Expanded(
-              flex: 4,
+              flex: 3,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 child: Column(
