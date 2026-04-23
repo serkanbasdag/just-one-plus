@@ -13,12 +13,10 @@ import '../../../../app/router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/presentation/widgets/cached_image.dart';
-import '../../domain/models/muscle_mapper.dart';
 import '../../domain/models/workout_session_model.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
-import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 
 /// Özet ekranına aktarılan veri paketi.
 class WorkoutSummaryData {
@@ -48,7 +46,6 @@ class WorkoutSummaryScreen extends StatefulWidget {
 
 class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   String _selectedLocation = 'Kulüpte';
-  bool _showBackAtlas = false;
 
   WorkoutSummaryData get _d => widget.data;
 
@@ -59,20 +56,6 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
         .toList();
   }
 
-  // ── Kas grubu yüzdeleri ──
-  Map<String, double> get _musclePercentages {
-    final completed = _completedExercises;
-    if (completed.isEmpty) return {};
-
-    final counts = <String, int>{};
-    for (final ews in completed) {
-      final muscle = ews.exercise.targetMuscle;
-      counts[muscle] = (counts[muscle] ?? 0) + 1;
-    }
-
-    final total = completed.length;
-    return counts.map((k, v) => MapEntry(k, (v / total) * 100));
-  }
 
   // ── Toplam ağırlık ──
   double get _totalWeight {
@@ -468,8 +451,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildMuscleSection() {
-    final percentages = _musclePercentages;
-    if (percentages.isEmpty) return const SizedBox.shrink();
+    if (_completedExercises.isEmpty) return const SizedBox.shrink();
 
     // ── Tüm egzersizlerden topluca kas verisi topla ──
     final allPrimary = <String>{};
@@ -478,130 +460,32 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       allPrimary.addAll(ews.exercise.primaryMuscles);
       allSecondary.addAll(ews.exercise.secondaryMuscles);
     }
-    // Birincil zaten içindeyse ikincilden çıkar
     allSecondary.removeAll(allPrimary);
 
-    // ── Color mapping: kırmızı (primary) + mavi (secondary) ──
-    final colorMapping = AtlasCmsMapping.buildColorMapping(allPrimary.toList());
-    for (final key in allSecondary) {
-      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
-      if (infos != null) {
-        for (final info in infos) {
-          colorMapping.putIfAbsent(info, () => MuscleMapper.secondaryColor);
-        }
-      }
+    if (allPrimary.isEmpty && allSecondary.isEmpty) {
+      return const SizedBox.shrink();
     }
-
-    // ── Arka kas kontrolü ──
-    const backMuscles = {
-      'back', 'lats', 'upper_back', 'lower_back', 'rhomboids',
-      'traps', 'rear_delts', 'triceps', 'hamstrings', 'glutes', 'calves',
-    };
-    final allMuscles = {...allPrimary, ...allSecondary};
-    final hasBackMuscles = allMuscles.any((m) => backMuscles.contains(m));
-
-    final atlasView = _showBackAtlas
-        ? AtlasAsset.musclesBack
-        : AtlasAsset.musclesFront;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 28),
         _sectionTitle('ÇALIŞTIRILAN BÖLGELER'),
-
         Container(
           width: double.infinity,
           margin: const EdgeInsets.symmetric(horizontal: 20),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0xFF1A1A1A),
+            color: const Color(0xFF0C0C0C),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withOpacity(0.06)),
+            border: Border.all(
+              color: const Color(0xFF222222),
+              width: 0.5,
+            ),
           ),
-          child: Column(
-            children: [
-              // ── Atlas Görseli ──
-              SizedBox(
-                height: 280,
-                child: RepaintBoundary(
-                  child: IgnorePointer(
-                    child: BodyAtlasView<MuscleInfo>(
-                      view: atlasView,
-                      resolver: const MuscleResolver(),
-                      colorMapping: colorMapping,
-                    ),
-                  ),
-                ),
-              ),
-
-              // ── Ön/Arka Toggle (sadece arka kas varsa) ──
-              if (hasBackMuscles) ...[
-                const SizedBox(height: 12),
-                GestureDetector(
-                  onTap: () => setState(() => _showBackAtlas = !_showBackAtlas),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _showBackAtlas
-                              ? Icons.accessibility_new_rounded
-                              : Icons.sync_alt_rounded,
-                          size: 14,
-                          color: Colors.white.withOpacity(0.5),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _showBackAtlas ? 'Ön Görünüm' : 'Arka Görünüm',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 16),
-
-              // ── Yüzde Kartları ──
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: percentages.entries.map((entry) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE53935).withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFFE53935).withOpacity(0.2),
-                      ),
-                    ),
-                    child: Text(
-                      '${entry.key} %${entry.value.toStringAsFixed(0)}',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFFE53935),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
+          child: AnatomyAtlasWidget(
+            primaryMuscles: allPrimary.toList(),
+            secondaryMuscles: allSecondary.toList(),
           ),
         ),
       ],
