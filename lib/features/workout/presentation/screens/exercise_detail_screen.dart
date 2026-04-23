@@ -87,7 +87,83 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(child: _buildHeader()),
+          // ── Sabit (Pinned) AppBar — Geri + Favori + Paylaş ──
+          SliverAppBar(
+            pinned: true,
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0.5,
+            shadowColor: Colors.black12,
+            automaticallyImplyLeading: false,
+            toolbarHeight: 56,
+            title: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Colors.black,
+                      size: 18,
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => setState(() => _isFavorite = !_isFavorite),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          transitionBuilder: (child, anim) =>
+                              ScaleTransition(scale: anim, child: child),
+                          child: Icon(
+                            _isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            key: ValueKey(_isFavorite),
+                            color: _isFavorite ? Colors.red : Colors.black,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: _share,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.share_rounded,
+                          color: Colors.black,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
           SliverToBoxAdapter(child: _buildVideoArea()),
           SliverToBoxAdapter(child: _buildContent()),
         ],
@@ -362,7 +438,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               Expanded(
                 child: _buildInfoCard(
                   'EKİPMAN',
-                  _ex.equipment,
+                  _ex.equipment.isNotEmpty
+                      ? _ex.equipment[0].toUpperCase() + _ex.equipment.substring(1)
+                      : _ex.equipment,
                   _equipmentIcon,
                 ),
               ),
