@@ -4,6 +4,7 @@
 // İleride Supabase RPC / REST ile değiştirilecek.
 // ─────────────────────────────────────────────────────
 
+import '../domain/models/equipment_model.dart';
 import '../domain/models/exercise_model.dart';
 import '../domain/models/exercise_history_model.dart';
 import '../domain/models/workout_set_model.dart';
@@ -399,6 +400,36 @@ abstract final class MockWorkoutData {
       primaryMuscles: ['quadriceps', 'glutes'],
       secondaryMuscles: ['core'],
     ),
+  ];
+
+  // ═══════════════════════════════════════════════════
+  // TEÇHİZAT KATALOĞU (CMS-Ready)
+  // ═══════════════════════════════════════════════════
+
+  static const List<EquipmentModel> equipments = [
+    EquipmentModel(id: 'eq-01', name: 'Barbell', filterKey: 'Barbell'),
+    EquipmentModel(id: 'eq-02', name: 'Dambıl', filterKey: 'Dumbbell'),
+    EquipmentModel(id: 'eq-03', name: 'Kablo Makinesi', filterKey: 'Kablo'),
+    EquipmentModel(id: 'eq-04', name: 'Vücut Ağırlığı', filterKey: 'Bodyweight'),
+    EquipmentModel(id: 'eq-05', name: 'Kaldıraç Makinesi', filterKey: 'Makine'),
+    EquipmentModel(id: 'eq-06', name: 'EZ Bar', filterKey: 'EZ Bar'),
+    EquipmentModel(id: 'eq-07', name: 'Kettlebell', filterKey: 'Kettlebell'),
+    EquipmentModel(id: 'eq-08', name: 'Sağlık Topu', filterKey: 'Sağlık Topu'),
+    EquipmentModel(id: 'eq-09', name: 'Güç Kızağı', filterKey: 'Güç Kızağı'),
+    EquipmentModel(id: 'eq-10', name: 'Direnç Bandı', filterKey: 'Direnç Bandı'),
+    EquipmentModel(id: 'eq-11', name: 'Köpük Rulo', filterKey: 'Köpük Rulo'),
+    EquipmentModel(id: 'eq-12', name: 'Masaj Topu', filterKey: 'Masaj Topu'),
+    EquipmentModel(id: 'eq-13', name: 'Atlama İpi', filterKey: 'Atlama İpi'),
+    EquipmentModel(id: 'eq-14', name: 'Stabilite Topu', filterKey: 'Stabilite Topu'),
+    EquipmentModel(id: 'eq-15', name: 'Power Sling', filterKey: 'Power Sling'),
+    EquipmentModel(id: 'eq-16', name: 'Trap Bar', filterKey: 'Trap Bar'),
+    EquipmentModel(id: 'eq-17', name: 'Karın Tekerleği', filterKey: 'Karın Tekerleği'),
+    EquipmentModel(id: 'eq-18', name: 'Kızak Makinesi', filterKey: 'Makine'),
+    EquipmentModel(id: 'eq-19', name: 'Smith Makinesi', filterKey: 'Smith Makinesi'),
+    EquipmentModel(id: 'eq-20', name: 'Ek Ağırlık', filterKey: 'Ek Ağırlık'),
+    EquipmentModel(id: 'eq-21', name: 'Bant', filterKey: 'Bant'),
+    EquipmentModel(id: 'eq-22', name: 'Antrenman Halatı', filterKey: 'Antrenman Halatı'),
+    EquipmentModel(id: 'eq-23', name: 'Bosu Topu', filterKey: 'Bosu Topu'),
   ];
 
   // ═══════════════════════════════════════════════════
