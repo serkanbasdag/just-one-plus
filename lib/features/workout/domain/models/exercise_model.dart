@@ -43,6 +43,10 @@ class ExerciseModel extends Equatable {
   /// Hedef bölgenin anatomik kas görseli URL'i.
   final String? anatomicalImageUrl;
 
+  /// Kapak görseli URL'i (Supabase Storage / CDN).
+  /// Dolu ise kütüphane kartında atlas yerine bu görsel kullanılır.
+  final String? coverImageUrl;
+
   /// Birincil (ana) çalışan kas grupları — Kırmızı ile gösterilir.
   /// Supabase web panelinden string listesi olarak gelir.
   /// Örn: ["chest"], ["quadriceps", "glutes"]
@@ -67,6 +71,7 @@ class ExerciseModel extends Equatable {
     this.imageUrl,
     this.videoUrl,
     this.anatomicalImageUrl,
+    this.coverImageUrl,
     this.primaryMuscles = const [],
     this.secondaryMuscles = const [],
     this.alternativeExerciseIds = const [],
@@ -84,6 +89,7 @@ class ExerciseModel extends Equatable {
       imageUrl: json['image_url'] as String?,
       videoUrl: json['video_url'] as String?,
       anatomicalImageUrl: json['anatomical_image_url'] as String?,
+      coverImageUrl: json['cover_image_url'] as String?,
       primaryMuscles: (json['primary_muscles'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
@@ -112,6 +118,7 @@ class ExerciseModel extends Equatable {
       'image_url': imageUrl,
       'video_url': videoUrl,
       'anatomical_image_url': anatomicalImageUrl,
+      'cover_image_url': coverImageUrl,
       'primary_muscles': primaryMuscles,
       'secondary_muscles': secondaryMuscles,
       'alternative_exercise_ids': alternativeExerciseIds,
@@ -129,6 +136,7 @@ class ExerciseModel extends Equatable {
     String? imageUrl,
     String? videoUrl,
     String? anatomicalImageUrl,
+    String? coverImageUrl,
     List<String>? primaryMuscles,
     List<String>? secondaryMuscles,
     List<String>? alternativeExerciseIds,
@@ -143,6 +151,7 @@ class ExerciseModel extends Equatable {
       imageUrl: imageUrl ?? this.imageUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       anatomicalImageUrl: anatomicalImageUrl ?? this.anatomicalImageUrl,
+      coverImageUrl: coverImageUrl ?? this.coverImageUrl,
       primaryMuscles: primaryMuscles ?? this.primaryMuscles,
       secondaryMuscles: secondaryMuscles ?? this.secondaryMuscles,
       alternativeExerciseIds:
@@ -161,6 +170,7 @@ class ExerciseModel extends Equatable {
         imageUrl,
         videoUrl,
         anatomicalImageUrl,
+        coverImageUrl,
         primaryMuscles,
         secondaryMuscles,
         alternativeExerciseIds,

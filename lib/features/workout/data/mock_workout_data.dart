@@ -44,6 +44,7 @@ abstract final class MockWorkoutData {
       videoUrl: 'https://storage.example.com/videos/bench-press.mp4',
       imageUrl: 'https://picsum.photos/seed/bench/400/300',
       anatomicalImageUrl: 'https://picsum.photos/seed/chest-anatomy/600/400',
+      coverImageUrl: 'https://images.unsplash.com/photo-1534368959876-26bf04f2c947?w=400&h=500&fit=crop',
       primaryMuscles: ['chest'],
       secondaryMuscles: ['shoulders', 'triceps'],
       alternativeExerciseIds: ['ex-011', 'ex-021', 'ex-015', 'ex-031', 'ex-025'],

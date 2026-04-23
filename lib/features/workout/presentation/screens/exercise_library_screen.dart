@@ -12,6 +12,7 @@ import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/equipment_model.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
@@ -855,32 +856,18 @@ class _ExerciseAtlasCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Atlas Görsel Alanı (%70) ──
+            // ── Hibrit Görsel Alanı (%70) ──
             Expanded(
               flex: 7,
               child: Stack(
                 children: [
-                  // Atlas
+                  // Görsel veya Atlas
                   ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(16)),
-                    child: Container(
-                      color: const Color(0xFF111111),
-                      width: double.infinity,
-                      child: IgnorePointer(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 10, horizontal: 6),
-                          child: RepaintBoundary(
-                            child: BodyAtlasView<MuscleInfo>(
-                              view: atlasView,
-                              resolver: const MuscleResolver(),
-                              colorMapping: colorMapping,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    child: _hasCoverImage
+                        ? _buildCoverImage()
+                        : _buildAtlasView(colorMapping, atlasView),
                   ),
 
                   // Favori İkonu — Sağ Üst
@@ -953,6 +940,67 @@ class _ExerciseAtlasCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ── Hibrit: Cover image var mı? ──
+  bool get _hasCoverImage =>
+      exercise.coverImageUrl != null && exercise.coverImageUrl!.isNotEmpty;
+
+  // ── CMS Kapak Görseli ──
+  Widget _buildCoverImage() {
+    return Container(
+      color: const Color(0xFF111111),
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CachedImage(
+            imageUrl: exercise.coverImageUrl!,
+            fit: BoxFit.cover,
+          ),
+          // Alt gradient (metin okunurluğu için)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 40,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    const Color(0xFF1A1A1A).withOpacity(0.8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Dinamik Anatomi Atlas ──
+  Widget _buildAtlasView(
+      Map<MuscleInfo, Color?> colorMapping, dynamic atlasView) {
+    return Container(
+      color: const Color(0xFF111111),
+      width: double.infinity,
+      child: IgnorePointer(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: RepaintBoundary(
+            child: BodyAtlasView<MuscleInfo>(
+              view: atlasView,
+              resolver: const MuscleResolver(),
+              colorMapping: colorMapping,
+            ),
+          ),
         ),
       ),
     );
