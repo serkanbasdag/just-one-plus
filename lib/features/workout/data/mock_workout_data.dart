@@ -46,6 +46,7 @@ abstract final class MockWorkoutData {
       anatomicalImageUrl: 'https://picsum.photos/seed/chest-anatomy/600/400',
       primaryMuscles: ['chest'],
       secondaryMuscles: ['shoulders', 'triceps'],
+      alternativeExerciseIds: ['ex-011', 'ex-021', 'ex-015', 'ex-031', 'ex-025'],
     ),
     ExerciseModel(
       id: 'ex-002', name: 'Squat', targetMuscle: 'Bacak', equipment: 'Barbell',
@@ -56,6 +57,7 @@ abstract final class MockWorkoutData {
       anatomicalImageUrl: 'https://picsum.photos/seed/leg-anatomy/600/400',
       primaryMuscles: ['quadriceps', 'glutes'],
       secondaryMuscles: ['hamstrings', 'core'],
+      alternativeExerciseIds: ['ex-012', 'ex-008', 'ex-035', 'ex-040'],
     ),
     ExerciseModel(
       id: 'ex-003', name: 'Deadlift', targetMuscle: 'Sırt', equipment: 'Barbell',
@@ -66,6 +68,7 @@ abstract final class MockWorkoutData {
       anatomicalImageUrl: 'https://picsum.photos/seed/back-anatomy/600/400',
       primaryMuscles: ['back', 'hamstrings'],
       secondaryMuscles: ['glutes', 'forearms', 'traps'],
+      alternativeExerciseIds: ['ex-027', 'ex-036', 'ex-013'],
     ),
     ExerciseModel(
       id: 'ex-004', name: 'Shoulder Press', targetMuscle: 'Omuz', equipment: 'Dumbbell',
@@ -75,6 +78,7 @@ abstract final class MockWorkoutData {
       anatomicalImageUrl: 'https://picsum.photos/seed/shoulder-anatomy/600/400',
       primaryMuscles: ['shoulders'],
       secondaryMuscles: ['triceps', 'traps'],
+      alternativeExerciseIds: ['ex-023', 'ex-014', 'ex-024', 'ex-038'],
     ),
     ExerciseModel(
       id: 'ex-005', name: 'Lat Pulldown', targetMuscle: 'Sırt', equipment: 'Kablo',
@@ -84,6 +88,7 @@ abstract final class MockWorkoutData {
       anatomicalImageUrl: 'https://picsum.photos/seed/back-anatomy2/600/400',
       primaryMuscles: ['lats'],
       secondaryMuscles: ['biceps', 'rear_delts'],
+      alternativeExerciseIds: ['ex-010', 'ex-026', 'ex-032'],
     ),
     ExerciseModel(
       id: 'ex-006', name: 'Bicep Curl', targetMuscle: 'Kol', equipment: 'Dumbbell',
@@ -93,6 +98,7 @@ abstract final class MockWorkoutData {
       anatomicalImageUrl: 'https://picsum.photos/seed/arm-anatomy/600/400',
       primaryMuscles: ['biceps'],
       secondaryMuscles: ['forearms', 'brachialis'],
+      alternativeExerciseIds: ['ex-016', 'ex-033'],
     ),
     ExerciseModel(
       id: 'ex-007', name: 'Tricep Pushdown', targetMuscle: 'Kol', equipment: 'Kablo',

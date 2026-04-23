@@ -53,6 +53,10 @@ class ExerciseModel extends Equatable {
   /// Örn: ["shoulders", "triceps"], ["hamstrings", "core"]
   final List<String> secondaryMuscles;
 
+  /// Alternatif egzersiz ID'leri — Supabase ilişkisel tablo.
+  /// Aynı kas grubunu hedefleyen farklı ekipman/teknik alternatifleri.
+  final List<String> alternativeExerciseIds;
+
   const ExerciseModel({
     required this.id,
     required this.name,
@@ -65,6 +69,7 @@ class ExerciseModel extends Equatable {
     this.anatomicalImageUrl,
     this.primaryMuscles = const [],
     this.secondaryMuscles = const [],
+    this.alternativeExerciseIds = const [],
   });
 
   /// JSON'dan model oluşturma (Supabase / API response).
@@ -87,6 +92,11 @@ class ExerciseModel extends Equatable {
               ?.map((e) => e as String)
               .toList() ??
           const [],
+      alternativeExerciseIds:
+          (json['alternative_exercise_ids'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
     );
   }
 
@@ -104,6 +114,7 @@ class ExerciseModel extends Equatable {
       'anatomical_image_url': anatomicalImageUrl,
       'primary_muscles': primaryMuscles,
       'secondary_muscles': secondaryMuscles,
+      'alternative_exercise_ids': alternativeExerciseIds,
     };
   }
 
@@ -120,6 +131,7 @@ class ExerciseModel extends Equatable {
     String? anatomicalImageUrl,
     List<String>? primaryMuscles,
     List<String>? secondaryMuscles,
+    List<String>? alternativeExerciseIds,
   }) {
     return ExerciseModel(
       id: id ?? this.id,
@@ -133,6 +145,8 @@ class ExerciseModel extends Equatable {
       anatomicalImageUrl: anatomicalImageUrl ?? this.anatomicalImageUrl,
       primaryMuscles: primaryMuscles ?? this.primaryMuscles,
       secondaryMuscles: secondaryMuscles ?? this.secondaryMuscles,
+      alternativeExerciseIds:
+          alternativeExerciseIds ?? this.alternativeExerciseIds,
     );
   }
 
@@ -149,5 +163,6 @@ class ExerciseModel extends Equatable {
         anatomicalImageUrl,
         primaryMuscles,
         secondaryMuscles,
+        alternativeExerciseIds,
       ];
 }

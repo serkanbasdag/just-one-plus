@@ -15,6 +15,7 @@ import '../../domain/models/exercise_model.dart';
 import '../../domain/models/exercise_history_model.dart';
 import '../../data/mock_workout_data.dart';
 import '../widgets/anatomy_atlas_widget.dart';
+import '../widgets/mini_exercise_atlas_card.dart';
 
 class ExerciseDetailScreen extends StatefulWidget {
   final ExerciseModel exercise;
@@ -372,6 +373,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             const SizedBox(height: 36),
             _buildHistorySection(),
           ],
+
+          // ── ALTERNATİF EGZERSİZLER ──
+          if (_ex.alternativeExerciseIds.isNotEmpty) ...[
+            const SizedBox(height: 36),
+            _buildAlternativesSection(),
+          ],
         ],
       ),
     );
@@ -580,6 +587,60 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
         // ── Grafik ──
         _buildLineChart(),
+      ],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ALTERNATİF EGZERSİZLER — Yatay Kaydırmalı Atlas Kartları
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildAlternativesSection() {
+    // ID'lere karşılık gelen egzersiz modellerini bul
+    final alternatives = _ex.alternativeExerciseIds
+        .map((id) => MockWorkoutData.exercises
+            .cast<ExerciseModel?>()
+            .firstWhere((e) => e!.id == id, orElse: () => null))
+        .whereType<ExerciseModel>()
+        .toList();
+
+    if (alternatives.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'ALTERNATİF EGZERSİZLER',
+          style: GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Colors.grey.shade400,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: alternatives.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              final alt = alternatives[index];
+              return MiniExerciseAtlasCard(
+                exercise: alt,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ExerciseDetailScreen(exercise: alt),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
       ],
     );
   }
