@@ -816,9 +816,9 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           ),
           Container(width: 44, height: 44,
             decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
-            child: item.exercise.imageUrl != null
+            child: item.exercise.thumbnailUrl != null
                 ? CachedImage(
-                    imageUrl: item.exercise.imageUrl!,
+                    imageUrl: item.exercise.thumbnailUrl!,
                     width: 44, height: 44,
                     fit: BoxFit.cover,
                     borderRadius: BorderRadius.circular(10),

@@ -46,7 +46,7 @@ class ExerciseListItem extends StatelessWidget {
     final exercise = exerciseWithSets.exercise;
     final sets = exerciseWithSets.sets;
     final hasImage =
-        exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty;
+        exercise.thumbnailUrl != null && exercise.thumbnailUrl!.isNotEmpty;
 
     // Özet metni: girilen veri varsa onu, yoksa planlanan set bilgisini göster
     String summaryText;
@@ -95,7 +95,7 @@ class ExerciseListItem extends StatelessWidget {
                 color: Colors.black.withOpacity(0.05),
                 child: hasImage
                     ? CachedImage(
-                        imageUrl: exercise.imageUrl!,
+                        imageUrl: exercise.thumbnailUrl!,
                         width: 44,
                         height: 44,
                         fit: BoxFit.cover,
