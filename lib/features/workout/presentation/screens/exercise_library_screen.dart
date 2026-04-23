@@ -278,27 +278,40 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            _buildSearchBar(),
-            const SizedBox(height: 8),
-            _buildFilterBar(),
-            const SizedBox(height: 12),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 350),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: _showHome
-                    ? _buildHomeView()
-                    : _buildExerciseGrid(),
+    return PopScope(
+      canPop: _showHome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          setState(() {
+            _activeFilter = 'Tümü';
+            _isEquipmentFilter = false;
+            _searchQuery = '';
+            _searchController.clear();
+          });
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              _buildSearchBar(),
+              const SizedBox(height: 8),
+              _buildFilterBar(),
+              const SizedBox(height: 12),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: _showHome
+                      ? _buildHomeView()
+                      : _buildExerciseGrid(),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -314,7 +327,18 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: () {
+              if (!_showHome) {
+                setState(() {
+                  _activeFilter = 'Tümü';
+                  _isEquipmentFilter = false;
+                  _searchQuery = '';
+                  _searchController.clear();
+                });
+              } else {
+                Navigator.of(context).pop();
+              }
+            },
             child: Container(
               width: 38,
               height: 38,
@@ -533,7 +557,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               crossAxisCount: 2,
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
-              childAspectRatio: 0.65,
+              childAspectRatio: 0.85,
             ),
           ),
         ),
@@ -706,9 +730,8 @@ class _CategoryAtlasCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Atlas Görsel Alanı (%70) ──
+            // ── Atlas Görsel Alanı (Expanded) ──
             Expanded(
-              flex: 7,
               child: ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16)),
@@ -717,7 +740,7 @@ class _CategoryAtlasCard extends StatelessWidget {
                   child: IgnorePointer(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          vertical: 12, horizontal: 8),
+                          vertical: 8, horizontal: 6),
                       child: RepaintBoundary(
                         child: BodyAtlasView<MuscleInfo>(
                           view: atlasView,
@@ -731,49 +754,47 @@ class _CategoryAtlasCard extends StatelessWidget {
               ),
             ),
 
-            // ── Tipografi Alanı (%30) ──
-            Expanded(
-              flex: 3,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        category.name,
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+            // ── Tipografi Alanı (Sabit yükseklik) ──
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      category.name,
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$exerciseCount egzersiz',
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          color: Colors.grey[500],
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '$exerciseCount egzersiz',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: Colors.grey[500],
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 16,
-                          color: Colors.grey[600],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 14,
+                        color: Colors.grey[600],
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
