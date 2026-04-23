@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
+import '../../domain/models/muscle_mapper.dart';
 import 'exercise_detail_screen.dart';
 
 class WorkoutSeriesScreen extends StatelessWidget {
@@ -101,8 +102,8 @@ class WorkoutSeriesScreen extends StatelessWidget {
   Widget _buildExerciseCard(
       BuildContext context, Map<String, dynamic> item, int index) {
     final exerciseName = item['exerciseName'] as String? ?? 'Egzersiz';
-    final imageUrl = item['imageUrl'] as String? ?? '';
-    final targetMuscle = item['targetMuscle'] as String? ?? '';
+    final imageUrl = item['thumbnailUrl'] as String? ?? '';
+    final targetKey = item['target'] as String? ?? '';
     final equipment = item['equipment'] as String? ?? '';
     final summary = item['summary'] as String? ?? '';
 
@@ -198,7 +199,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 3),
                     Row(children: [
-                      if (targetMuscle.isNotEmpty) ...[
+                      if (targetKey.isNotEmpty) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 2),
@@ -206,7 +207,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                             color: Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(targetMuscle,
+                          child: Text(MuscleMapper.getLocalizedName(targetKey),
                               style: GoogleFonts.inter(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,

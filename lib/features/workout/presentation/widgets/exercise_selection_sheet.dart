@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
+import '../../domain/models/muscle_mapper.dart';
 
 /// Egzersiz seçim modalı.
 ///
@@ -38,24 +39,45 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
   String? _selectedMuscle;
   String? _selectedEquipment;
 
-  // ── Filtre seçenekleri ──
-  static const List<String> _muscleFilters = [
+  // ── Filtre seçenekleri (evrensel İngilizce key'ler) ──
+  static const List<String> _muscleFilterKeys = [
     'Tümü',
-    'Göğüs',
-    'Sırt',
-    'Bacak',
-    'Omuz',
-    'Kol',
-    'Core',
+    'pectorals',
+    'lats',
+    'quadriceps',
+    'delts',
+    'biceps',
+    'abs',
   ];
+
+  /// Türkçe gösterim için
+  static const Map<String, String> _muscleDisplayNames = {
+    'Tümü': 'Tümü',
+    'pectorals': 'Göğüs',
+    'lats': 'Sırt',
+    'quadriceps': 'Bacak',
+    'delts': 'Omuz',
+    'biceps': 'Kol',
+    'abs': 'Core',
+  };
+
+  /// Her filtre key'inin kapsadığı target değerleri
+  static const Map<String, List<String>> _muscleTargetMapping = {
+    'pectorals': ['pectorals', 'chest'],
+    'lats': ['lats', 'back'],
+    'quadriceps': ['quadriceps', 'glutes', 'hamstrings', 'calves', 'adductors'],
+    'delts': ['delts', 'shoulders', 'front_delts', 'side_delts', 'rear_delts'],
+    'biceps': ['biceps', 'triceps', 'forearms', 'brachialis'],
+    'abs': ['abs', 'core', 'obliques'],
+  };
 
   static const List<String> _equipmentFilters = [
     'Tümü',
-    'Barbell',
-    'Dumbbell',
-    'Kablo',
-    'Makine',
-    'Bodyweight',
+    'barbell',
+    'dumbbell',
+    'cable',
+    'leverage machine',
+    'body weight',
   ];
 
   List<ExerciseModel> get _filteredExercises {
@@ -63,19 +85,22 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
       // Arama filtresi
       if (_searchQuery.isNotEmpty &&
           !e.name.toLowerCase().contains(_searchQuery.toLowerCase()) &&
-          !e.targetMuscle.toLowerCase().contains(_searchQuery.toLowerCase())) {
+          !MuscleMapper.getLocalizedName(e.target).toLowerCase().contains(_searchQuery.toLowerCase())) {
         return false;
       }
       // Kas grubu filtresi
       if (_selectedMuscle != null &&
-          _selectedMuscle != 'Tümü' &&
-          e.targetMuscle != _selectedMuscle) {
-        return false;
+          _selectedMuscle != 'Tümü') {
+        final targets = _muscleTargetMapping[_selectedMuscle];
+        if (targets != null) {
+          final resolved = MuscleMapper.resolveKey(e.target);
+          if (!targets.contains(resolved)) return false;
+        }
       }
       // Ekipman filtresi
       if (_selectedEquipment != null &&
           _selectedEquipment != 'Tümü' &&
-          e.equipment != _selectedEquipment) {
+          e.equipment.toLowerCase() != _selectedEquipment!.toLowerCase()) {
         return false;
       }
       return true;
@@ -164,8 +189,9 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
               children: [
                 _buildFilterChipGroup(
                   label: 'Odak Bölge',
-                  options: _muscleFilters,
+                  options: _muscleFilterKeys,
                   selected: _selectedMuscle,
+                  displayName: (k) => _muscleDisplayNames[k] ?? k,
                   onSelected: (val) =>
                       setState(() => _selectedMuscle = val),
                 ),
@@ -261,9 +287,12 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
     required List<String> options,
     required String? selected,
     required ValueChanged<String> onSelected,
+    String Function(String)? displayName,
   }) {
     final isActive = selected != null && selected != 'Tümü';
-    final displayLabel = selected ?? label;
+    final displayLabel = displayName != null && selected != null
+        ? displayName(selected)
+        : selected ?? label;
 
     return GestureDetector(
       onTap: () => _showFilterMenu(
@@ -271,6 +300,7 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
         options: options,
         selected: selected,
         onSelected: onSelected,
+        displayName: displayName,
       ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -318,6 +348,7 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
     required List<String> options,
     required String? selected,
     required ValueChanged<String> onSelected,
+    String Function(String)? displayName,
   }) {
     showModalBottomSheet(
       context: context,
@@ -352,7 +383,7 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
               final isSelected = option == selected;
               return ListTile(
                 title: Text(
-                  option,
+                  displayName != null ? displayName(option) : option,
                   style: GoogleFonts.inter(
                     color: isSelected ? Colors.white : AppColors.primary,
                     fontWeight:
@@ -416,7 +447,7 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${exercise.targetMuscle} • ${exercise.equipment}',
+                  '${MuscleMapper.getLocalizedName(exercise.target)} • ${exercise.equipment}',
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     color: AppColors.primary.withOpacity(0.5),

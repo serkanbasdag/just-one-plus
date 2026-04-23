@@ -169,7 +169,7 @@ class _AssignedWorkoutsScreenState extends State<AssignedWorkoutsScreen> {
         'type': 'exercise',
         'exerciseId': ews.exercise.id,
         'name': ews.exercise.name,
-        'targetMuscle': ews.exercise.targetMuscle,
+        'target': ews.exercise.target,
         'equipment': ews.exercise.equipment,
         'setCount': ews.sets.length,
       }).toList(),

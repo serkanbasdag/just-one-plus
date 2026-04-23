@@ -457,8 +457,8 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     final allPrimary = <String>{};
     final allSecondary = <String>{};
     for (final ews in _completedExercises) {
-      allPrimary.addAll(ews.exercise.primaryMuscles);
-      allSecondary.addAll(ews.exercise.secondaryMuscles);
+      allPrimary.add(ews.exercise.target);
+      allSecondary.addAll(ews.exercise.synergists);
     }
     allSecondary.removeAll(allPrimary);
 
@@ -534,9 +534,9 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                       color: Colors.white.withOpacity(0.06),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: ews.exercise.imageUrl != null
+                    child: ews.exercise.thumbnailUrl != null
                         ? CachedImage(
-                            imageUrl: ews.exercise.imageUrl!,
+                            imageUrl: ews.exercise.thumbnailUrl!,
                             width: 46,
                             height: 46,
                             fit: BoxFit.cover,
@@ -582,7 +582,9 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                ews.exercise.targetMuscle,
+                                ews.exercise.target.isNotEmpty
+                                    ? ews.exercise.target
+                                    : 'Genel',
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,

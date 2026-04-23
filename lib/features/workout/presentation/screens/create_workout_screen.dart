@@ -149,9 +149,9 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             final exercise = ExerciseModel(
               id: map['exerciseId'] as String? ?? '',
               name: map['exerciseName'] as String? ?? '',
-              targetMuscle: map['targetMuscle'] as String? ?? '',
+              target: map['target'] as String? ?? '',
               equipment: map['equipment'] as String? ?? '',
-              imageUrl: (map['imageUrl'] as String?)?.isNotEmpty == true ? map['imageUrl'] as String : null,
+              thumbnailUrl: (map['thumbnailUrl'] as String?)?.isNotEmpty == true ? map['thumbnailUrl'] as String : null,
             );
             final entryTypeIdx = map['entryType'] as int? ?? 0;
             _items.add(ExerciseItem(
@@ -299,8 +299,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             'type': 'exercise',
             'exerciseName': item.exercise.name,
             'exerciseId': item.exercise.id,
-            'imageUrl': item.exercise.imageUrl ?? '',
-            'targetMuscle': item.exercise.targetMuscle,
+            'thumbnailUrl': item.exercise.thumbnailUrl ?? '',
+            'target': item.exercise.target,
             'equipment': item.exercise.equipment,
             'summary': item.summary,
             'entryType': item.entryData.type.index,

@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/mock_workout_data.dart';
+import '../../domain/models/muscle_mapper.dart';
 import '../../domain/models/workout_session_model.dart';
 import '../../domain/models/workout_set_model.dart';
 import 'workout_series_screen.dart';
@@ -417,7 +418,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             .where((e) => e.name == exerciseName)
             .toList();
         if (matchingExercise.isNotEmpty) {
-          targetMuscles.add(matchingExercise.first.targetMuscle);
+          targetMuscles.add(MuscleMapper.getLocalizedName(matchingExercise.first.target));
         }
       }
     }

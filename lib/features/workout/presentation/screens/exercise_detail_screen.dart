@@ -13,6 +13,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/exercise_history_model.dart';
+import '../../domain/models/muscle_mapper.dart';
 import '../../data/mock_workout_data.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/mini_exercise_atlas_card.dart';
@@ -28,6 +29,7 @@ class ExerciseDetailScreen extends StatefulWidget {
 
 class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   bool _isFavorite = false;
+  bool _showGif = false;
 
   /// Hangi grafiğin çizileceğini belirler: 'Weight', 'Volume', '1RM'
   String _selectedMetric = '1RM';
@@ -40,20 +42,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   /// Ekipman ikonları
   IconData get _equipmentIcon {
-    switch (_ex.equipment) {
-      case 'Barbell':
-        return Icons.fitness_center_rounded;
-      case 'Dumbbell':
-        return Icons.fitness_center_rounded;
-      case 'Kablo':
-        return Icons.cable_rounded;
-      case 'Makine':
-        return Icons.precision_manufacturing_rounded;
-      case 'Bodyweight':
-        return Icons.accessibility_new_rounded;
-      default:
-        return Icons.fitness_center_rounded;
-    }
+    final eq = _ex.equipment.toLowerCase();
+    if (eq.contains('barbell') || eq.contains('dumbbell')) return Icons.fitness_center_rounded;
+    if (eq.contains('cable')) return Icons.cable_rounded;
+    if (eq.contains('machine') || eq.contains('leverage')) return Icons.precision_manufacturing_rounded;
+    if (eq.contains('body weight') || eq.contains('bodyweight')) return Icons.accessibility_new_rounded;
+    if (eq.contains('band')) return Icons.radio_button_unchecked_rounded;
+    return Icons.fitness_center_rounded;
   }
 
   /// Egzersiz tipi ikonları
@@ -75,7 +70,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   void _share() {
     Share.share(
       'Just One+ Egzersiz: ${_ex.name}\n'
-      'Hedef: ${_ex.targetMuscle}\n'
+      'Hedef: ${MuscleMapper.getLocalizedName(_ex.target)}\n'
       'Ekipman: ${_ex.equipment}\n'
       'Tip: ${_ex.exerciseType}',
     );
@@ -184,8 +179,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildVideoArea() {
-    final hasVideo = _ex.videoUrl != null && _ex.videoUrl!.isNotEmpty;
-    final hasImage = _ex.imageUrl != null && _ex.imageUrl!.isNotEmpty;
+    final hasThumbnail = _ex.thumbnailUrl != null && _ex.thumbnailUrl!.isNotEmpty;
+    final hasGif = _ex.gifUrl != null && _ex.gifUrl!.isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(24, 24, 24, 0),
@@ -199,10 +194,20 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Arka plan görseli (model'den)
-            if (hasImage)
+            // GIF oynatma modu aktifse animasyonu göster
+            if (_showGif && hasGif)
               CachedImage(
-                imageUrl: _ex.imageUrl!,
+                imageUrl: _ex.gifUrl!,
+                width: double.infinity,
+                height: 220,
+                fit: BoxFit.cover,
+                placeholder: _buildImagePlaceholder(),
+                errorWidget: _buildImagePlaceholder(),
+              )
+            // Statik kapak görseli (thumbnail)
+            else if (hasThumbnail)
+              CachedImage(
+                imageUrl: _ex.thumbnailUrl!,
                 width: double.infinity,
                 height: 220,
                 fit: BoxFit.cover,
@@ -212,61 +217,67 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             else
               _buildImagePlaceholder(),
 
-            // Video varsa Play butonu göster
-            if (hasVideo)
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.7),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
-                  color: Colors.white,
-                  size: 32,
+            // GIF yoksa veya henüz tıklanmadıysa Play butonu göster
+            if (hasGif && !_showGif)
+              GestureDetector(
+                onTap: () => setState(() => _showGif = true),
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.7),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 32,
+                  ),
                 ),
               ),
 
-            // Video badge
-            if (hasVideo)
+            // GIF oynatılıyorken durdurma butonu
+            if (_showGif && hasGif)
               Positioned(
                 top: 12,
-                left: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.videocam_rounded,
-                        color: Colors.white,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Video',
-                        style: GoogleFonts.inter(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                right: 12,
+                child: GestureDetector(
+                  onTap: () => setState(() => _showGif = false),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.stop_rounded,
                           color: Colors.white,
+                          size: 14,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          'Durdur',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -332,7 +343,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           ),
           const SizedBox(height: 32),
 
-          // ── Nasıl Yapılır ── (model'den)
+          // ── Nasıl Yapılır ── (çoklu dil desteği)
           if (_ex.instructions.isNotEmpty) ...[
             Text(
               'NASIL YAPILIR',
@@ -344,14 +355,45 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              _ex.instructions,
-              style: GoogleFonts.inter(
-                fontSize: 15,
-                color: Colors.grey.shade700,
-                height: 1.6,
-              ),
-            ),
+            ..._ex.getInstructions('tr').asMap().entries.map((entry) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 22,
+                      height: 22,
+                      margin: const EdgeInsets.only(top: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '${entry.key + 1}',
+                        style: GoogleFonts.outfit(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        entry.value,
+                        style: GoogleFonts.inter(
+                          fontSize: 15,
+                          color: Colors.grey.shade700,
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
             const SizedBox(height: 32),
           ],
 
@@ -374,11 +416,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             _buildHistorySection(),
           ],
 
-          // ── ALTERNATİF EGZERSİZLER ──
-          if (_ex.alternativeExerciseIds.isNotEmpty) ...[
-            const SizedBox(height: 36),
-            _buildAlternativesSection(),
-          ],
+          // ── ALTERNATİF EGZERSİZLER (fallback destekli) ──
+          const SizedBox(height: 36),
+          _buildAlternativesSection(),
         ],
       ),
     );
@@ -435,20 +475,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildTargetMuscleVisual() {
-    final hasMuscleData =
-        _ex.primaryMuscles.isNotEmpty || _ex.secondaryMuscles.isNotEmpty;
+    // target her zaman dolu — atlas'ı her zaman gösterebiliriz
+    final hasMuscleData = _ex.target.isNotEmpty;
 
     if (!hasMuscleData) {
-      // Fallback: Eski stil kas etiketi (veri yoksa)
-      final muscleColors = {
-        'Göğüs': const Color(0xFFE53935),
-        'Sırt': const Color(0xFF1E88E5),
-        'Bacak': const Color(0xFF43A047),
-        'Omuz': const Color(0xFFFB8C00),
-        'Kol': const Color(0xFF8E24AA),
-        'Core': const Color(0xFF00ACC1),
-      };
-      final color = muscleColors[_ex.targetMuscle] ?? Colors.grey;
+      // Fallback: basit etiket
+      final color = MuscleMapper.primaryColor;
 
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -470,7 +502,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             ),
             const SizedBox(width: 10),
             Text(
-              _ex.targetMuscle,
+              MuscleMapper.getLocalizedName(_ex.target),
               style: GoogleFonts.outfit(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -499,8 +531,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         border: Border.all(color: const Color(0xFF222222), width: 0.5),
       ),
       child: AnatomyAtlasWidget(
-        primaryMuscles: _ex.primaryMuscles,
-        secondaryMuscles: _ex.secondaryMuscles,
+        primaryMuscles: [_ex.target],
+        secondaryMuscles: _ex.synergists,
       ),
     );
   }
@@ -596,13 +628,26 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildAlternativesSection() {
-    // ID'lere karşılık gelen egzersiz modellerini bul
-    final alternatives = _ex.alternativeExerciseIds
-        .map((id) => MockWorkoutData.exercises
-            .cast<ExerciseModel?>()
-            .firstWhere((e) => e!.id == id, orElse: () => null))
-        .whereType<ExerciseModel>()
-        .toList();
+    List<ExerciseModel> alternatives = [];
+
+    // ADIM 1: Manuel ilişkiler (alternativeExerciseIds)
+    if (_ex.alternativeExerciseIds.isNotEmpty) {
+      alternatives = _ex.alternativeExerciseIds
+          .map((id) => MockWorkoutData.exercises
+              .cast<ExerciseModel?>()
+              .firstWhere((e) => e!.id == id, orElse: () => null))
+          .whereType<ExerciseModel>()
+          .toList();
+    }
+
+    // ADIM 2: Fallback — aynı target kasına sahip rastgele 5 egzersiz
+    if (alternatives.isEmpty) {
+      final sameTarget = MockWorkoutData.exercises
+          .where((e) => e.target == _ex.target && e.id != _ex.id)
+          .toList();
+      sameTarget.shuffle();
+      alternatives = sameTarget.take(5).toList();
+    }
 
     if (alternatives.isEmpty) return const SizedBox.shrink();
 

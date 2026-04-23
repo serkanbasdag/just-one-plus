@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Kas Mapper (Köprü Sınıfı)
-// Faz 9.40: Elite Anatomy Dashboard Mimarisi
+// Faz 10.0: GitHub exercises-dataset repo uyumlu evrensel kas eşleştirmesi.
 //
-// Supabase web panelinden gelen string verileri (ör: "chest",
-// "shoulders") anatomik isim, ikon ve engagement verilerine
-// dönüştüren yardımcı sınıf.
+// Repo'dan gelen anatomik İngilizce anahtarları (ör: "pectoralis major",
+// "latissimus dorsi") iç CMS key'lerine normalize eder ve UI'da
+// getLocalizedName ile Türkçe gösterim sağlar.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -30,7 +30,7 @@ class MuscleMapResult {
   });
 }
 
-/// Supabase / CMS string verilerini anatomik görselleştirme
+/// Supabase / GitHub repo string verilerini anatomik görselleştirme
 /// verilerine dönüştüren köprü sınıfı.
 abstract final class MuscleMapper {
   // ═══════════════════════════════════════════════════
@@ -49,6 +49,7 @@ abstract final class MuscleMapper {
 
   static const Map<String, (String, String, IconData, int, int)> _anatomyMap = {
     'chest': ('Pectoralis Major', 'Göğüs', Icons.favorite_rounded, 40, 15),
+    'pectorals': ('Pectoralis Major', 'Göğüs', Icons.favorite_rounded, 40, 15),
     'upper_chest': ('Pect. Major (Clav.)', 'Üst Göğüs', Icons.favorite_rounded, 35, 10),
     'lower_chest': ('Pect. Major (Stern.)', 'Alt Göğüs', Icons.favorite_rounded, 35, 10),
     'back': ('Latissimus Dorsi', 'Sırt', Icons.airline_seat_flat_rounded, 40, 15),
@@ -57,6 +58,7 @@ abstract final class MuscleMapper {
     'lower_back': ('Erector Spinae', 'Alt Sırt', Icons.airline_seat_flat_rounded, 25, 10),
     'rhomboids': ('Rhomboids', 'Romboidler', Icons.airline_seat_flat_rounded, 20, 8),
     'shoulders': ('Deltoideus', 'Omuz', Icons.accessibility_new_rounded, 35, 15),
+    'delts': ('Deltoideus', 'Omuz', Icons.accessibility_new_rounded, 35, 15),
     'front_delts': ('Anterior Deltoid', 'Ön Omuz', Icons.accessibility_new_rounded, 30, 12),
     'side_delts': ('Lateral Deltoid', 'Yan Omuz', Icons.accessibility_new_rounded, 30, 10),
     'rear_delts': ('Posterior Deltoid', 'Arka Omuz', Icons.accessibility_new_rounded, 25, 10),
@@ -65,6 +67,7 @@ abstract final class MuscleMapper {
     'forearms': ('Brachioradialis', 'Ön Kol', Icons.front_hand_rounded, 30, 10),
     'brachialis': ('Brachialis', 'Brachialis', Icons.fitness_center_rounded, 25, 8),
     'quadriceps': ('Quadriceps Femoris', 'Quadriceps', Icons.directions_walk_rounded, 40, 15),
+    'quads': ('Quadriceps Femoris', 'Quadriceps', Icons.directions_walk_rounded, 40, 15),
     'hamstrings': ('Biceps Femoris', 'Hamstring', Icons.directions_walk_rounded, 35, 12),
     'glutes': ('Gluteus Maximus', 'Kalça', Icons.directions_walk_rounded, 35, 15),
     'calves': ('Gastrocnemius', 'Baldır', Icons.directions_walk_rounded, 30, 10),
@@ -77,11 +80,114 @@ abstract final class MuscleMapper {
     'neck': ('Sternocleidomastoid', 'Boyun', Icons.self_improvement_rounded, 15, 5),
     'traps': ('Trapezius', 'Trapez', Icons.airline_seat_flat_rounded, 25, 10),
     'rotator_cuff': ('Infraspinatus', 'Rotator Cuff', Icons.accessibility_new_rounded, 20, 8),
+    'serratus_anterior': ('Serratus Anterior', 'Serratus', Icons.shield_rounded, 20, 8),
+  };
+
+  // ═══════════════════════════════════════════════════
+  // REPO ALİAS HARİTASI
+  // GitHub exercises-dataset'ten gelen anatomik isimleri
+  // iç CMS key'lerine normalize eder.
+  // ═══════════════════════════════════════════════════
+
+  static const Map<String, String> _repoAliases = {
+    // Göğüs
+    'pectoralis major': 'pectorals',
+    'pectoralis major sternal head': 'lower_chest',
+    'pectoralis major clavicular head': 'upper_chest',
+    'sternal head': 'lower_chest',
+    'clavicular head': 'upper_chest',
+    // Sırt
+    'latissimus dorsi': 'lats',
+    'trapezius lower fibers': 'lower_back',
+    'trapezius middle fibers': 'upper_back',
+    'trapezius upper fibers': 'traps',
+    'teres major': 'back',
+    'teres minor': 'rotator_cuff',
+    'erector spinae': 'lower_back',
+    'infraspinatus': 'rotator_cuff',
+    'supraspinatus': 'rotator_cuff',
+    // Omuz
+    'deltoid anterior': 'front_delts',
+    'deltoid lateral': 'side_delts',
+    'deltoid posterior': 'rear_delts',
+    'anterior deltoid': 'front_delts',
+    'lateral deltoid': 'side_delts',
+    'posterior deltoid': 'rear_delts',
+    // Kol
+    'biceps brachii': 'biceps',
+    'triceps brachii': 'triceps',
+    'brachioradialis': 'forearms',
+    'wrist extensors': 'forearms',
+    'wrist flexors': 'forearms',
+    'pronators': 'forearms',
+    // Bacak
+    'quadriceps femoris': 'quadriceps',
+    'rectus femoris': 'quadriceps',
+    'vastus lateralis': 'quadriceps',
+    'vastus medialis': 'quadriceps',
+    'biceps femoris': 'hamstrings',
+    'semitendinosus': 'hamstrings',
+    'semimembranosus': 'hamstrings',
+    'gluteus maximus': 'glutes',
+    'gluteus medius': 'glutes',
+    'gluteus minimus': 'glutes',
+    'gastrocnemius': 'calves',
+    'soleus': 'calves',
+    'tibialis anterior': 'calves',
+    'tensor fasciae latae': 'hip_flexors',
+    'iliopsoas': 'hip_flexors',
+    'sartorius': 'hip_flexors',
+    'adductor magnus': 'adductors',
+    'adductor longus': 'adductors',
+    'adductor brevis': 'adductors',
+    'gracilis': 'adductors',
+    'pectineus': 'adductors',
+    // Core
+    'rectus abdominis': 'abs',
+    'external oblique': 'obliques',
+    'internal oblique': 'obliques',
+    'transversus abdominis': 'transverse_abs',
+    'serratus anterior': 'serratus_anterior',
+    // Boyun / Trapez
+    'sternocleidomastoid': 'neck',
+    'levator scapulae': 'neck',
+    'trapezius': 'traps',
+    'subclavius': 'chest',
   };
 
   // ═══════════════════════════════════════════════════
   // PUBLIC API
   // ═══════════════════════════════════════════════════
+
+  /// Repo'dan gelen ham anahtar → iç CMS key'ine çevirir.
+  /// Örn: "pectoralis major" → "pectorals", "chest" → "chest"
+  static String resolveKey(String raw) {
+    final normalized = raw.toLowerCase().trim();
+    // Önce alias haritasına bak
+    if (_repoAliases.containsKey(normalized)) {
+      return _repoAliases[normalized]!;
+    }
+    // Zaten bilinen bir anahtar mı?
+    if (_anatomyMap.containsKey(normalized)) {
+      return normalized;
+    }
+    // Alt çizgi ile dene (space → underscore)
+    final underscored = normalized.replaceAll(' ', '_');
+    if (_anatomyMap.containsKey(underscored)) {
+      return underscored;
+    }
+    return normalized;
+  }
+
+  /// UI'da görüntülemek için lokalize isim döndürür.
+  /// [locale] = 'tr' → Türkçe, 'en' → anatomik İngilizce isim.
+  static String getLocalizedName(String key, [String locale = 'tr']) {
+    final resolved = resolveKey(key);
+    if (locale == 'tr') {
+      return _anatomyMap[resolved]?.$2 ?? _capitalize(key);
+    }
+    return _anatomyMap[resolved]?.$1 ?? _capitalize(key);
+  }
 
   static List<MuscleMapResult> mapPrimaries(List<String> muscles) {
     return muscles.map((key) => _resolve(key, isPrimary: true)).toList();
@@ -182,11 +288,13 @@ abstract final class MuscleMapper {
   }
 
   static String getAnatomicalName(String key) {
-    return _anatomyMap[key.toLowerCase()]?.$1 ?? _capitalize(key);
+    final resolved = resolveKey(key);
+    return _anatomyMap[resolved]?.$1 ?? _capitalize(key);
   }
 
   static String getTurkishName(String key) {
-    return _anatomyMap[key.toLowerCase()]?.$2 ?? _capitalize(key);
+    final resolved = resolveKey(key);
+    return _anatomyMap[resolved]?.$2 ?? _capitalize(key);
   }
 
   // ═══════════════════════════════════════════════════
@@ -194,11 +302,11 @@ abstract final class MuscleMapper {
   // ═══════════════════════════════════════════════════
 
   static MuscleMapResult _resolve(String key, {required bool isPrimary}) {
-    final normalized = key.toLowerCase().trim();
-    final entry = _anatomyMap[normalized];
+    final resolved = resolveKey(key);
+    final entry = _anatomyMap[resolved];
 
     return MuscleMapResult(
-      key: normalized,
+      key: resolved,
       anatomicalName: entry?.$1 ?? _capitalize(key),
       turkishName: entry?.$2 ?? _capitalize(key),
       color: isPrimary ? primaryColor : secondaryColor,

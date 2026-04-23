@@ -158,7 +158,9 @@ abstract final class AtlasCmsMapping {
     final map = <MuscleInfo, Color?>{};
     final c = color ?? MuscleMapper.primaryColor;
     for (final key in muscles) {
-      final infos = cmsToAtlas[key.toLowerCase()];
+      // resolveKey ile repo alias'larını da destekle
+      final resolved = MuscleMapper.resolveKey(key);
+      final infos = cmsToAtlas[resolved];
       if (infos != null) {
         for (final info in infos) {
           map[info] = c;
@@ -170,7 +172,10 @@ abstract final class AtlasCmsMapping {
 }
 
 class AnatomyAtlasWidget extends StatefulWidget {
+  /// Birincil hedef kaslar (target listesi olarak sarmalanmış).
   final List<String> primaryMuscles;
+
+  /// İkincil (synergist) kaslar.
   final List<String> secondaryMuscles;
 
   const AnatomyAtlasWidget({
@@ -191,7 +196,8 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
     final map = <MuscleInfo, Color?>{};
 
     for (final key in widget.primaryMuscles) {
-      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
+      final resolved = MuscleMapper.resolveKey(key);
+      final infos = AtlasCmsMapping.cmsToAtlas[resolved];
       if (infos != null) {
         for (final info in infos) {
           map[info] = MuscleMapper.primaryColor;
@@ -199,7 +205,8 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
       }
     }
     for (final key in widget.secondaryMuscles) {
-      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
+      final resolved = MuscleMapper.resolveKey(key);
+      final infos = AtlasCmsMapping.cmsToAtlas[resolved];
       if (infos != null) {
         for (final info in infos) {
           map.putIfAbsent(info, () => MuscleMapper.secondaryColor);

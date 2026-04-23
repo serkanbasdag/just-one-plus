@@ -66,27 +66,37 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   bool _hasMore = true;
   static const int _pageSize = 20;
 
-  // ── Kategori Verileri ──
+  // ── Kategori Verileri (evrensel İngilizce anahtarlar) ──
   static const List<_MuscleCategory> _categories = [
-    _MuscleCategory(name: 'Göğüs', cmsKeys: ['chest']),
+    _MuscleCategory(name: 'pectorals', cmsKeys: ['chest', 'pectorals']),
     _MuscleCategory(
-        name: 'Sırt', cmsKeys: ['back', 'lats'], showBackView: true),
+        name: 'lats', cmsKeys: ['back', 'lats'], showBackView: true),
     _MuscleCategory(
-        name: 'Bacak', cmsKeys: ['quadriceps', 'glutes', 'hamstrings']),
-    _MuscleCategory(name: 'Omuz', cmsKeys: ['shoulders']),
-    _MuscleCategory(name: 'Kol', cmsKeys: ['biceps', 'triceps']),
-    _MuscleCategory(name: 'Core', cmsKeys: ['core']),
+        name: 'quadriceps', cmsKeys: ['quadriceps', 'glutes', 'hamstrings', 'calves', 'adductors']),
+    _MuscleCategory(name: 'delts', cmsKeys: ['shoulders', 'delts', 'front_delts', 'side_delts', 'rear_delts']),
+    _MuscleCategory(name: 'biceps', cmsKeys: ['biceps', 'triceps', 'forearms', 'brachialis']),
+    _MuscleCategory(name: 'abs', cmsKeys: ['core', 'abs', 'obliques']),
   ];
+
+  /// Kategori adının Türkçe karşılıkları (UI)
+  static const Map<String, String> _categoryDisplayNames = {
+    'pectorals': 'Göğüs',
+    'lats': 'Sırt',
+    'quadriceps': 'Bacak',
+    'delts': 'Omuz',
+    'biceps': 'Kol',
+    'abs': 'Core',
+  };
 
   static const List<String> _filterNames = [
     'Tümü',
     'Favorilerim',
-    'Göğüs',
-    'Sırt',
-    'Bacak',
-    'Omuz',
-    'Kol',
-    'Core',
+    'pectorals',
+    'lats',
+    'quadriceps',
+    'delts',
+    'biceps',
+    'abs',
   ];
 
   // ── Arka görünüm gerektiren kas grupları ──
@@ -118,7 +128,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
       list = list
           .where((e) =>
               e.name.toLowerCase().contains(q) ||
-              e.targetMuscle.toLowerCase().contains(q) ||
+              MuscleMapper.getLocalizedName(e.target).toLowerCase().contains(q) ||
               e.equipment.toLowerCase().contains(q))
           .toList();
     }
@@ -132,7 +142,14 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           list = list.where((e) => e.equipment == eq.filterKey).toList();
         }
       } else {
-        list = list.where((e) => e.targetMuscle == _activeFilter).toList();
+        // Kategori filtresi: category cmsKeys içinde target'a bak
+        final cat = _categories.where((c) => c.name == _activeFilter).firstOrNull;
+        if (cat != null) {
+          list = list.where((e) {
+            final resolved = MuscleMapper.resolveKey(e.target);
+            return cat.cmsKeys.contains(resolved);
+          }).toList();
+        }
       }
     }
 
@@ -492,7 +509,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               ),
               child: Center(
                 child: Text(
-                  filter == 'Favorilerim' ? '♡  Favorilerim' : filter,
+                  filter == 'Favorilerim' ? '♡  Favorilerim' : (_categoryDisplayNames[filter] ?? filter),
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight:
@@ -544,7 +561,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               (context, index) {
                 final cat = _categories[index];
                 final count = MockWorkoutData.exercises
-                    .where((e) => e.targetMuscle == cat.name)
+                    .where((e) {
+                      final resolved = MuscleMapper.resolveKey(e.target);
+                      return cat.cmsKeys.contains(resolved);
+                    })
                     .length;
                 return _CategoryAtlasCard(
                   category: cat,
@@ -664,7 +684,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         return _ExerciseAtlasCard(
           exercise: exercise,
           isFavorite: isFav,
-          showBackView: _shouldShowBack(exercise.primaryMuscles),
+          showBackView: _shouldShowBack([MuscleMapper.resolveKey(exercise.target)]),
           onTap: () => _onExerciseTap(exercise),
           onFavoriteTap: () => _toggleFavorite(exercise),
         );
@@ -765,7 +785,7 @@ class _CategoryAtlasCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      category.name,
+                      MuscleMapper.getLocalizedName(category.name),
                       style: GoogleFonts.outfit(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -826,12 +846,13 @@ class _ExerciseAtlasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Birincil kaslar → Kırmızı
+    // Birincil kaslar → Kırmızı (target'tan tek elemanlı liste)
     final colorMapping =
-        AtlasCmsMapping.buildColorMapping(exercise.primaryMuscles);
+        AtlasCmsMapping.buildColorMapping([exercise.target]);
     // İkincil kaslar → Mavi (putIfAbsent ile birincil üzerine yazmaz)
-    for (final key in exercise.secondaryMuscles) {
-      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
+    for (final key in exercise.synergists) {
+      final resolved = MuscleMapper.resolveKey(key);
+      final infos = AtlasCmsMapping.cmsToAtlas[resolved];
       if (infos != null) {
         for (final info in infos) {
           colorMapping.putIfAbsent(info, () => MuscleMapper.secondaryColor);
@@ -926,7 +947,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${exercise.targetMuscle}  ·  ${exercise.equipment}',
+                      '${MuscleMapper.getLocalizedName(exercise.target)}  ·  ${exercise.equipment}',
                       style: GoogleFonts.inter(
                         fontSize: 10,
                         fontWeight: FontWeight.w400,
@@ -947,7 +968,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
 
   // ── Hibrit: Cover image var mı? ──
   bool get _hasCoverImage =>
-      exercise.coverImageUrl != null && exercise.coverImageUrl!.isNotEmpty;
+      exercise.thumbnailUrl != null && exercise.thumbnailUrl!.isNotEmpty;
 
   // ── CMS Kapak Görseli ──
   Widget _buildCoverImage() {
@@ -958,7 +979,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           CachedImage(
-            imageUrl: exercise.coverImageUrl!,
+            imageUrl: exercise.thumbnailUrl!,
             fit: BoxFit.cover,
           ),
           // Alt gradient (metin okunurluğu için)

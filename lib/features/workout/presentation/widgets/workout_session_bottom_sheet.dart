@@ -81,7 +81,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
   List<ExerciseModel> get _alternatives {
     return MockWorkoutData.exercises
         .where((e) =>
-            e.targetMuscle == _exercise.targetMuscle &&
+            e.target == _exercise.target &&
             e.id != _exercise.id)
         .toList();
   }
@@ -358,7 +358,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
       itemBuilder: (_, i) {
         final alt = alts[i];
         final hasImage =
-            alt.imageUrl != null && alt.imageUrl!.isNotEmpty;
+            alt.thumbnailUrl != null && alt.thumbnailUrl!.isNotEmpty;
 
         return GestureDetector(
           onTap: () => _selectAlternative(alt),
@@ -380,7 +380,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
                     color: Colors.black.withOpacity(0.05),
                     child: hasImage
                         ? CachedImage(
-                            imageUrl: alt.imageUrl!,
+                            imageUrl: alt.thumbnailUrl!,
                             width: 44,
                             height: 44,
                             fit: BoxFit.cover,

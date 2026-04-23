@@ -14,6 +14,7 @@ import '../../../../app/router.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
+import '../../domain/models/muscle_mapper.dart';
 import 'workout_detail_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -353,9 +354,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
+              child: exercise.thumbnailUrl != null && exercise.thumbnailUrl!.isNotEmpty
                   ? CachedImage(
-                      imageUrl: exercise.imageUrl!, width: 52, height: 52, fit: BoxFit.cover,
+                      imageUrl: exercise.thumbnailUrl!, width: 52, height: 52, fit: BoxFit.cover,
                       errorWidget: Icon(Icons.fitness_center_rounded,
                           color: AppColors.primary.withOpacity(0.5), size: 22))
                   : Icon(Icons.fitness_center_rounded,
@@ -376,7 +377,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade100, borderRadius: BorderRadius.circular(6)),
-                    child: Text(exercise.targetMuscle,
+                    child: Text(MuscleMapper.getLocalizedName(exercise.target),
                         style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500,
                             color: Colors.grey.shade600)),
                   ),

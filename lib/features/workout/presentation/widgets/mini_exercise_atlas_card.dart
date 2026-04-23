@@ -36,16 +36,18 @@ class MiniExerciseAtlasCard extends StatelessWidget {
 
   Map<MuscleInfo, Color?> _buildColorMapping() {
     final map = <MuscleInfo, Color?>{};
-    for (final key in exercise.primaryMuscles) {
-      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
-      if (infos != null) {
-        for (final info in infos) {
-          map[info] = MuscleMapper.primaryColor;
-        }
+    // Birincil: target
+    final resolvedTarget = MuscleMapper.resolveKey(exercise.target);
+    final targetInfos = AtlasCmsMapping.cmsToAtlas[resolvedTarget];
+    if (targetInfos != null) {
+      for (final info in targetInfos) {
+        map[info] = MuscleMapper.primaryColor;
       }
     }
-    for (final key in exercise.secondaryMuscles) {
-      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
+    // İkincil: synergists
+    for (final key in exercise.synergists) {
+      final resolved = MuscleMapper.resolveKey(key);
+      final infos = AtlasCmsMapping.cmsToAtlas[resolved];
       if (infos != null) {
         for (final info in infos) {
           map.putIfAbsent(info, () => MuscleMapper.secondaryColor);
@@ -131,7 +133,7 @@ class MiniExerciseAtlasCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            exercise.targetMuscle,
+                            MuscleMapper.getLocalizedName(exercise.target),
                             style: GoogleFonts.inter(
                               fontSize: 10,
                               color: Colors.grey[500],
