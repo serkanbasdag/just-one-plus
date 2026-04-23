@@ -13,9 +13,12 @@ import '../../../../app/router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/presentation/widgets/cached_image.dart';
+import '../../domain/models/muscle_mapper.dart';
 import '../../domain/models/workout_session_model.dart';
+import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
+import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 
 /// Özet ekranına aktarılan veri paketi.
 class WorkoutSummaryData {
@@ -45,6 +48,7 @@ class WorkoutSummaryScreen extends StatefulWidget {
 
 class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   String _selectedLocation = 'Kulüpte';
+  bool _showBackAtlas = false;
 
   WorkoutSummaryData get _d => widget.data;
 
@@ -467,6 +471,39 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     final percentages = _musclePercentages;
     if (percentages.isEmpty) return const SizedBox.shrink();
 
+    // ── Tüm egzersizlerden topluca kas verisi topla ──
+    final allPrimary = <String>{};
+    final allSecondary = <String>{};
+    for (final ews in _completedExercises) {
+      allPrimary.addAll(ews.exercise.primaryMuscles);
+      allSecondary.addAll(ews.exercise.secondaryMuscles);
+    }
+    // Birincil zaten içindeyse ikincilden çıkar
+    allSecondary.removeAll(allPrimary);
+
+    // ── Color mapping: kırmızı (primary) + mavi (secondary) ──
+    final colorMapping = AtlasCmsMapping.buildColorMapping(allPrimary.toList());
+    for (final key in allSecondary) {
+      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
+      if (infos != null) {
+        for (final info in infos) {
+          colorMapping.putIfAbsent(info, () => MuscleMapper.secondaryColor);
+        }
+      }
+    }
+
+    // ── Arka kas kontrolü ──
+    const backMuscles = {
+      'back', 'lats', 'upper_back', 'lower_back', 'rhomboids',
+      'traps', 'rear_delts', 'triceps', 'hamstrings', 'glutes', 'calves',
+    };
+    final allMuscles = {...allPrimary, ...allSecondary};
+    final hasBackMuscles = allMuscles.any((m) => backMuscles.contains(m));
+
+    final atlasView = _showBackAtlas
+        ? AtlasAsset.musclesBack
+        : AtlasAsset.musclesFront;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -484,12 +521,57 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
           ),
           child: Column(
             children: [
+              // ── Atlas Görseli ──
               SizedBox(
-                height: 260,
-                child: _AnatomyMap(
-                  highlightedMuscles: percentages.keys.toSet(),
+                height: 280,
+                child: RepaintBoundary(
+                  child: IgnorePointer(
+                    child: BodyAtlasView<MuscleInfo>(
+                      view: atlasView,
+                      resolver: const MuscleResolver(),
+                      colorMapping: colorMapping,
+                    ),
+                  ),
                 ),
               ),
+
+              // ── Ön/Arka Toggle (sadece arka kas varsa) ──
+              if (hasBackMuscles) ...[
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () => setState(() => _showBackAtlas = !_showBackAtlas),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _showBackAtlas
+                              ? Icons.accessibility_new_rounded
+                              : Icons.sync_alt_rounded,
+                          size: 14,
+                          color: Colors.white.withOpacity(0.5),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _showBackAtlas ? 'Ön Görünüm' : 'Arka Görünüm',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 16),
 
               // ── Yüzde Kartları ──
@@ -700,216 +782,3 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   }
 }
 
-// ═══════════════════════════════════════════════════
-// DİNAMİK ANATOMİ HARİTASI (CustomPaint)
-// ═══════════════════════════════════════════════════
-
-class _AnatomyMap extends StatelessWidget {
-  final Set<String> highlightedMuscles;
-
-  const _AnatomyMap({required this.highlightedMuscles});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(200, 260),
-      painter: _AnatomyPainter(highlightedMuscles: highlightedMuscles),
-    );
-  }
-}
-
-class _AnatomyPainter extends CustomPainter {
-  final Set<String> highlightedMuscles;
-
-  _AnatomyPainter({required this.highlightedMuscles});
-
-  static const _muscleToRegion = <String, String>{
-    'Göğüs': 'chest',
-    'Sırt': 'back',
-    'Omuz': 'shoulders',
-    'Ön Kol': 'arms',
-    'Arka Kol': 'arms',
-    'Biceps': 'arms',
-    'Triceps': 'arms',
-    'Kol': 'arms',
-    'Ön Bacak': 'legs',
-    'Arka Bacak': 'legs',
-    'Bacak': 'legs',
-    'Baldır': 'legs',
-    'Kalça': 'glutes',
-    'Karın': 'core',
-    'Core': 'core',
-    'Trapez': 'shoulders',
-    'Alt Sırt': 'back',
-    'Ön Omuz': 'shoulders',
-    'Arka Omuz': 'shoulders',
-    'Yan Omuz': 'shoulders',
-    'İç Bacak': 'legs',
-  };
-
-  Set<String> get _activeRegions {
-    final regions = <String>{};
-    for (final muscle in highlightedMuscles) {
-      final region = _muscleToRegion[muscle];
-      if (region != null) regions.add(region);
-    }
-    return regions;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final active = _activeRegions;
-    final cx = size.width / 2;
-    final scale = size.height / 260;
-
-    final defaultPaint = Paint()
-      ..color = const Color(0xFF2A2A2A)
-      ..style = PaintingStyle.fill;
-
-    final activePaint = Paint()
-      ..color = const Color(0xFFE53935).withOpacity(0.7)
-      ..style = PaintingStyle.fill;
-
-    final outlinePaint = Paint()
-      ..color = const Color(0xFF3A3A3A)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-
-    // ── Kafa ──
-    canvas.drawCircle(Offset(cx, 22 * scale), 16 * scale, defaultPaint);
-    canvas.drawCircle(Offset(cx, 22 * scale), 16 * scale, outlinePaint);
-
-    // ── Boyun ──
-    canvas.drawRect(
-      Rect.fromCenter(center: Offset(cx, 42 * scale), width: 14 * scale, height: 8 * scale),
-      defaultPaint,
-    );
-
-    // ── Omuzlar ──
-    final shoulderPaint = active.contains('shoulders') ? activePaint : defaultPaint;
-    for (final dx in [cx - 56 * scale, cx + 34 * scale]) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(dx, 46 * scale, 22 * scale, 18 * scale),
-          Radius.circular(6 * scale),
-        ),
-        shoulderPaint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(dx, 46 * scale, 22 * scale, 18 * scale),
-          Radius.circular(6 * scale),
-        ),
-        outlinePaint,
-      );
-    }
-
-    // ── Göğüs ──
-    final chestPaint = active.contains('chest') ? activePaint : defaultPaint;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 34 * scale, 46 * scale, 68 * scale, 32 * scale),
-        Radius.circular(8 * scale),
-      ),
-      chestPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 34 * scale, 46 * scale, 68 * scale, 32 * scale),
-        Radius.circular(8 * scale),
-      ),
-      outlinePaint,
-    );
-
-    // ── Karın/Core ──
-    final corePaint = active.contains('core') ? activePaint : defaultPaint;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 28 * scale, 80 * scale, 56 * scale, 44 * scale),
-        Radius.circular(6 * scale),
-      ),
-      corePaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 28 * scale, 80 * scale, 56 * scale, 44 * scale),
-        Radius.circular(6 * scale),
-      ),
-      outlinePaint,
-    );
-
-    // ── Kollar ──
-    final armPaint = active.contains('arms') ? activePaint : defaultPaint;
-    for (final dx in [cx - 62 * scale, cx + 46 * scale]) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(dx, 66 * scale, 16 * scale, 52 * scale),
-          Radius.circular(8 * scale),
-        ),
-        armPaint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(dx, 66 * scale, 16 * scale, 52 * scale),
-          Radius.circular(8 * scale),
-        ),
-        outlinePaint,
-      );
-    }
-
-    // ── Kalça / Glutes ──
-    final glutePaint = active.contains('glutes') ? activePaint : defaultPaint;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 32 * scale, 126 * scale, 64 * scale, 22 * scale),
-        Radius.circular(8 * scale),
-      ),
-      glutePaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 32 * scale, 126 * scale, 64 * scale, 22 * scale),
-        Radius.circular(8 * scale),
-      ),
-      outlinePaint,
-    );
-
-    // ── Bacaklar ──
-    final legPaint = active.contains('legs') ? activePaint : defaultPaint;
-    for (final dx in [cx - 28 * scale, cx + 6 * scale]) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(dx, 150 * scale, 22 * scale, 70 * scale),
-          Radius.circular(8 * scale),
-        ),
-        legPaint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(dx, 150 * scale, 22 * scale, 70 * scale),
-          Radius.circular(8 * scale),
-        ),
-        outlinePaint,
-      );
-    }
-
-    // ── Sırt (arka gölge) ──
-    if (active.contains('back')) {
-      final backPaint = Paint()
-        ..color = const Color(0xFFE53935).withOpacity(0.35)
-        ..style = PaintingStyle.fill;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(cx - 36 * scale, 48 * scale, 72 * scale, 76 * scale),
-          Radius.circular(10 * scale),
-        ),
-        backPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _AnatomyPainter oldDelegate) {
-    return oldDelegate.highlightedMuscles != highlightedMuscles;
-  }
-}
