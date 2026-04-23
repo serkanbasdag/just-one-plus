@@ -1,22 +1,45 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Egzersiz Kütüphanesi Ekranı
-// Arama, filtre, sonsuz kaydırma (pagination simülasyonu)
-// ve favori yönetimi ile tam donanımlı kütüphane.
+// Faz 9.43: Dinamik Atlas Grid ve Kategori Mimarisi
+//
+// İki seviyeli drill-down (Kas Grupları → Egzersizler),
+// flutter_body_atlas dinamik kapak, infinite scroll,
+// iOS App Store tarzı premium filtre barı.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/exercise_model.dart';
+import '../../domain/models/muscle_mapper.dart';
 import '../../data/mock_workout_data.dart';
+import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
 
+// ═══════════════════════════════════════════════════
+// KAS GRUBU KATEGORİ MODELİ
+// ═══════════════════════════════════════════════════
+
+class _MuscleCategory {
+  final String name;
+  final List<String> cmsKeys;
+  final bool showBackView;
+
+  const _MuscleCategory({
+    required this.name,
+    required this.cmsKeys,
+    this.showBackView = false,
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// ANA EKRAN
+// ═══════════════════════════════════════════════════
+
 class ExerciseLibraryScreen extends StatefulWidget {
-  /// true ise: kart tıklandığında detay yerine data entry drawer açılır
-  /// ve seçilen egzersiz + giriş verisi geri döndürülür.
   final bool isSelectionMode;
 
   const ExerciseLibraryScreen({super.key, this.isSelectionMode = false});
@@ -30,10 +53,30 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  // ── Filtreler ──
-  String? _selectedFilter;
-  final List<String> _filters = [
-    'Sırala',
+  // ── Filtre ──
+  String _activeFilter = 'Tümü';
+
+  // ── Pagination (Level 2) ──
+  final ScrollController _scrollController = ScrollController();
+  final List<ExerciseModel> _displayedExercises = [];
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  static const int _pageSize = 20;
+
+  // ── Kategori Verileri ──
+  static const List<_MuscleCategory> _categories = [
+    _MuscleCategory(name: 'Göğüs', cmsKeys: ['chest']),
+    _MuscleCategory(
+        name: 'Sırt', cmsKeys: ['back', 'lats'], showBackView: true),
+    _MuscleCategory(
+        name: 'Bacak', cmsKeys: ['quadriceps', 'glutes', 'hamstrings']),
+    _MuscleCategory(name: 'Omuz', cmsKeys: ['shoulders']),
+    _MuscleCategory(name: 'Kol', cmsKeys: ['biceps', 'triceps']),
+    _MuscleCategory(name: 'Core', cmsKeys: ['core']),
+  ];
+
+  static const List<String> _filterNames = [
+    'Tümü',
     'Favorilerim',
     'Göğüs',
     'Sırt',
@@ -43,36 +86,51 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     'Core',
   ];
 
-  // ── Pagination ──
-  final ScrollController _scrollController = ScrollController();
-  final List<ExerciseModel> _displayedExercises = [];
-  bool _isLoadingMore = false;
-  bool _hasMore = true;
-  static const int _pageSize = 12;
+  // ── Arka görünüm gerektiren kas grupları ──
+  static const Set<String> _backViewMuscles = {
+    'back',
+    'lats',
+    'upper_back',
+    'lower_back',
+    'rhomboids',
+    'traps',
+    'rear_delts',
+    'triceps',
+    'hamstrings',
+    'glutes',
+    'calves',
+    'rotator_cuff',
+  };
 
-  // ── Tüm egzersizler (filtrelenmiş) ──
+  /// Seviye 1 (kategoriler) mi gösterilecek?
+  bool get _showCategories =>
+      _activeFilter == 'Tümü' && _searchQuery.isEmpty;
+
+  /// Filtrelenmiş tüm egzersizler (pagination öncesi).
   List<ExerciseModel> get _allFiltered {
     var list = MockWorkoutData.exercises.toList();
 
     // Arama filtresi
     if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
       list = list
           .where((e) =>
-              e.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-              e.targetMuscle.toLowerCase().contains(_searchQuery.toLowerCase()))
+              e.name.toLowerCase().contains(q) ||
+              e.targetMuscle.toLowerCase().contains(q))
           .toList();
     }
 
     // Kas grubu filtresi
-    if (_selectedFilter != null &&
-        _selectedFilter != 'Sırala' &&
-        _selectedFilter != 'Favorilerim') {
-      list = list.where((e) => e.targetMuscle == _selectedFilter).toList();
+    if (_activeFilter != 'Tümü' && _activeFilter != 'Favorilerim') {
+      list = list.where((e) => e.targetMuscle == _activeFilter).toList();
     }
 
     // Favoriler filtresi
-    if (_selectedFilter == 'Favorilerim') {
-      list = list.where((e) => MockWorkoutData.favoriteExerciseIds.contains(e.id)).toList();
+    if (_activeFilter == 'Favorilerim') {
+      list = list
+          .where(
+              (e) => MockWorkoutData.favoriteExerciseIds.contains(e.id))
+          .toList();
     }
 
     return list;
@@ -81,7 +139,6 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   @override
   void initState() {
     super.initState();
-    _loadMore();
     _scrollController.addListener(_onScroll);
   }
 
@@ -94,7 +151,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent - 200 &&
+            _scrollController.position.maxScrollExtent - 300 &&
         !_isLoadingMore &&
         _hasMore) {
       _loadMore();
@@ -116,6 +173,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
       _displayedExercises.addAll(all.sublist(start, end));
     }
 
+    if (!mounted) return;
     setState(() {
       _isLoadingMore = false;
       _hasMore = _displayedExercises.length < all.length;
@@ -128,14 +186,29 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     _loadMore();
   }
 
+  void _selectFilter(String filter) {
+    if (_activeFilter == filter) return;
+    setState(() => _activeFilter = filter);
+    if (!_showCategories) {
+      _resetAndReload();
+    }
+  }
+
+  void _selectCategory(String categoryName) {
+    setState(() => _activeFilter = categoryName);
+    _resetAndReload();
+  }
+
   void _toggleFavorite(ExerciseModel exercise) {
     setState(() {
       if (MockWorkoutData.favoriteExerciseIds.contains(exercise.id)) {
         MockWorkoutData.favoriteExerciseIds.remove(exercise.id);
-        _showSnackBar('${exercise.name} favorilerden çıkarıldı', Icons.heart_broken_rounded);
+        _showSnackBar(
+            '${exercise.name} favorilerden çıkarıldı', Icons.heart_broken_rounded);
       } else {
         MockWorkoutData.favoriteExerciseIds.add(exercise.id);
-        _showSnackBar('${exercise.name} favorilere eklendi', Icons.favorite_rounded);
+        _showSnackBar(
+            '${exercise.name} favorilere eklendi', Icons.favorite_rounded);
       }
     });
   }
@@ -148,12 +221,14 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           children: [
             Icon(icon, color: Colors.white, size: 18),
             const SizedBox(width: 10),
-            Text(
-              message,
-              style: GoogleFonts.inter(
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
+            Expanded(
+              child: Text(
+                message,
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                ),
               ),
             ),
           ],
@@ -165,6 +240,13 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       ),
     );
+  }
+
+  bool _shouldShowBack(List<String> muscles) {
+    if (muscles.isEmpty) return false;
+    final backCount =
+        muscles.where((m) => _backViewMuscles.contains(m)).length;
+    return backCount > muscles.length / 2;
   }
 
   // ═══════════════════════════════════════════════════
@@ -180,9 +262,19 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           children: [
             _buildHeader(),
             _buildSearchBar(),
-            _buildFilterChips(),
             const SizedBox(height: 8),
-            Expanded(child: _buildExerciseList()),
+            _buildFilterBar(),
+            const SizedBox(height: 12),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: _showCategories
+                    ? _buildCategoryGrid()
+                    : _buildExerciseGrid(),
+              ),
+            ),
           ],
         ),
       ),
@@ -215,22 +307,40 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             ),
           ),
           const SizedBox(width: 14),
-          Text(
-            'Egzersiz Kütüphanesi',
-            style: GoogleFonts.outfit(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Egzersiz Kütüphanesi',
+                  style: GoogleFonts.outfit(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                if (!_showCategories)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '$_activeFilter · ${_allFiltered.length} hareket',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: Colors.grey[500],
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const Spacer(),
-          Text(
-            '${_allFiltered.length} hareket',
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: AppColors.primary.withOpacity(0.5),
+          if (_showCategories)
+            Text(
+              '${MockWorkoutData.exercises.length} hareket',
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: AppColors.primary.withOpacity(0.5),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -244,17 +354,22 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        height: 48,
+        height: 44,
         decoration: BoxDecoration(
-          color: Colors.grey[800]!.withOpacity(0.5),
-          borderRadius: BorderRadius.circular(14),
+          color: Colors.grey[900],
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Colors.white.withOpacity(0.06)),
         ),
         child: TextField(
           controller: _searchController,
           onChanged: (val) {
             setState(() => _searchQuery = val);
-            _resetAndReload();
+            if (!_showCategories) {
+              _resetAndReload();
+            } else if (val.isNotEmpty) {
+              // Arama başlayınca Level 2'ye geç
+              _resetAndReload();
+            }
           },
           style: GoogleFonts.inter(color: Colors.white, fontSize: 14),
           decoration: InputDecoration(
@@ -266,14 +381,19 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             prefixIcon: const Icon(
               Icons.search_rounded,
               color: Colors.white54,
-              size: 22,
+              size: 20,
             ),
             suffixIcon: _searchQuery.isNotEmpty
                 ? GestureDetector(
                     onTap: () {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
-                      _resetAndReload();
+                      if (_activeFilter == 'Tümü') {
+                        // Aramadan çıkınca kategorilere dön
+                        _displayedExercises.clear();
+                      } else {
+                        _resetAndReload();
+                      }
                     },
                     child: Icon(
                       Icons.close_rounded,
@@ -285,7 +405,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             border: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
-              vertical: 14,
+              vertical: 12,
             ),
           ),
         ),
@@ -294,47 +414,62 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // FİLTRE CHIP'LERİ
+  // FİLTRE BARI — iOS App Store Tarzı
   // ═══════════════════════════════════════════════════
 
-  Widget _buildFilterChips() {
+  Widget _buildFilterBar() {
     return SizedBox(
-      height: 48,
+      height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        itemCount: _filters.length,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: _filterNames.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final filter = _filters[index];
-          final isSelected = _selectedFilter == filter;
+          final filter = _filterNames[index];
+          final isSelected = _activeFilter == filter;
           return GestureDetector(
             onTap: () {
-              setState(() {
-                _selectedFilter = isSelected ? null : filter;
-              });
-              _resetAndReload();
+              _searchController.clear();
+              setState(() => _searchQuery = '');
+              _selectFilter(filter);
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white : Colors.white.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(20),
+                color: isSelected
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.grey[900],
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: isSelected
-                      ? Colors.white
-                      : Colors.white.withOpacity(0.08),
-                  width: 0.5,
+                      ? Colors.white.withOpacity(0.6)
+                      : Colors.white.withOpacity(0.06),
+                  width: isSelected ? 0.8 : 0.5,
                 ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: Colors.white.withOpacity(0.04),
+                          blurRadius: 12,
+                          spreadRadius: 0,
+                        ),
+                      ]
+                    : null,
               ),
               child: Center(
                 child: Text(
-                  filter,
+                  filter == 'Favorilerim' ? '♡  Favorilerim' : filter,
                   style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.black : Colors.white70,
+                    fontSize: 13,
+                    fontWeight:
+                        isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected ? Colors.white : Colors.grey[500],
+                    letterSpacing: 0.2,
                   ),
                 ),
               ),
@@ -346,12 +481,43 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // EGZERSİZ LİSTESİ — Pagination
+  // SEVİYE 1 — KATEGORİ GRİD'İ (Kas Grupları)
   // ═══════════════════════════════════════════════════
 
-  Widget _buildExerciseList() {
+  Widget _buildCategoryGrid() {
+    return GridView.builder(
+      key: const ValueKey('category-grid'),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        childAspectRatio: 0.72,
+      ),
+      itemCount: _categories.length,
+      itemBuilder: (context, index) {
+        final cat = _categories[index];
+        final count = MockWorkoutData.exercises
+            .where((e) => e.targetMuscle == cat.name)
+            .length;
+        return _CategoryAtlasCard(
+          category: cat,
+          exerciseCount: count,
+          onTap: () => _selectCategory(cat.name),
+        );
+      },
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SEVİYE 2 — EGZERSİZ GRİD'İ (Infinite Scroll)
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildExerciseGrid() {
     if (_displayedExercises.isEmpty && !_isLoadingMore) {
       return Center(
+        key: const ValueKey('empty'),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -374,23 +540,33 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
       );
     }
 
-    return ListView.builder(
+    final itemCount =
+        _displayedExercises.length + (_hasMore || _isLoadingMore ? 1 : 0);
+
+    return GridView.builder(
+      key: const ValueKey('exercise-grid'),
       controller: _scrollController,
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      itemCount: _displayedExercises.length + (_hasMore ? 1 : 0),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        childAspectRatio: 0.72,
+      ),
+      itemCount: itemCount,
       itemBuilder: (context, index) {
-        // Son eleman = loading indicator
+        // Son eleman(lar) = loading indicator
         if (index >= _displayedExercises.length) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16),
               child: SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: Colors.white,
+                  strokeWidth: 2,
+                  color: Colors.white24,
                 ),
               ),
             ),
@@ -398,148 +574,302 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         }
 
         final exercise = _displayedExercises[index];
-        final isFav = MockWorkoutData.favoriteExerciseIds.contains(exercise.id);
-        final isLast = index == _displayedExercises.length - 1 && !_hasMore;
+        final isFav =
+            MockWorkoutData.favoriteExerciseIds.contains(exercise.id);
 
-        return _buildExerciseRow(exercise, isFav, isLast);
+        return _ExerciseAtlasCard(
+          exercise: exercise,
+          isFavorite: isFav,
+          showBackView: _shouldShowBack(exercise.primaryMuscles),
+          onTap: () => _onExerciseTap(exercise),
+          onFavoriteTap: () => _toggleFavorite(exercise),
+        );
       },
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // TEKİL EGZERSİZ SATIRI — Sleek List (Divider ile)
-  // ═══════════════════════════════════════════════════
+  void _onExerciseTap(ExerciseModel exercise) async {
+    if (widget.isSelectionMode) {
+      final entryResult = await showDataEntryDrawer(
+        context,
+        exerciseName: exercise.name,
+      );
+      if (entryResult != null && mounted) {
+        Navigator.of(context).pop({
+          'exercise': exercise,
+          'entry': entryResult,
+        });
+      }
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ExerciseDetailScreen(exercise: exercise),
+        ),
+      );
+    }
+  }
+}
 
-  Widget _buildExerciseRow(ExerciseModel exercise, bool isFav, bool isLast) {
+// ═══════════════════════════════════════════════════
+// KATEGORİ ATLAS KARTI (Seviye 1)
+// ═══════════════════════════════════════════════════
+
+class _CategoryAtlasCard extends StatelessWidget {
+  final _MuscleCategory category;
+  final int exerciseCount;
+  final VoidCallback onTap;
+
+  const _CategoryAtlasCard({
+    required this.category,
+    required this.exerciseCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorMapping =
+        AtlasCmsMapping.buildColorMapping(category.cmsKeys);
+    final atlasView = category.showBackView
+        ? AtlasAsset.musclesBack
+        : AtlasAsset.musclesFront;
+
     return GestureDetector(
-      onTap: () async {
-        if (widget.isSelectionMode) {
-          final entryResult = await showDataEntryDrawer(
-            context,
-            exerciseName: exercise.name,
-          );
-          if (entryResult != null && mounted) {
-            Navigator.of(context).pop({
-              'exercise': exercise,
-              'entry': entryResult,
-            });
-          }
-        } else {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ExerciseDetailScreen(exercise: exercise),
-            ),
-          );
-        }
-      },
-      child: Column(
-        children: [
-          Container(
-            color: Colors.transparent,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              children: [
-                // Thumbnail
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
-                        ? CachedImage(
-                            imageUrl: exercise.imageUrl!,
-                            width: 52,
-                            height: 52,
-                            fit: BoxFit.cover,
-                            errorWidget: Icon(
-                              _getEquipmentIcon(exercise.equipment),
-                              color: Colors.white24,
-                              size: 22,
-                            ),
-                          )
-                        : Icon(
-                            _getEquipmentIcon(exercise.equipment),
-                            color: Colors.white24,
-                            size: 22,
-                          ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-
-                // Name + Tags
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        exercise.name,
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A1A1A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withOpacity(0.06),
+            width: 0.3,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── Atlas Görsel Alanı (%60) ──
+            Expanded(
+              flex: 6,
+              child: ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
+                child: Container(
+                  color: const Color(0xFF111111),
+                  child: IgnorePointer(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 12, horizontal: 8),
+                      child: RepaintBoundary(
+                        child: BodyAtlasView<MuscleInfo>(
+                          view: atlasView,
+                          resolver: const MuscleResolver(),
+                          colorMapping: colorMapping,
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${exercise.targetMuscle}  ·  ${exercise.equipment}',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white38,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Favorite
-                GestureDetector(
-                  onTap: () => _toggleFavorite(exercise),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    transitionBuilder: (child, anim) =>
-                        ScaleTransition(scale: anim, child: child),
-                    child: Icon(
-                      isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                      key: ValueKey(isFav),
-                      color: isFav ? Colors.red.shade400 : Colors.white24,
-                      size: 22,
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-          if (!isLast)
-            Divider(
-              height: 1,
-              thickness: 0.4,
-              color: Colors.white.withOpacity(0.06),
+
+            // ── Tipografi Alanı (%40) ──
+            Expanded(
+              flex: 4,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      category.name,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$exerciseCount egzersiz',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: Colors.grey[400],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          'Keşfet',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 10,
+                          color: Colors.white.withOpacity(0.3),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
 
-  // Ekipmana göre ikon seçici
-  IconData _getEquipmentIcon(String equipment) {
-    switch (equipment) {
-      case 'Barbell':
-        return Icons.fitness_center_rounded;
-      case 'Dumbbell':
-        return Icons.fitness_center_rounded;
-      case 'Kablo':
-        return Icons.cable_rounded;
-      case 'Makine':
-        return Icons.precision_manufacturing_rounded;
-      case 'Bodyweight':
-        return Icons.accessibility_new_rounded;
-      default:
-        return Icons.fitness_center_rounded;
-    }
+// ═══════════════════════════════════════════════════
+// EGZERSİZ ATLAS KARTI (Seviye 2)
+// ═══════════════════════════════════════════════════
+
+class _ExerciseAtlasCard extends StatelessWidget {
+  final ExerciseModel exercise;
+  final bool isFavorite;
+  final bool showBackView;
+  final VoidCallback onTap;
+  final VoidCallback onFavoriteTap;
+
+  const _ExerciseAtlasCard({
+    required this.exercise,
+    required this.isFavorite,
+    required this.showBackView,
+    required this.onTap,
+    required this.onFavoriteTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorMapping =
+        AtlasCmsMapping.buildColorMapping(exercise.primaryMuscles);
+    final atlasView = showBackView
+        ? AtlasAsset.musclesBack
+        : AtlasAsset.musclesFront;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A1A1A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withOpacity(0.06),
+            width: 0.3,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── Atlas Görsel Alanı (%60) ──
+            Expanded(
+              flex: 6,
+              child: Stack(
+                children: [
+                  // Atlas
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(16)),
+                    child: Container(
+                      color: const Color(0xFF111111),
+                      width: double.infinity,
+                      child: IgnorePointer(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 10, horizontal: 6),
+                          child: RepaintBoundary(
+                            child: BodyAtlasView<MuscleInfo>(
+                              view: atlasView,
+                              resolver: const MuscleResolver(),
+                              colorMapping: colorMapping,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Favori İkonu — Sağ Üst
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: GestureDetector(
+                      onTap: onFavoriteTap,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          transitionBuilder: (child, anim) =>
+                              ScaleTransition(scale: anim, child: child),
+                          child: Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            key: ValueKey(isFavorite),
+                            color: isFavorite
+                                ? Colors.red.shade400
+                                : Colors.white24,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Tipografi Alanı (%40) ──
+            Expanded(
+              flex: 4,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      exercise.name,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${exercise.targetMuscle}  ·  ${exercise.equipment}',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.grey[400],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

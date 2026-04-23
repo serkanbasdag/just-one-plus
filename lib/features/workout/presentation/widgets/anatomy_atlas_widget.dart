@@ -13,26 +13,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../domain/models/muscle_mapper.dart';
 
-class AnatomyAtlasWidget extends StatefulWidget {
-  final List<String> primaryMuscles;
-  final List<String> secondaryMuscles;
-
-  const AnatomyAtlasWidget({
-    super.key,
-    required this.primaryMuscles,
-    required this.secondaryMuscles,
-  });
-
-  @override
-  State<AnatomyAtlasWidget> createState() => _AnatomyAtlasWidgetState();
-}
-
-class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
-  bool _showFront = true;
-
-  /// CMS key → flutter_body_atlas MuscleInfo listesine çeviren harita.
-  /// Her CMS key birden fazla SVG kas parçasına karşılık gelebilir.
-  static final Map<String, List<MuscleInfo>> _cmsToAtlas = {
+/// CMS key → flutter_body_atlas MuscleInfo haritası.
+/// AnatomyAtlasWidget ve ExerciseLibraryScreen tarafından ortak kullanılır.
+abstract final class AtlasCmsMapping {
+  static final Map<String, List<MuscleInfo>> cmsToAtlas = {
     'chest': MuscleCatalog.chest,
     'upper_chest': MuscleCatalog.chest,
     'lower_chest': MuscleCatalog.chest,
@@ -166,12 +150,48 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
     'neck': MuscleCatalog.neck,
   };
 
+  /// CMS key listesinden renk haritası oluşturur.
+  static Map<MuscleInfo, Color?> buildColorMapping(
+    List<String> muscles, [
+    Color? color,
+  ]) {
+    final map = <MuscleInfo, Color?>{};
+    final c = color ?? MuscleMapper.primaryColor;
+    for (final key in muscles) {
+      final infos = cmsToAtlas[key.toLowerCase()];
+      if (infos != null) {
+        for (final info in infos) {
+          map[info] = c;
+        }
+      }
+    }
+    return map;
+  }
+}
+
+class AnatomyAtlasWidget extends StatefulWidget {
+  final List<String> primaryMuscles;
+  final List<String> secondaryMuscles;
+
+  const AnatomyAtlasWidget({
+    super.key,
+    required this.primaryMuscles,
+    required this.secondaryMuscles,
+  });
+
+  @override
+  State<AnatomyAtlasWidget> createState() => _AnatomyAtlasWidgetState();
+}
+
+class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
+  bool _showFront = true;
+
   /// CMS kas listesinden flutter_body_atlas colorMapping oluşturur.
   Map<MuscleInfo, Color?> _buildColorMapping() {
     final map = <MuscleInfo, Color?>{};
 
     for (final key in widget.primaryMuscles) {
-      final infos = _cmsToAtlas[key.toLowerCase()];
+      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
       if (infos != null) {
         for (final info in infos) {
           map[info] = MuscleMapper.primaryColor;
@@ -179,7 +199,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
       }
     }
     for (final key in widget.secondaryMuscles) {
-      final infos = _cmsToAtlas[key.toLowerCase()];
+      final infos = AtlasCmsMapping.cmsToAtlas[key.toLowerCase()];
       if (infos != null) {
         for (final info in infos) {
           map.putIfAbsent(info, () => MuscleMapper.secondaryColor);
