@@ -18,9 +18,19 @@ import '../../domain/models/muscle_mapper.dart';
 abstract final class AtlasCmsMapping {
   static final Map<String, List<MuscleInfo>> cmsToAtlas = {
     'chest': MuscleCatalog.chest,
+    'pectorals': MuscleCatalog.chest, // alias → chest ile aynı
     'upper_chest': MuscleCatalog.chest,
     'lower_chest': MuscleCatalog.chest,
     'shoulders': [
+      ...MuscleCatalog.shoulders.where((m) =>
+          m.muscle == Muscle.anteriorDeltoidLeft ||
+          m.muscle == Muscle.anteriorDeltoidRight ||
+          m.muscle == Muscle.lateralDeltoidLeft ||
+          m.muscle == Muscle.lateralDeltoidRight ||
+          m.muscle == Muscle.posteriorDeltoidLeft ||
+          m.muscle == Muscle.posteriorDeltoidRight),
+    ],
+    'delts': [ // alias → shoulders ile aynı
       ...MuscleCatalog.shoulders.where((m) =>
           m.muscle == Muscle.anteriorDeltoidLeft ||
           m.muscle == Muscle.anteriorDeltoidRight ||
@@ -125,6 +135,15 @@ abstract final class AtlasCmsMapping {
             m.muscle == Muscle.vastusMedialisLeft ||
             m.muscle == Muscle.vastusMedialisRight)
         .toList(),
+    'quads': MuscleCatalog.legs // alias → quadriceps ile aynı
+        .where((m) =>
+            m.muscle == Muscle.rectusFemorisLeft ||
+            m.muscle == Muscle.rectusFemorisRight ||
+            m.muscle == Muscle.vastusLateralisLeft ||
+            m.muscle == Muscle.vastusLateralisRight ||
+            m.muscle == Muscle.vastusMedialisLeft ||
+            m.muscle == Muscle.vastusMedialisRight)
+        .toList(),
     'hamstrings': MuscleCatalog.hamstrings,
     'glutes': MuscleCatalog.glutes,
     'calves': MuscleCatalog.legs
@@ -148,6 +167,9 @@ abstract final class AtlasCmsMapping {
         .where((m) => m.muscle.id.startsWith('external_oblique'))
         .toList(),
     'neck': MuscleCatalog.neck,
+    'serratus_anterior': MuscleCatalog.core
+        .where((m) => m.muscle.id.startsWith('serratus'))
+        .toList(),
   };
 
   /// CMS key listesinden renk haritası oluşturur.

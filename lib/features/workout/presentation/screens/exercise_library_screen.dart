@@ -877,18 +877,16 @@ class _ExerciseAtlasCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Hibrit Görsel Alanı (%70) ──
+            // ── Dinamik Anatomi Alanı (%70) — Her zaman atlas ──
             Expanded(
               flex: 7,
               child: Stack(
                 children: [
-                  // Görsel veya Atlas
+                  // Her zaman Anatomi Atlas görünümü
                   ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(16)),
-                    child: _hasCoverImage
-                        ? _buildCoverImage()
-                        : _buildAtlasView(colorMapping, atlasView),
+                    child: _buildAtlasView(colorMapping, atlasView),
                   ),
 
                   // Favori İkonu — Sağ Üst
