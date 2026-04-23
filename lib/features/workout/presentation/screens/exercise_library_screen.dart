@@ -970,7 +970,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
   bool get _hasCoverImage =>
       exercise.thumbnailUrl != null && exercise.thumbnailUrl!.isNotEmpty;
 
-  // ── CMS Kapak Görseli ──
+  // ── CMS Kapak Görseli — Koyu tema ile harmanlama ──
   Widget _buildCoverImage() {
     return Container(
       color: const Color(0xFF111111),
@@ -978,26 +978,23 @@ class _ExerciseAtlasCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // Kapak görseli
           CachedImage(
             imageUrl: exercise.thumbnailUrl!,
             fit: BoxFit.cover,
           ),
-          // Alt gradient (metin okunurluğu için)
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 40,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    const Color(0xFF1A1A1A).withOpacity(0.8),
-                  ],
-                ),
+          // Tam kart üstüne hafif koyu maske (beyaz bg'li resimleri eritir)
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x30000000), // %19 siyah — üst kenar hafif
+                  Color(0x10000000), // %6 siyah — orta nötr
+                  Color(0xDD1A1A1A), // %87 koyu — alt tipografi geçişi
+                ],
+                stops: [0.0, 0.5, 1.0],
               ),
             ),
           ),

@@ -182,6 +182,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     final hasThumbnail = _ex.thumbnailUrl != null && _ex.thumbnailUrl!.isNotEmpty;
     final hasGif = _ex.gifUrl != null && _ex.gifUrl!.isNotEmpty;
 
+    // İkisi de yoksa alanı tamamen gizle
+    if (!hasThumbnail && !hasGif) return const SizedBox.shrink();
+
     return Container(
       margin: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       height: 220,
@@ -194,15 +197,39 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // GIF oynatma modu aktifse animasyonu göster
+            // GIF oynatma modu — Image.network ile animasyonlu GIF desteği
             if (_showGif && hasGif)
-              CachedImage(
-                imageUrl: _ex.gifUrl!,
+              Image.network(
+                _ex.gifUrl!,
                 width: double.infinity,
                 height: 220,
                 fit: BoxFit.cover,
-                placeholder: _buildImagePlaceholder(),
-                errorWidget: _buildImagePlaceholder(),
+                // Yükleme sırasında thumbnail göster
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return hasThumbnail
+                      ? CachedImage(
+                          imageUrl: _ex.thumbnailUrl!,
+                          width: double.infinity,
+                          height: 220,
+                          fit: BoxFit.cover,
+                        )
+                      : _buildImagePlaceholder();
+                },
+                // Hata durumunda thumbnail'e geri dön
+                errorBuilder: (_, __, ___) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() => _showGif = false);
+                  });
+                  return hasThumbnail
+                      ? CachedImage(
+                          imageUrl: _ex.thumbnailUrl!,
+                          width: double.infinity,
+                          height: 220,
+                          fit: BoxFit.cover,
+                        )
+                      : _buildImagePlaceholder();
+                },
               )
             // Statik kapak görseli (thumbnail)
             else if (hasThumbnail)
@@ -217,7 +244,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             else
               _buildImagePlaceholder(),
 
-            // GIF yoksa veya henüz tıklanmadıysa Play butonu göster
+            // GIF varsa ve henüz tıklanmadıysa Play butonu göster
             if (hasGif && !_showGif)
               GestureDetector(
                 onTap: () => setState(() => _showGif = true),
