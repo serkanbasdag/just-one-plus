@@ -448,10 +448,6 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           const SizedBox(height: 12),
           _buildDescField(),
           const SizedBox(height: 24),
-          _buildSectionTitle('ANTRENMAN TİPİ'),
-          const SizedBox(height: 10),
-          _buildTypeSelector(),
-          const SizedBox(height: 24),
           _buildSectionTitle('ETİKETLER'),
           const SizedBox(height: 10),
           _buildTagAccordion(),
@@ -603,8 +599,14 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         title: Row(children: [
           Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           const Spacer(),
-          Flexible(child: Text(selected.join(', '), overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5)))),
+          Flexible(
+            child: Text(
+              selected.join(', '),
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5)),
+            ),
+          ),
         ]),
         iconColor: AppColors.primary.withOpacity(0.4),
         collapsedIconColor: AppColors.primary.withOpacity(0.3),
