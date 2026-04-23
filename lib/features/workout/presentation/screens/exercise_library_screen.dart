@@ -55,9 +55,11 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  // ── Filtre ──
-  String _activeFilter = 'Tümü';
+  // ── Filtre — Multi-Selection ──
+  final Set<String> _selectedFilters = {};
+  bool _showFavorites = false;
   bool _isEquipmentFilter = false;
+  String _equipmentFilterName = '';
 
   // ── Pagination (Level 2) ──
   final ScrollController _scrollController = ScrollController();
@@ -78,17 +80,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     _MuscleCategory(name: 'abs', cmsKeys: ['core', 'abs', 'obliques']),
   ];
 
-  /// Kategori adının Türkçe karşılıkları (UI)
-  static const Map<String, String> _categoryDisplayNames = {
-    'pectorals': 'Göğüs',
-    'lats': 'Sırt',
-    'quadriceps': 'Bacak',
-    'delts': 'Omuz',
-    'biceps': 'Kol',
-    'abs': 'Core',
-  };
-
-  static const List<String> _filterNames = [
+  /// Filtre çubuğu key'leri — MuscleMapper üzerinden Türkçe label alır.
+  static const List<String> _filterKeys = [
     'Tümü',
     'Favorilerim',
     'pectorals',
@@ -117,7 +110,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   /// Seviye 1 (ana sayfa) mı gösterilecek?
   bool get _showHome =>
-      _activeFilter == 'Tümü' && _searchQuery.isEmpty;
+      _selectedFilters.isEmpty && !_showFavorites && !_isEquipmentFilter && _searchQuery.isEmpty;
 
   /// Filtrelenmiş tüm egzersizler (pagination öncesi).
   List<ExerciseModel> get _allFiltered {
@@ -133,27 +126,29 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           .toList();
     }
 
-    if (_activeFilter != 'Tümü' && _activeFilter != 'Favorilerim') {
-      if (_isEquipmentFilter) {
-        final eq = MockWorkoutData.equipments
-            .where((e) => e.name == _activeFilter)
-            .firstOrNull;
-        if (eq != null) {
-          list = list.where((e) => e.equipment == eq.filterKey).toList();
-        }
-      } else {
-        // Kategori filtresi: category cmsKeys içinde target'a bak
-        final cat = _categories.where((c) => c.name == _activeFilter).firstOrNull;
+    if (_isEquipmentFilter && _equipmentFilterName.isNotEmpty) {
+      final eq = MockWorkoutData.equipments
+          .where((e) => e.name == _equipmentFilterName)
+          .firstOrNull;
+      if (eq != null) {
+        list = list.where((e) => e.equipment == eq.filterKey).toList();
+      }
+    } else if (_selectedFilters.isNotEmpty) {
+      // Multi-select: seçili kategorilerin cmsKeys'lerinden herhangi birine uymalı
+      final allowedTargets = <String>{};
+      for (final filterName in _selectedFilters) {
+        final cat = _categories.where((c) => c.name == filterName).firstOrNull;
         if (cat != null) {
-          list = list.where((e) {
-            final resolved = MuscleMapper.resolveKey(e.target);
-            return cat.cmsKeys.contains(resolved);
-          }).toList();
+          allowedTargets.addAll(cat.cmsKeys);
         }
       }
+      list = list.where((e) {
+        final resolved = MuscleMapper.resolveKey(e.target);
+        return allowedTargets.contains(resolved);
+      }).toList();
     }
 
-    if (_activeFilter == 'Favorilerim') {
+    if (_showFavorites) {
       list = list
           .where(
               (e) => MockWorkoutData.favoriteExerciseIds.contains(e.id))
@@ -214,10 +209,25 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   }
 
   void _selectFilter(String filter) {
-    if (_activeFilter == filter && !_isEquipmentFilter) return;
     setState(() {
-      _activeFilter = filter;
-      _isEquipmentFilter = false;
+      if (filter == 'Tümü') {
+        _selectedFilters.clear();
+        _showFavorites = false;
+        _isEquipmentFilter = false;
+        _equipmentFilterName = '';
+      } else if (filter == 'Favorilerim') {
+        _showFavorites = !_showFavorites;
+        _isEquipmentFilter = false;
+        _equipmentFilterName = '';
+      } else {
+        _isEquipmentFilter = false;
+        _equipmentFilterName = '';
+        if (_selectedFilters.contains(filter)) {
+          _selectedFilters.remove(filter);
+        } else {
+          _selectedFilters.add(filter);
+        }
+      }
     });
     if (!_showHome) {
       _resetAndReload();
@@ -226,16 +236,18 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   void _selectCategory(String categoryName) {
     setState(() {
-      _activeFilter = categoryName;
+      _selectedFilters.add(categoryName);
       _isEquipmentFilter = false;
+      _equipmentFilterName = '';
     });
     _resetAndReload();
   }
 
   void _selectEquipment(EquipmentModel equipment) {
     setState(() {
-      _activeFilter = equipment.name;
+      _selectedFilters.clear();
       _isEquipmentFilter = true;
+      _equipmentFilterName = equipment.name;
     });
     _resetAndReload();
   }
@@ -301,8 +313,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           setState(() {
-            _activeFilter = 'Tümü';
+            _selectedFilters.clear();
+            _showFavorites = false;
             _isEquipmentFilter = false;
+            _equipmentFilterName = '';
             _searchQuery = '';
             _searchController.clear();
           });
@@ -348,8 +362,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             onTap: () {
               if (!_showHome) {
                 setState(() {
-                  _activeFilter = 'Tümü';
+                  _selectedFilters.clear();
+                  _showFavorites = false;
                   _isEquipmentFilter = false;
+                  _equipmentFilterName = '';
                   _searchQuery = '';
                   _searchController.clear();
                 });
@@ -434,7 +450,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                     onTap: () {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
-                      if (_activeFilter == 'Tümü' && !_isEquipmentFilter) {
+                      if (_selectedFilters.isEmpty && !_showFavorites && !_isEquipmentFilter) {
                         // Aramadan çıkınca ana sayfaya dön
                         _displayedExercises.clear();
                       } else {
@@ -470,11 +486,31 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: _filterNames.length,
+        itemCount: _filterKeys.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final filter = _filterNames[index];
-          final isSelected = _activeFilter == filter;
+          final filter = _filterKeys[index];
+
+          // Multi-select durum kontrolü
+          final bool isSelected;
+          if (filter == 'Tümü') {
+            isSelected = _selectedFilters.isEmpty && !_showFavorites && !_isEquipmentFilter;
+          } else if (filter == 'Favorilerim') {
+            isSelected = _showFavorites;
+          } else {
+            isSelected = _selectedFilters.contains(filter);
+          }
+
+          // MuscleMapper ile Türkçe label
+          final String label;
+          if (filter == 'Tümü') {
+            label = 'Tümü';
+          } else if (filter == 'Favorilerim') {
+            label = '♡  Favorilerim';
+          } else {
+            label = MuscleMapper.getLocalizedName(filter);
+          }
+
           return GestureDetector(
             onTap: () {
               _searchController.clear();
@@ -509,7 +545,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               ),
               child: Center(
                 child: Text(
-                  filter == 'Favorilerim' ? '♡  Favorilerim' : (_categoryDisplayNames[filter] ?? filter),
+                  label,
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight:
