@@ -342,28 +342,9 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                     color: Colors.white,
                   ),
                 ),
-                if (!_showHome)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      '$_activeFilter · ${_allFiltered.length} hareket',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: Colors.grey[500],
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
-          if (_showHome)
-            Text(
-              '${MockWorkoutData.exercises.length} hareket',
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                color: AppColors.primary.withOpacity(0.5),
-              ),
-            ),
         ],
       ),
     );
@@ -552,7 +533,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               crossAxisCount: 2,
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
-              childAspectRatio: 0.68,
+              childAspectRatio: 0.65,
             ),
           ),
         ),
@@ -630,7 +611,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 0.68,
+        childAspectRatio: 0.65,
       ),
       itemCount: itemCount,
       itemBuilder: (context, index) {
@@ -754,7 +735,7 @@ class _CategoryAtlasCard extends StatelessWidget {
             Expanded(
               flex: 3,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -762,36 +743,40 @@ class _CategoryAtlasCard extends StatelessWidget {
                     Text(
                       category.name,
                       style: GoogleFonts.outfit(
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       '$exerciseCount egzersiz',
                       style: GoogleFonts.inter(
-                        fontSize: 12,
+                        fontSize: 11,
                         color: Colors.grey[400],
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
                         Text(
                           'Keşfet',
                           style: GoogleFonts.inter(
-                            fontSize: 11,
+                            fontSize: 10,
                             fontWeight: FontWeight.w500,
                             color: Colors.white.withOpacity(0.5),
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 3),
                         Icon(
                           Icons.arrow_forward_ios_rounded,
-                          size: 10,
+                          size: 9,
                           color: Colors.white.withOpacity(0.3),
                         ),
                       ],
@@ -925,7 +910,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
             Expanded(
               flex: 3,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -937,14 +922,14 @@ class _ExerciseAtlasCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       '${exercise.targetMuscle}  ·  ${exercise.equipment}',
                       style: GoogleFonts.inter(
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: FontWeight.w400,
                         color: Colors.grey[400],
                       ),
