@@ -20,7 +20,7 @@ import 'anatomy_atlas_widget.dart';
 /// [width] ve [height] ile boyut kontrolü sağlanır.
 /// Atlas ön görünümü gösterir, birincil kaslar kırmızı,
 /// ikincil kaslar mavi ile boyanır.
-class MiniExerciseAtlasCard extends StatelessWidget {
+class MiniExerciseAtlasCard extends StatefulWidget {
   final ExerciseModel exercise;
   final double width;
   final double height;
@@ -34,10 +34,27 @@ class MiniExerciseAtlasCard extends StatelessWidget {
     this.onTap,
   });
 
+  @override
+  State<MiniExerciseAtlasCard> createState() => _MiniExerciseAtlasCardState();
+}
+
+class _MiniExerciseAtlasCardState extends State<MiniExerciseAtlasCard>
+    with AutomaticKeepAliveClientMixin {
+  late final Map<MuscleInfo, Color?> _colorMapping;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _colorMapping = _buildColorMapping();
+  }
+
   Map<MuscleInfo, Color?> _buildColorMapping() {
     final map = <MuscleInfo, Color?>{};
     // Birincil: target
-    final resolvedTarget = MuscleMapper.resolveKey(exercise.target);
+    final resolvedTarget = MuscleMapper.resolveKey(widget.exercise.target);
     final targetInfos = AtlasCmsMapping.cmsToAtlas[resolvedTarget];
     if (targetInfos != null) {
       for (final info in targetInfos) {
@@ -45,7 +62,7 @@ class MiniExerciseAtlasCard extends StatelessWidget {
       }
     }
     // İkincil: synergists
-    for (final key in exercise.synergists) {
+    for (final key in widget.exercise.synergists) {
       final resolved = MuscleMapper.resolveKey(key);
       final infos = AtlasCmsMapping.cmsToAtlas[resolved];
       if (infos != null) {
@@ -59,13 +76,13 @@ class MiniExerciseAtlasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorMapping = _buildColorMapping();
+    super.build(context);
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Container(
-        width: width,
-        height: height,
+        width: widget.width,
+        height: widget.height,
         decoration: BoxDecoration(
           color: const Color(0xFF111111),
           borderRadius: BorderRadius.circular(16),
@@ -91,7 +108,7 @@ class MiniExerciseAtlasCard extends StatelessWidget {
                       child: BodyAtlasView<MuscleInfo>(
                         view: AtlasAsset.musclesFront,
                         resolver: const MuscleResolver(),
-                        colorMapping: colorMapping,
+                        colorMapping: _colorMapping,
                       ),
                     ),
                   ),
@@ -110,7 +127,7 @@ class MiniExerciseAtlasCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      exercise.name,
+                      widget.exercise.name,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -121,7 +138,7 @@ class MiniExerciseAtlasCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${MuscleMapper.getLocalizedName(exercise.target).toUpperCase()} • ${exercise.equipment.toUpperCase()}',
+                      '${MuscleMapper.getLocalizedName(widget.exercise.target).toUpperCase()} • ${widget.exercise.equipment.toUpperCase()}',
                       style: GoogleFonts.inter(
                         fontSize: 9,
                         fontWeight: FontWeight.w600,

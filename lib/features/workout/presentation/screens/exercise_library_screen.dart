@@ -184,8 +184,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     if (_isLoadingMore) return;
     setState(() => _isLoadingMore = true);
 
-    // Gerçekçi API gecikmesi simülasyonu
-    await Future.delayed(const Duration(milliseconds: 400));
+    // Yeniden yükleme simülasyonu (production'da kaldırılacak)
 
     final all = _allFiltered;
     final start = _displayedExercises.length;
@@ -754,7 +753,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 // KATEGORİ ATLAS KARTI (Seviye 1)
 // ═══════════════════════════════════════════════════
 
-class _CategoryAtlasCard extends StatelessWidget {
+class _CategoryAtlasCard extends StatefulWidget {
   final _MuscleCategory category;
   final int exerciseCount;
   final VoidCallback onTap;
@@ -766,15 +765,32 @@ class _CategoryAtlasCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final colorMapping =
-        AtlasCmsMapping.buildColorMapping(category.cmsKeys);
-    final atlasView = category.showBackView
+  State<_CategoryAtlasCard> createState() => _CategoryAtlasCardState();
+}
+
+class _CategoryAtlasCardState extends State<_CategoryAtlasCard>
+    with AutomaticKeepAliveClientMixin {
+  late final Map<MuscleInfo, Color?> _colorMapping;
+  late final dynamic _atlasView;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _colorMapping = AtlasCmsMapping.buildColorMapping(widget.category.cmsKeys);
+    _atlasView = widget.category.showBackView
         ? AtlasAsset.musclesBack
         : AtlasAsset.musclesFront;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Container(
         decoration: BoxDecoration(
           color: const Color(0xFF1A1A1A),
@@ -800,9 +816,9 @@ class _CategoryAtlasCard extends StatelessWidget {
                           vertical: 8, horizontal: 6),
                       child: RepaintBoundary(
                         child: BodyAtlasView<MuscleInfo>(
-                          view: atlasView,
+                          view: _atlasView,
                           resolver: const MuscleResolver(),
-                          colorMapping: colorMapping,
+                          colorMapping: _colorMapping,
                         ),
                       ),
                     ),
@@ -821,7 +837,7 @@ class _CategoryAtlasCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      MuscleMapper.getLocalizedName(category.name),
+                      MuscleMapper.getLocalizedName(widget.category.name),
                       style: GoogleFonts.outfit(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -835,7 +851,7 @@ class _CategoryAtlasCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '$exerciseCount egzersiz',
+                        '${widget.exerciseCount} egzersiz',
                         style: GoogleFonts.inter(
                           fontSize: 10,
                           color: Colors.grey[500],
@@ -865,7 +881,7 @@ class _CategoryAtlasCard extends StatelessWidget {
 // EGZERSİZ ATLAS KARTI (Seviye 2)
 // ═══════════════════════════════════════════════════
 
-class _ExerciseAtlasCard extends StatelessWidget {
+class _ExerciseAtlasCard extends StatefulWidget {
   final ExerciseModel exercise;
   final bool isFavorite;
   final bool showBackView;
@@ -881,26 +897,55 @@ class _ExerciseAtlasCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    // Birincil kaslar → Kırmızı (target'tan tek elemanlı liste)
-    final colorMapping =
-        AtlasCmsMapping.buildColorMapping([exercise.target]);
-    // İkincil kaslar → Mavi (putIfAbsent ile birincil üzerine yazmaz)
-    for (final key in exercise.synergists) {
+  State<_ExerciseAtlasCard> createState() => _ExerciseAtlasCardState();
+}
+
+class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard>
+    with AutomaticKeepAliveClientMixin {
+  late Map<MuscleInfo, Color?> _colorMapping;
+  late dynamic _atlasView;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _computeMapping();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ExerciseAtlasCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.exercise.target != widget.exercise.target ||
+        oldWidget.showBackView != widget.showBackView) {
+      _computeMapping();
+    }
+  }
+
+  void _computeMapping() {
+    _colorMapping =
+        AtlasCmsMapping.buildColorMapping([widget.exercise.target]);
+    for (final key in widget.exercise.synergists) {
       final resolved = MuscleMapper.resolveKey(key);
       final infos = AtlasCmsMapping.cmsToAtlas[resolved];
       if (infos != null) {
         for (final info in infos) {
-          colorMapping.putIfAbsent(info, () => MuscleMapper.secondaryColor);
+          _colorMapping.putIfAbsent(info, () => MuscleMapper.secondaryColor);
         }
       }
     }
-    final atlasView = showBackView
+    _atlasView = widget.showBackView
         ? AtlasAsset.musclesBack
         : AtlasAsset.musclesFront;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Container(
         decoration: BoxDecoration(
           color: const Color(0xFF1A1A1A),
@@ -918,11 +963,10 @@ class _ExerciseAtlasCard extends StatelessWidget {
               flex: 7,
               child: Stack(
                 children: [
-                  // Her zaman Anatomi Atlas görünümü
                   ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(16)),
-                    child: _buildAtlasView(colorMapping, atlasView),
+                    child: _buildAtlasView(),
                   ),
 
                   // Favori İkonu — Sağ Üst
@@ -930,7 +974,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
                     top: 8,
                     right: 8,
                     child: GestureDetector(
-                      onTap: onFavoriteTap,
+                      onTap: widget.onFavoriteTap,
                       child: Container(
                         width: 32,
                         height: 32,
@@ -943,11 +987,11 @@ class _ExerciseAtlasCard extends StatelessWidget {
                           transitionBuilder: (child, anim) =>
                               ScaleTransition(scale: anim, child: child),
                           child: Icon(
-                            isFavorite
+                            widget.isFavorite
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
-                            key: ValueKey(isFavorite),
-                            color: isFavorite
+                            key: ValueKey(widget.isFavorite),
+                            color: widget.isFavorite
                                 ? Colors.red.shade400
                                 : Colors.white24,
                             size: 16,
@@ -968,7 +1012,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    exercise.name,
+                    widget.exercise.name,
                     style: GoogleFonts.outfit(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -980,7 +1024,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${MuscleMapper.getLocalizedName(exercise.target).toUpperCase()} • ${exercise.equipment.toUpperCase()}',
+                    '${MuscleMapper.getLocalizedName(widget.exercise.target).toUpperCase()} • ${widget.exercise.equipment.toUpperCase()}',
                     style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -1002,7 +1046,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
 
   // ── Hibrit: Cover image var mı? ──
   bool get _hasCoverImage =>
-      exercise.thumbnailUrl != null && exercise.thumbnailUrl!.isNotEmpty;
+      widget.exercise.thumbnailUrl != null && widget.exercise.thumbnailUrl!.isNotEmpty;
 
   // ── CMS Kapak Görseli — Koyu tema ile harmanlama ──
   Widget _buildCoverImage() {
@@ -1014,7 +1058,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
         children: [
           // Kapak görseli
           CachedImage(
-            imageUrl: exercise.thumbnailUrl!,
+            imageUrl: widget.exercise.thumbnailUrl!,
             fit: BoxFit.cover,
           ),
           // Tam kart üstüne hafif koyu maske (beyaz bg'li resimleri eritir)
@@ -1038,8 +1082,7 @@ class _ExerciseAtlasCard extends StatelessWidget {
   }
 
   // ── Dinamik Anatomi Atlas ──
-  Widget _buildAtlasView(
-      Map<MuscleInfo, Color?> colorMapping, dynamic atlasView) {
+  Widget _buildAtlasView() {
     return Container(
       color: const Color(0xFF111111),
       width: double.infinity,
@@ -1048,9 +1091,9 @@ class _ExerciseAtlasCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           child: RepaintBoundary(
             child: BodyAtlasView<MuscleInfo>(
-              view: atlasView,
+              view: _atlasView,
               resolver: const MuscleResolver(),
-              colorMapping: colorMapping,
+              colorMapping: _colorMapping,
             ),
           ),
         ),
