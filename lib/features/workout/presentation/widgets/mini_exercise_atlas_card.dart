@@ -38,12 +38,9 @@ class MiniExerciseAtlasCard extends StatefulWidget {
   State<MiniExerciseAtlasCard> createState() => _MiniExerciseAtlasCardState();
 }
 
-class _MiniExerciseAtlasCardState extends State<MiniExerciseAtlasCard>
-    with AutomaticKeepAliveClientMixin {
+class _MiniExerciseAtlasCardState extends State<MiniExerciseAtlasCard> {
   late final Map<MuscleInfo, Color?> _colorMapping;
 
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -76,8 +73,6 @@ class _MiniExerciseAtlasCardState extends State<MiniExerciseAtlasCard>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(

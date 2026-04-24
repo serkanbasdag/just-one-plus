@@ -768,13 +768,9 @@ class _CategoryAtlasCard extends StatefulWidget {
   State<_CategoryAtlasCard> createState() => _CategoryAtlasCardState();
 }
 
-class _CategoryAtlasCardState extends State<_CategoryAtlasCard>
-    with AutomaticKeepAliveClientMixin {
+class _CategoryAtlasCardState extends State<_CategoryAtlasCard> {
   late final Map<MuscleInfo, Color?> _colorMapping;
   late final dynamic _atlasView;
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -787,8 +783,6 @@ class _CategoryAtlasCardState extends State<_CategoryAtlasCard>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(
@@ -900,13 +894,9 @@ class _ExerciseAtlasCard extends StatefulWidget {
   State<_ExerciseAtlasCard> createState() => _ExerciseAtlasCardState();
 }
 
-class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard>
-    with AutomaticKeepAliveClientMixin {
+class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
   late Map<MuscleInfo, Color?> _colorMapping;
   late dynamic _atlasView;
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -942,8 +932,6 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(
