@@ -598,8 +598,8 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         title: Row(children: [
           Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-          const Spacer(),
-          Flexible(
+          const SizedBox(width: 12),
+          Expanded(
             child: Text(
               selected.join(', '),
               overflow: TextOverflow.ellipsis,
