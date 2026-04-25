@@ -18,7 +18,8 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Just One+ — Premium Fitness Uygulaması">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,6 +34,24 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script>
+    // Flutter Web engine ViewInsets negatif değer workaround'u.
+    // Tarayıcı resize/keyboard olaylarında oluşan assertion hatasını engeller.
+    if (window.visualViewport) {
+      let lastHeight = window.visualViewport.height;
+      window.visualViewport.addEventListener('resize', () => {
+        // Viewport height negatife düşerse son geçerli değeri koru
+        if (window.visualViewport.height < 0) {
+          Object.defineProperty(window.visualViewport, 'height', {
+            get: () => Math.max(0, lastHeight),
+            configurable: true,
+          });
+        } else {
+          lastHeight = window.visualViewport.height;
+        }
+      });
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

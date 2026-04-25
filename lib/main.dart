@@ -3,6 +3,7 @@
 // Asenkron başlatma: dotenv → Supabase → ProviderScope
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -20,20 +21,23 @@ Future<void> main() async {
   // Türkçe tarih formatı locale verisini başlat
   await initializeDateFormatting('tr_TR', null);
 
-  // Durum çubuğu stilini ayarla (koyu tema için açık ikonlar)
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
-    ),
-  );
+  // Platform-native ayarlar (web'de desteklenmez)
+  if (!kIsWeb) {
+    // Durum çubuğu stilini ayarla (koyu tema için açık ikonlar)
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+    );
 
-  // Desteklenen yönlendirmeleri kısıtla (sadece dikey)
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+    // Desteklenen yönlendirmeleri kısıtla (sadece dikey)
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  }
 
   // Çevre değişkenlerini yükle (.env dosyasından)
   await dotenv.load(fileName: '.env');
