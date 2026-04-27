@@ -17,6 +17,7 @@ import '../../../home/presentation/widgets/dashboard_stat_card.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../../../home/presentation/screens/ranking_screen.dart';
 import '../widgets/activity_rings_painter.dart';
+import '../../../home/presentation/widgets/featured_carousel.dart';
 
 /// Member Home — Elite Premium Dashboard.
 class MemberHomeScreen extends ConsumerStatefulWidget {
@@ -116,7 +117,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
             const SizedBox(height: 28),
             _buildProgramSection(),
             const SizedBox(height: 28),
-            _buildFeaturedSection(),
+            const FeaturedCarousel(),
           ],
         ),
       ),
@@ -606,144 +607,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // ÖNE ÇIKANLAR
-  // ═══════════════════════════════════════════════════
 
-  static const List<Map<String, String>> _featuredItems = [
-    {
-      'title': 'Beslenmede Doğru Bilinen Yanlışlar',
-      'subtitle': 'Makale • 5 dk okuma',
-      'image': 'assets/images/bg1.jpg',
-    },
-    {
-      'title': 'Esneklik İçin 10 Dakikalık Rutin',
-      'subtitle': 'Video • 10 dk',
-      'image': 'assets/images/bg2.jpg',
-    },
-    {
-      'title': 'Uyku Kaliteni Artırmanın 7 Yolu',
-      'subtitle': 'Makale • 4 dk okuma',
-      'image': 'assets/images/bg3.jpg',
-    },
-  ];
-
-  Widget _buildFeaturedSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'JUST ONE\'DA ÖNE ÇIKANLAR',
-          style: GoogleFonts.inter(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withOpacity(0.5),
-            letterSpacing: 2.0,
-          ),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 165,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: _featuredItems.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (context, index) {
-              final item = _featuredItems[index];
-              return _buildFeaturedCard(
-                title: item['title']!,
-                subtitle: item['subtitle']!,
-                imagePath: item['image']!,
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFeaturedCard({
-    required String title,
-    required String subtitle,
-    required String imagePath,
-  }) {
-    return Container(
-      width: 280,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.06),
-          width: 0.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.white.withOpacity(0.02),
-            blurRadius: 20,
-            spreadRadius: 0,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(imagePath, fit: BoxFit.cover),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withOpacity(0.15),
-                      Colors.black.withOpacity(0.75),
-                      Colors.black.withOpacity(0.92),
-                    ],
-                    stops: const [0.2, 0.45, 0.7, 1.0],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white.withOpacity(0.55),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // BOTTOM APP BAR

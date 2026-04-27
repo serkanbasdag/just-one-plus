@@ -34,6 +34,7 @@ import '../features/health/presentation/screens/water_screen.dart';
 import '../features/health/presentation/screens/water_report_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/settings/presentation/screens/privacy_screen.dart';
+import '../features/home/presentation/screens/article_detail_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -70,6 +71,7 @@ abstract final class AppRoutes {
   static const String water = '/water';
   static const String waterReport = '/water/report';
   static const String assignedWorkouts = '/assigned-workouts';
+  static const String articleDetail = '/article-detail';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -330,6 +332,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.waterReport,
         name: 'water-report',
         builder: (context, state) => const WaterReportScreen(),
+      ),
+
+      // ── Article Detail (Makale Okuma — Placeholder) ──
+      GoRoute(
+        path: AppRoutes.articleDetail,
+        name: 'article-detail',
+        builder: (context, state) {
+          final data = state.extra as Map<String, dynamic>;
+          return ArticleDetailScreen(
+            articleId: data['id'] as String,
+            articleTitle: data['title'] as String,
+          );
+        },
       ),
 
       // ── Auth Route'ları (Placeholder) ──
