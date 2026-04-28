@@ -19,8 +19,7 @@ import '../../data/mock_workout_data.dart';
 import '../../data/models/workout_exercise_model.dart';
 import '../../data/repositories/workout_repository.dart';
 
-import '../../domain/models/workout_session_model.dart';
-import '../../domain/models/workout_set_model.dart';
+
 import '../widgets/anatomy_atlas_widget.dart';
 import 'workout_series_screen.dart';
 
@@ -771,75 +770,54 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // GERİ SAYIM → workout_session_screen.dart'a taşındı
-  // Burada direkt yönlendirme yapılır.
+  // SESSION START — Her zaman Master WorkoutPlayerScreen'e yönlendir
+  // ═══════════════════════════════════════════════════
 
   void _startSession() {
-    // Supabase'den dinamik egzersiz listesi varsa Player'a yönlendir
-    if (_workoutId != null) {
-      final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
-      exercisesAsync.whenData((exercises) {
-        if (exercises.isNotEmpty) {
-          context.push(AppRoutes.workoutPlayer, extra: {
-            'exercises': exercises,
-            'title': _name,
-          });
+    if (_workoutId == null) {
+      _showNoExerciseWarning();
+      return;
+    }
+
+    final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
+
+    exercisesAsync.when(
+      data: (exercises) {
+        if (exercises.isEmpty) {
+          _showNoExerciseWarning();
           return;
         }
-      });
-      // Veri yüklendiyse zaten return etti, yoksa fallback:
-      if (exercisesAsync.hasValue && exercisesAsync.value!.isNotEmpty) return;
-    }
-
-    // Fallback — eski mock session akışı
-    final session = _buildWorkoutSession();
-    context.push(AppRoutes.workoutSession, extra: session);
+        context.push(AppRoutes.workoutPlayer, extra: {
+          'exercises': exercises,
+          'title': _name,
+        });
+      },
+      loading: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Egzersiz verileri yükleniyor...',
+                style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
+            backgroundColor: const Color(0xFF1C1C1E),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      },
+      error: (_, __) => _showNoExerciseWarning(),
+    );
   }
 
-  /// Map tabanlı workout verisini WorkoutSessionModel'e dönüştürür.
-  WorkoutSessionModel _buildWorkoutSession() {
-    // Exercises listesinden ExerciseWithSets oluştur
-    final exerciseItems = <ExerciseWithSets>[];
-
-    for (final item in _exercises) {
-      if (item['type'] == 'exercise') {
-        final exerciseName = item['exerciseName'] as String? ?? '';
-
-        // Mock kataloğundan egzersizi bul
-        final matchingExercises = MockWorkoutData.exercises
-            .where((e) => e.name == exerciseName)
-            .toList();
-
-        if (matchingExercises.isNotEmpty) {
-          final exercise = matchingExercises.first;
-          final sets = item['sets'] as int? ?? 3;
-          final reps = item['reps'] as int? ?? 10;
-
-          exerciseItems.add(
-            ExerciseWithSets(
-              exercise: exercise,
-              sets: List.generate(
-                sets,
-                (i) => WorkoutSetModel(
-                  id: '${exercise.id}-set-${i + 1}',
-                  setNumber: i + 1,
-                  reps: reps,
-                ),
-              ),
-              restSeconds: item['restSeconds'] as int? ?? 90,
-            ),
-          );
-        }
-      }
-    }
-
-    return WorkoutSessionModel(
-      id: 'session-${DateTime.now().millisecondsSinceEpoch}',
-      title: _name,
-      estimatedMinutes: _sure ?? 30,
-      difficulty: _seviye ?? 'Orta Seviye',
-      exercises: exerciseItems,
+  void _showNoExerciseWarning() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Bu antrenman için henüz egzersiz eklenmemiş.',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
+        backgroundColor: const Color(0xFF1C1C1E),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 }
-

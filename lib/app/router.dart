@@ -17,7 +17,7 @@ import '../features/workout/presentation/screens/exercise_library_screen.dart';
 import '../features/workout/presentation/screens/create_workout_screen.dart';
 import '../features/workout/presentation/screens/my_workouts_screen.dart';
 import '../features/workout/presentation/screens/favorites_screen.dart';
-import '../features/workout/presentation/screens/workout_session_screen.dart';
+
 import '../features/workout/presentation/screens/workout_summary_screen.dart';
 import '../features/workout/presentation/screens/activity_log_screen.dart';
 import '../features/workout/presentation/screens/assigned_workouts_screen.dart';
@@ -216,15 +216,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
 
-      // ── Workout Session (Planlı Antrenman) ──
-      GoRoute(
-        path: AppRoutes.workoutSession,
-        name: 'workout-session',
-        builder: (context, state) {
-          final workout = state.extra as WorkoutSessionModel;
-          return WorkoutSessionScreen(workout: workout);
-        },
-      ),
+
 
       // ── Workout Summary (Post-Workout Özet) ──
       GoRoute(
