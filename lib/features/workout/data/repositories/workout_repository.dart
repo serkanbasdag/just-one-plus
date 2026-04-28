@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Workout Repository (Supabase)
-// Faz 16.7: Agentic Null-Safe Refactoring
-// Flutter Web DDC uyumlu — Supabase null response korumalı.
+// Faz 16.9: SDK korumalı — DDC TypeError graceful catch
+// PostgREST builder korunur, Flutter Web DDC null parse
+// hatası try-catch ile sessizce yakalanır.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,19 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/workout_model.dart';
 import '../models/workout_exercise_model.dart';
 
-/// Supabase response'u güvenli List'e çevirir.
-/// Flutter Web DDC'de `select()` bazen `null` döner — bu helper crash'i önler.
-List<Map<String, dynamic>> _safeList(dynamic response) {
-  if (response == null) return [];
-  if (response is List) {
-    return response
-        .whereType<Map<String, dynamic>>()
-        .toList();
-  }
-  return [];
-}
-
-/// Workout servis sınıfı — Supabase sorguları.
+/// Workout servis sınıfı — Supabase SDK sorguları.
 class WorkoutRepository {
   final SupabaseClient _client;
 
@@ -30,7 +19,7 @@ class WorkoutRepository {
   /// Top 10 vitrindeki antrenmanları sıralı getirir.
   Future<List<WorkoutModel>> getTop10Workouts() async {
     try {
-      final dynamic response = await _client
+      final List<dynamic> response = await _client
           .from('workouts')
           .select()
           .eq('is_top_10', true)
@@ -38,10 +27,16 @@ class WorkoutRepository {
           .order('top_10_order', ascending: true)
           .limit(10);
 
-      final rows = _safeList(response);
       // ignore: avoid_print
-      print('[Top10] ${rows.length} antrenman çekildi.');
-      return rows.map((json) => WorkoutModel.fromMap(json)).toList();
+      print('[Top10] ${response.length} antrenman çekildi.');
+      return response
+          .map((json) => WorkoutModel.fromMap(json as Map<String, dynamic>))
+          .toList();
+    } on TypeError catch (e) {
+      // Flutter Web DDC: PostgREST null response → TypeError
+      // ignore: avoid_print
+      print('[Top10] DDC TypeError (boş veri): $e');
+      return [];
     } catch (e) {
       // ignore: avoid_print
       print('[Top10] getTop10Workouts error: $e');
@@ -52,14 +47,19 @@ class WorkoutRepository {
   /// Tüm yayınlanmış antrenmanları getirir.
   Future<List<WorkoutModel>> getAllPublishedWorkouts() async {
     try {
-      final dynamic response = await _client
+      final List<dynamic> response = await _client
           .from('workouts')
           .select()
           .eq('is_published', true)
           .order('created_at', ascending: false);
 
-      final rows = _safeList(response);
-      return rows.map((json) => WorkoutModel.fromMap(json)).toList();
+      return response
+          .map((json) => WorkoutModel.fromMap(json as Map<String, dynamic>))
+          .toList();
+    } on TypeError catch (e) {
+      // ignore: avoid_print
+      print('[Workouts] DDC TypeError (boş veri): $e');
+      return [];
     } catch (e) {
       // ignore: avoid_print
       print('[Workouts] getAllPublishedWorkouts error: $e');
@@ -70,16 +70,17 @@ class WorkoutRepository {
   /// Tek bir antrenmanı ID ile getirir.
   Future<WorkoutModel?> getWorkoutById(String id) async {
     try {
-      final dynamic response = await _client
+      final response = await _client
           .from('workouts')
           .select()
           .eq('id', id)
           .maybeSingle();
 
       if (response == null) return null;
-      if (response is Map<String, dynamic>) {
-        return WorkoutModel.fromMap(response);
-      }
+      return WorkoutModel.fromMap(response);
+    } on TypeError catch (e) {
+      // ignore: avoid_print
+      print('[Workouts] DDC TypeError getWorkoutById: $e');
       return null;
     } catch (e) {
       // ignore: avoid_print
@@ -93,48 +94,56 @@ class WorkoutRepository {
     try {
       // ignore: avoid_print
       print('--- WOTD FETCH BAŞLIYOR ---');
-      final dynamic response = await _client
+      final List<dynamic> response = await _client
           .from('workouts')
           .select()
           .eq('is_workout_of_the_day', true)
           .limit(1);
 
       // ignore: avoid_print
-      print('Supabase Ham Cevap tipi: ${response.runtimeType}');
+      print('WOTD response: ${response.length} satır');
 
-      final rows = _safeList(response);
-
-      if (rows.isNotEmpty) {
+      if (response.isNotEmpty) {
+        final row = response.first as Map<String, dynamic>;
         // ignore: avoid_print
-        print('Parsed WOTD Başlık: ${rows.first['title']}');
-        return WorkoutModel.fromMap(rows.first);
+        print('WOTD Başlık: ${row['title']}');
+        return WorkoutModel.fromMap(row);
       } else {
         // ignore: avoid_print
-        print('Uyarı: WOTD veritabanında bulunamadı (0 satır).');
+        print('WOTD veritabanında bulunamadı (0 satır).');
         return null;
       }
-    } catch (e, stacktrace) {
+    } on TypeError catch (e) {
+      // Flutter Web DDC: PostgREST null body → TypeError
+      // Bu, Supabase'in boş veri döndüğü anlamına gelir.
       // ignore: avoid_print
-      print('WOTD ÇEKILIRKEN KRITIK HATA: $e');
+      print('[WOTD] DDC TypeError (boş/null veri): $e');
+      return null;
+    } catch (e) {
       // ignore: avoid_print
-      print('Stacktrace: $stacktrace');
+      print('WOTD ÇEKILIRKEN HATA: $e');
       return null;
     }
   }
 
   /// Bir antrenmanın egzersiz dizilimini getirir (exercises join'li).
-  Future<List<WorkoutExerciseModel>> getWorkoutExercises(String workoutId) async {
+  Future<List<WorkoutExerciseModel>> getWorkoutExercises(
+      String workoutId) async {
     try {
-      final dynamic response = await _client
+      final List<dynamic> response = await _client
           .from('workout_exercises')
           .select('*, exercises(*)')
           .eq('workout_id', workoutId)
           .order('order_index', ascending: true);
 
-      final rows = _safeList(response);
-      return rows
-          .map((json) => WorkoutExerciseModel.fromMap(json))
+      return response
+          .map((json) =>
+              WorkoutExerciseModel.fromMap(json as Map<String, dynamic>))
           .toList();
+    } on TypeError catch (e) {
+      // ignore: avoid_print
+      print('[Exercises] DDC TypeError: $e');
+      return [];
     } catch (e) {
       // ignore: avoid_print
       print('[Exercises] getWorkoutExercises error: $e');
@@ -163,16 +172,15 @@ final allWorkoutsProvider = FutureProvider<List<WorkoutModel>>((ref) {
 });
 
 /// ── Günün Antrenmanı Provider ──────────────────────────────────
-/// Kokpit'ten seçilen tek WotD kaydını getirir.
 final workoutOfTheDayProvider = FutureProvider<WorkoutModel?>((ref) {
   final repository = ref.read(workoutRepositoryProvider);
   return repository.getWorkoutOfTheDay();
 });
 
 /// ── Antrenman Egzersiz Dizilimi Provider ────────────────────────
-/// Belirli bir workoutId için egzersiz listesini getirir.
 final workoutExercisesProvider =
-    FutureProvider.family<List<WorkoutExerciseModel>, String>((ref, workoutId) {
+    FutureProvider.family<List<WorkoutExerciseModel>, String>(
+        (ref, workoutId) {
   final repository = ref.read(workoutRepositoryProvider);
   return repository.getWorkoutExercises(workoutId);
 });
