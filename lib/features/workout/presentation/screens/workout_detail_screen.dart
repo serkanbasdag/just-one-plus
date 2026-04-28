@@ -421,13 +421,9 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       ),
       error: (_, __) => _buildFallbackSeriesTile(),
       data: (exercises) {
-        if (exercises.isEmpty) return _buildFallbackSeriesTile();
-        return Column(
-          children: exercises.map((item) {
-            if (item.isRest) return _buildRestSeparator(item);
-            return _buildExerciseCard(item);
-          }).toList(),
-        );
+        // Her zaman özet kart göster — flat liste YOK (DRY)
+        final exerciseOnly = exercises.where((e) => e.isExercise).length;
+        return _buildExerciseSeriesTile(exerciseOnly);
       },
     );
   }
@@ -481,7 +477,55 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     );
   }
 
-  /// Egzersiz kartı — kapak görseli + isim + set/tekrar
+  /// Supabase egzersiz sayısıyla özet yönlendirme kartı
+  Widget _buildExerciseSeriesTile(int count) {
+    return InkWell(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => WorkoutSeriesScreen(workout: widget.workout),
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1C1C1E),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF2C2C2E)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40, height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFB8FF6E),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.playlist_play_rounded, color: Colors.black, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Egzersiz Dizilimi',
+                    style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700,
+                        color: Colors.white)),
+                  const SizedBox(height: 2),
+                  Text(count > 0 ? '$count egzersiz' : 'Egzersiz eklenmedi',
+                    style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey.shade500, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildExerciseCard(WorkoutExerciseModel item) {
     final exercise = item.exercise;
     return Container(

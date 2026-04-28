@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Antrenman Serisi Ekranı
+// Just One+ — Antrenman Serisi Ekranı (Dark Theme)
 // Gerçek egzersiz verileri workout map'inden okunur.
 // Tıklanabilir kartlar → ExerciseDetailScreen'e yönlendirir.
 // ─────────────────────────────────────────────────────
@@ -17,7 +17,10 @@ class WorkoutSeriesScreen extends StatelessWidget {
 
   const WorkoutSeriesScreen({super.key, required this.workout});
 
-  String get _name => workout['name'] as String? ?? 'İsimsiz Antrenman';
+  String get _name =>
+      workout['title'] as String? ??
+      workout['name'] as String? ??
+      'İsimsiz Antrenman';
   List<dynamic> get _exercises => workout['exercises'] as List<dynamic>? ?? [];
 
   @override
@@ -27,11 +30,11 @@ class WorkoutSeriesScreen extends StatelessWidget {
         exerciseItems.where((e) => e['type'] == 'exercise').length;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.black,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: GestureDetector(
           onTap: () => Navigator.of(context).pop(),
@@ -39,11 +42,11 @@ class WorkoutSeriesScreen extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
+                color: const Color(0xFF1C1C1E),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.black, size: 16),
+                  color: Colors.white, size: 16),
             ),
           ),
         ),
@@ -54,7 +57,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                 style: GoogleFonts.outfit(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black),
+                    color: Colors.white),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
             Text('$exerciseCount egzersiz',
@@ -128,16 +131,9 @@ class WorkoutSeriesScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: const Color(0xFF1C1C1E),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.grey.shade200),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: const Color(0xFF2C2C2E)),
           ),
           child: Row(
             children: [
@@ -146,7 +142,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: Colors.black,
+                  color: const Color(0xFFB8FF6E),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Center(
@@ -154,7 +150,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                       style: GoogleFonts.outfit(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white)),
+                          color: Colors.black)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -164,7 +160,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: const Color(0xFF2C2C2E),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: ClipRRect(
@@ -177,15 +173,15 @@ class WorkoutSeriesScreen extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorWidget: Icon(
                               Icons.fitness_center_rounded,
-                              color: Colors.grey.shade400,
+                              color: Colors.grey.shade500,
                               size: 22))
                       : Icon(Icons.fitness_center_rounded,
-                          color: Colors.grey.shade400, size: 22),
+                          color: Colors.grey.shade500, size: 22),
                 ),
               ),
               const SizedBox(width: 14),
 
-              // Ad + kas grubu + set bilgisi
+              // Ad + kas grubu
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,56 +190,63 @@ class WorkoutSeriesScreen extends StatelessWidget {
                         style: GoogleFonts.outfit(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: Colors.black),
+                            color: Colors.white),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 3),
-                    Row(children: [
-                      if (targetKey.isNotEmpty) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (targetKey.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2C2C2E),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                                MuscleMapper.getLocalizedName(targetKey),
+                                style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.grey.shade400)),
                           ),
-                          child: Text(MuscleMapper.getLocalizedName(targetKey),
+                        if (equipment.isNotEmpty)
+                          Text(equipment,
                               style: GoogleFonts.inter(
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.grey.shade600)),
-                        ),
-                        const SizedBox(width: 6),
+                                  color: Colors.grey.shade500)),
                       ],
-                      if (equipment.isNotEmpty)
-                        Text(equipment,
-                            style: GoogleFonts.inter(
-                                fontSize: 10, color: Colors.grey.shade500)),
-                    ]),
+                    ),
                   ],
                 ),
               ),
 
               // Sağ: Set bilgisi
               if (summary.isNotEmpty)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(8),
+                Flexible(
+                  flex: 0,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2C2C2E),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(summary,
+                        style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade300)),
                   ),
-                  child: Text(summary,
-                      style: GoogleFonts.inter(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black)),
                 ),
 
-              // Ok ikonu — tıklanabilir olduğunu gösterir
+              // Ok ikonu
               const SizedBox(width: 8),
               Icon(Icons.chevron_right_rounded,
-                  size: 20, color: Colors.grey.shade400),
+                  size: 20, color: Colors.grey.shade500),
             ],
           ),
         ),
@@ -264,26 +267,26 @@ class WorkoutSeriesScreen extends StatelessWidget {
         children: [
           Expanded(
               child:
-                  Divider(color: Colors.grey.shade300, thickness: 0.5)),
+                  Divider(color: Colors.grey.shade800, thickness: 0.5)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.timer_outlined,
-                    size: 14, color: Colors.grey.shade400),
+                    size: 14, color: Colors.grey.shade500),
                 const SizedBox(width: 6),
                 Text('$duration sn dinlen',
                     style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade400)),
+                        color: Colors.grey.shade500)),
               ],
             ),
           ),
           Expanded(
               child:
-                  Divider(color: Colors.grey.shade300, thickness: 0.5)),
+                  Divider(color: Colors.grey.shade800, thickness: 0.5)),
         ],
       ),
     );
@@ -299,13 +302,13 @@ class WorkoutSeriesScreen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.playlist_remove_rounded,
-              size: 64, color: Colors.grey.shade300),
+              size: 64, color: Colors.grey.shade700),
           const SizedBox(height: 16),
           Text('Bu antrenman için\nhareketler henüz eklenmedi.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                   fontSize: 15,
-                  color: Colors.grey.shade400,
+                  color: Colors.grey.shade500,
                   fontWeight: FontWeight.w400,
                   height: 1.5)),
         ],
@@ -320,15 +323,11 @@ class WorkoutSeriesScreen extends StatelessWidget {
   Widget _buildFooterCTA(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
+      decoration: const BoxDecoration(
+        color: Colors.black,
+        border: Border(
+          top: BorderSide(color: Color(0xFF2C2C2E), width: 0.5),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -338,7 +337,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
               SnackBar(
                 content: Text('Antrenman başlatılıyor...',
                     style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
-                backgroundColor: Colors.black,
+                backgroundColor: const Color(0xFF1C1C1E),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
@@ -349,7 +348,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
             height: 56,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.black,
+              color: const Color(0xFFB8FF6E),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Center(
@@ -357,7 +356,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
                   style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: Colors.black,
                       letterSpacing: 1.5)),
             ),
           ),
