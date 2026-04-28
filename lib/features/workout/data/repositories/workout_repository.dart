@@ -71,19 +71,31 @@ class WorkoutRepository {
   /// Kokpit'ten `is_workout_of_the_day = true` olarak işaretlenen tek kaydı döner.
   Future<WorkoutModel?> getWorkoutOfTheDay() async {
     try {
+      // ignore: avoid_print
+      print('--- WOTD FETCH BAŞLIYOR ---');
       final response = await _client
           .from('workouts')
           .select()
           .eq('is_workout_of_the_day', true)
-          .limit(1)
-          .maybeSingle();
+          .limit(1);
 
-      if (response == null) return null;
-      return WorkoutModel.fromMap(response);
-    } catch (e) {
-      // Henüz günün antrenmanı seçilmemişse veya hata olursa null dön.
       // ignore: avoid_print
-      print('[WotD] getWorkoutOfTheDay error: $e');
+      print('Supabase Ham Cevap (Raw Response): $response');
+
+      if (response.isNotEmpty) {
+        // ignore: avoid_print
+        print('Parsed WOTD Başlık: ${response.first['title']}');
+        return WorkoutModel.fromMap(response.first as Map<String, dynamic>);
+      } else {
+        // ignore: avoid_print
+        print('Uyarı: WOTD veritabanında bulunamadı (0 satır).');
+        return null;
+      }
+    } catch (e, stacktrace) {
+      // ignore: avoid_print
+      print('WOTD ÇEKILIRKEN KRITIK HATA: $e');
+      // ignore: avoid_print
+      print('Stacktrace: $stacktrace');
       return null;
     }
   }
