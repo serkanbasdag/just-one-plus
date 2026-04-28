@@ -102,29 +102,45 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   // HOME CONTENT
   // ═══════════════════════════════════════════════════
 
+  /// Pull-to-refresh — tüm ana sayfa provider'larını sıfırlar.
+  Future<void> _onRefresh() async {
+    ref.invalidate(workoutOfTheDayProvider);
+    ref.invalidate(top10WorkoutsProvider);
+    // Provider'ların yeniden fetch etmesini bekle
+    await Future.delayed(const Duration(milliseconds: 600));
+  }
+
   Widget _buildHomeContent() {
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 24),
-            _buildWeeklyCalendar(),
-            const SizedBox(height: 24),
-            _buildActivityPanel(),
-            const SizedBox(height: 24),
-            _buildStatCards(),
-            const SizedBox(height: 28),
-            _buildProgramSection(),
-            const SizedBox(height: 28),
-            const Top10WorkoutCarousel(),
-            const SizedBox(height: 28),
-            const FeaturedCarousel(),
-          ],
+      child: RefreshIndicator(
+        onRefresh: _onRefresh,
+        color: const Color(0xFFB8FF6E),
+        backgroundColor: const Color(0xFF1C1C1E),
+        displacement: 40,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 24),
+              _buildWeeklyCalendar(),
+              const SizedBox(height: 24),
+              _buildActivityPanel(),
+              const SizedBox(height: 24),
+              _buildStatCards(),
+              const SizedBox(height: 28),
+              _buildProgramSection(),
+              const SizedBox(height: 28),
+              const Top10WorkoutCarousel(),
+              const SizedBox(height: 28),
+              const FeaturedCarousel(),
+            ],
+          ),
         ),
       ),
     );
