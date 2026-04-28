@@ -39,8 +39,8 @@ class WorkoutModel {
   /// Supabase JSON → WorkoutModel
   factory WorkoutModel.fromMap(Map<String, dynamic> map) {
     return WorkoutModel(
-      id: map['id'] as String,
-      title: map['title'] as String,
+      id: map['id']?.toString() ?? '',
+      title: map['title'] as String? ?? 'İsimsiz',
       description: map['description'] as String?,
       thumbnailUrl: map['thumbnail_url'] as String?,
       durationMinutes: (map['duration_minutes'] as num?)?.toInt() ?? 0,

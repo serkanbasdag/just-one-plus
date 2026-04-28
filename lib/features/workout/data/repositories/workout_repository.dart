@@ -26,11 +26,13 @@ class WorkoutRepository {
           .order('top_10_order', ascending: true)
           .limit(10);
 
-      return (response as List)
-          .map((json) => WorkoutModel.fromMap(json as Map<String, dynamic>))
+      if (response.isEmpty) return [];
+      return response
+          .map((json) => WorkoutModel.fromMap(json))
           .toList();
     } catch (e) {
-      // Supabase bağlantısı yoksa boş liste dön.
+      // ignore: avoid_print
+      print('[Top10] getTop10Workouts error: $e');
       return [];
     }
   }
@@ -44,10 +46,13 @@ class WorkoutRepository {
           .eq('is_published', true)
           .order('created_at', ascending: false);
 
-      return (response as List)
-          .map((json) => WorkoutModel.fromMap(json as Map<String, dynamic>))
+      if (response.isEmpty) return [];
+      return response
+          .map((json) => WorkoutModel.fromMap(json))
           .toList();
     } catch (e) {
+      // ignore: avoid_print
+      print('[Workouts] getAllPublishedWorkouts error: $e');
       return [];
     }
   }
@@ -59,10 +64,13 @@ class WorkoutRepository {
           .from('workouts')
           .select()
           .eq('id', id)
-          .single();
+          .maybeSingle();
 
+      if (response == null) return null;
       return WorkoutModel.fromMap(response);
     } catch (e) {
+      // ignore: avoid_print
+      print('[Workouts] getWorkoutById error: $e');
       return null;
     }
   }
