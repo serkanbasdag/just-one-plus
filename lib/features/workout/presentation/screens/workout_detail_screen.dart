@@ -57,6 +57,8 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   String? get _thumbnailUrl =>
       widget.workout['thumbnail_url'] as String? ??
       widget.workout['coverImage'] as String?;
+  String? get _description =>
+      widget.workout['description'] as String?;
   List<dynamic> get _exercises => widget.workout['exercises'] as List<dynamic>? ?? [];
   int get _exerciseCount => _exercises.where((e) => e['type'] == 'exercise').length;
 
@@ -240,7 +242,22 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
 
           // ── Info Row ──
           _buildInfoRow(),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
+
+          // ── Açıklama ──
+          if (_description != null && _description!.trim().isNotEmpty) ...[
+            Text(
+              _description!,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                color: Colors.grey.shade500,
+                height: 1.6,
+              ),
+            ),
+            const SizedBox(height: 28),
+          ] else
+            const SizedBox(height: 8),
 
           // ── Eğitmen ──
           _buildSectionTitle('EĞİTMEN'),
