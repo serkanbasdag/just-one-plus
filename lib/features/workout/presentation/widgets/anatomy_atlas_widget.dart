@@ -239,6 +239,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     final colorMapping = _buildColorMapping();
 
@@ -246,6 +247,24 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
         MuscleMapper.mapNormalized(
       primaries: widget.primaryMuscles,
       secondaries: widget.secondaryMuscles,
+    );
+
+    // Toplam kas sayısı — çok fazlaysa alt listeyi kompakt/scrollable yap
+    final totalMuscles = normalizedPrimaries.length + normalizedSecondaries.length;
+    final bool isCompact = totalMuscles > 4;
+
+    final muscleListWidget = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _panel('ÇALIŞAN KASLAR (BİRİNCİL)', MuscleMapper.primaryColor,
+            normalizedPrimaries),
+        if (normalizedSecondaries.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          _panel('ÇALIŞAN KASLAR (İKİNCİL)', MuscleMapper.secondaryColor,
+              normalizedSecondaries),
+        ],
+      ],
     );
 
     return Column(
@@ -257,11 +276,27 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
         const SizedBox(height: 16),
         _legend(),
         const SizedBox(height: 28),
-        _panel('ÇALIŞAN KASLAR (BİRİNCİL)', MuscleMapper.primaryColor,
-            normalizedPrimaries),
-        const SizedBox(height: 24),
-        _panel('ÇALIŞAN KASLAR (İKİNCİL)', MuscleMapper.secondaryColor,
-            normalizedSecondaries),
+        // Kas sayısı fazlaysa sabit yükseklikte kaydırılabilir alan
+        if (isCompact)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 280),
+            child: ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0.0, 0.85, 1.0],
+              ).createShader(bounds),
+              blendMode: BlendMode.dstIn,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 24),
+                child: muscleListWidget,
+              ),
+            ),
+          )
+        else
+          muscleListWidget,
       ],
     );
   }

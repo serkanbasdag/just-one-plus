@@ -14,9 +14,10 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/mock_workout_data.dart';
-import '../../domain/models/muscle_mapper.dart';
+import '../../domain/models/exercise_model.dart';
 import '../../domain/models/workout_session_model.dart';
 import '../../domain/models/workout_set_model.dart';
+import '../widgets/anatomy_atlas_widget.dart';
 import 'workout_series_screen.dart';
 
 class WorkoutDetailScreen extends StatefulWidget {
@@ -234,10 +235,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
           _buildSeriesTile(),
           const SizedBox(height: 28),
 
-          // ── Hedef Bölge (Anatomi) ──
-          _buildSectionTitle('HEDEF BÖLGE'),
-          const SizedBox(height: 12),
-          _buildTargetZone(),
+          // ── Bölge Analizi (Dinamik Anatomi) ──
+          _buildRegionAnalysis(),
         ],
       ),
     );
@@ -405,65 +404,112 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // HEDEF BÖLGE — Anatomi + kas çipleri
+  // BÖLGE ANALİZİ — Dinamik Anatomi Atlas
+  // Antrenman içindeki TÜM egzersizlerin birincil ve
+  // ikincil kaslarını toplar, AnatomyAtlasWidget'a gönderir.
   // ═══════════════════════════════════════════════════
 
-  Widget _buildTargetZone() {
-    // Egzersizlerden benzersiz kas gruplarını topla
-    final targetMuscles = <String>{};
+  /// Antrenman egzersiz listesinden birleştirilmiş kas verileri döner.
+  /// Birincil kaslar [Set] olarak toplanır.
+  /// İkincil kaslar ayrı bir [Set] olarak toplanır.
+  /// Bir kas birincil listede zaten varsa ikincil listeye EKLENmez
+  /// (renk çakışmasını önler).
+  ({List<String> primaries, List<String> secondaries}) _aggregateMuscles() {
+    final primarySet = <String>{};
+    final secondarySet = <String>{};
+
     for (final ex in _exercises) {
-      if (ex['type'] == 'exercise') {
-        final exerciseName = ex['exerciseName'] as String? ?? '';
-        final matchingExercise = MockWorkoutData.exercises
-            .where((e) => e.name == exerciseName)
-            .toList();
-        if (matchingExercise.isNotEmpty) {
-          targetMuscles.add(MuscleMapper.getLocalizedName(matchingExercise.first.target));
+      if (ex['type'] != 'exercise') continue;
+
+      // Egzersizi katalogdan bul
+      ExerciseModel? found;
+
+      // Önce exerciseId ile dene
+      final exerciseId = ex['exerciseId'] as String?;
+      if (exerciseId != null && exerciseId.isNotEmpty) {
+        final matches = MockWorkoutData.exercises.where((e) => e.id == exerciseId);
+        if (matches.isNotEmpty) found = matches.first;
+      }
+
+      // exerciseId bulunamazsa exerciseName ile dene
+      if (found == null) {
+        final exerciseName = ex['exerciseName'] as String? ?? ex['name'] as String? ?? '';
+        if (exerciseName.isNotEmpty) {
+          final matches = MockWorkoutData.exercises.where((e) => e.name == exerciseName);
+          if (matches.isNotEmpty) found = matches.first;
+        }
+      }
+
+      // Doğrudan Map'te target varsa (assigned workouts yapısı)
+      if (found == null) {
+        final directTarget = ex['target'] as String?;
+        if (directTarget != null && directTarget.isNotEmpty) {
+          primarySet.add(directTarget);
+        }
+        continue;
+      }
+
+      // Birincil kas
+      if (found.target.isNotEmpty) {
+        primarySet.add(found.target);
+      }
+
+      // İkincil kaslar — birincilde zaten varsa EKLEME
+      for (final s in found.synergists) {
+        if (!primarySet.contains(s)) {
+          secondarySet.add(s);
         }
       }
     }
 
-    if (targetMuscles.isEmpty) {
-      targetMuscles.addAll(['Göğüs', 'Sırt', 'Bacak']);
+    // Son kontrol: ikincil setten birincilde olanları çıkar
+    secondarySet.removeWhere((s) => primarySet.contains(s));
+
+    return (
+      primaries: primarySet.toList(),
+      secondaries: secondarySet.toList(),
+    );
+  }
+
+  /// Dinamik Bölge Analizi bileşeni.
+  /// Eski placeholder "Hedef Bölge" kartının yerini alır.
+  Widget _buildRegionAnalysis() {
+    final (:primaries, :secondaries) = _aggregateMuscles();
+
+    // Hiç kas verisi yoksa fallback
+    if (primaries.isEmpty && secondaries.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0C0C0C),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF222222), width: 0.5),
+        ),
+        child: Center(
+          child: Text(
+            'Egzersiz eklendikçe\nbölge analizi görünecek',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: Colors.grey.shade600,
+              height: 1.5,
+            ),
+          ),
+        ),
+      );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Anatomi görseli (placeholder)
-        Container(
-          height: 180,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.accessibility_new_rounded, size: 72, color: Colors.grey.shade300),
-              const SizedBox(height: 8),
-              Text('Anatomi Görseli',
-                style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade400)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        // Kas çipleri
-        Wrap(
-          spacing: 8, runSpacing: 8,
-          children: targetMuscles.map((muscle) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.black,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(muscle,
-              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600,
-                  color: Colors.white)),
-          )).toList(),
-        ),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0C0C0C),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF222222), width: 0.5),
+      ),
+      child: AnatomyAtlasWidget(
+        primaryMuscles: primaries,
+        secondaryMuscles: secondaries,
+      ),
     );
   }
 
