@@ -5,6 +5,15 @@
 
 import '../../../workout/domain/models/exercise_model.dart';
 
+/// Supabase'den String, num veya null gelebilen değerleri
+/// güvenle int'e çevirir. DDC TypeError'larını önler.
+int? _safeInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value.toString());
+}
+
 /// Bir antrenman içindeki tek bir egzersiz/dinlenme öğesini temsil eder.
 /// Supabase `workout_exercises` tablosu + `exercises(*)` join'inden gelir.
 class WorkoutExerciseModel {
@@ -56,10 +65,10 @@ class WorkoutExerciseModel {
       id: map['id']?.toString() ?? '',
       workoutId: map['workout_id']?.toString() ?? '',
       exerciseId: map['exercise_id']?.toString(),
-      sets: (map['sets'] as num?)?.toInt() ?? 3,
-      reps: (map['reps'] as num?)?.toInt() ?? 10,
-      restSeconds: (map['rest_seconds'] as num?)?.toInt() ?? 60,
-      orderIndex: (map['order_index'] as num?)?.toInt() ?? 0,
+      sets: _safeInt(map['sets']) ?? 3,
+      reps: _safeInt(map['reps']) ?? 10,
+      restSeconds: _safeInt(map['rest_seconds']) ?? 60,
+      orderIndex: _safeInt(map['order_index']) ?? 0,
       itemType: map['item_type'] as String? ?? 'exercise',
       exercise: parsedExercise,
     );

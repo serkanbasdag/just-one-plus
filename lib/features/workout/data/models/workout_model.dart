@@ -3,6 +3,26 @@
 // Faz 15.1: workouts tablosunun Dart veri modeli.
 // ─────────────────────────────────────────────────────
 
+
+/// Supabase'den String, num veya null gelebilen değerleri
+/// güvenle int'e çevirir. DDC TypeError'larını önler.
+int? _safeInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value.toString());
+}
+
+/// Supabase'den bool, String("true"), int(1) veya null gelebilen
+/// değerleri güvenle bool'a çevirir.
+bool _safeBool(dynamic value, {bool fallback = false}) {
+  if (value == null) return fallback;
+  if (value is bool) return value;
+  if (value is int) return value == 1;
+  final s = value.toString().toLowerCase();
+  return s == 'true' || s == '1';
+}
+
 /// Supabase `workouts` tablosunun Dart modeli.
 /// Top 10 vitrin ve antrenman kütüphanesi için kullanılır.
 class WorkoutModel {
@@ -43,15 +63,15 @@ class WorkoutModel {
       title: map['title'] as String? ?? 'İsimsiz',
       description: map['description'] as String?,
       thumbnailUrl: map['thumbnail_url'] as String?,
-      durationMinutes: (map['duration_minutes'] as num?)?.toInt() ?? 0,
+      durationMinutes: _safeInt(map['duration_minutes']) ?? 0,
       level: map['level'] as String? ?? 'Orta',
       category: map['category'] as String? ?? 'Kuvvet',
       goal: map['goal'] as String? ?? 'Genel Fitness',
       targetMuscleGroup: map['target_muscle_group'] as String?,
-      isTop10: map['is_top_10'] as bool? ?? false,
-      top10Order: (map['top_10_order'] as num?)?.toInt(),
-      isPublished: map['is_published'] as bool? ?? true,
-      isWorkoutOfTheDay: map['is_workout_of_the_day'] as bool? ?? false,
+      isTop10: _safeBool(map['is_top_10']),
+      top10Order: _safeInt(map['top_10_order']),
+      isPublished: _safeBool(map['is_published'], fallback: true),
+      isWorkoutOfTheDay: _safeBool(map['is_workout_of_the_day']),
     );
   }
 
