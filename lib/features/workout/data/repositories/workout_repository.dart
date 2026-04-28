@@ -1,8 +1,6 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Workout Repository (Supabase)
-// Faz 16.9: SDK korumalı — DDC TypeError graceful catch
-// PostgREST builder korunur, Flutter Web DDC null parse
-// hatası try-catch ile sessizce yakalanır.
+// SDK korumalı — DDC TypeError graceful catch.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,19 +25,16 @@ class WorkoutRepository {
           .order('top_10_order', ascending: true)
           .limit(10);
 
-      // ignore: avoid_print
-      print('[Top10] ${response.length} antrenman çekildi.');
       return response
           .map((json) => WorkoutModel.fromMap(json as Map<String, dynamic>))
           .toList();
     } on TypeError catch (e) {
-      // Flutter Web DDC: PostgREST null response → TypeError
       // ignore: avoid_print
-      print('[Top10] DDC TypeError (boş veri): $e');
+      print('[Top10] DDC TypeError: $e');
       return [];
     } catch (e) {
       // ignore: avoid_print
-      print('[Top10] getTop10Workouts error: $e');
+      print('[Top10] error: $e');
       return [];
     }
   }
@@ -58,11 +53,11 @@ class WorkoutRepository {
           .toList();
     } on TypeError catch (e) {
       // ignore: avoid_print
-      print('[Workouts] DDC TypeError (boş veri): $e');
+      print('[Workouts] DDC TypeError: $e');
       return [];
     } catch (e) {
       // ignore: avoid_print
-      print('[Workouts] getAllPublishedWorkouts error: $e');
+      print('[Workouts] error: $e');
       return [];
     }
   }
@@ -92,36 +87,24 @@ class WorkoutRepository {
   /// Günün antrenmanını (Workout of the Day) getirir.
   Future<WorkoutModel?> getWorkoutOfTheDay() async {
     try {
-      // ignore: avoid_print
-      print('--- WOTD FETCH BAŞLIYOR ---');
       final List<dynamic> response = await _client
           .from('workouts')
           .select()
           .eq('is_workout_of_the_day', true)
           .limit(1);
 
-      // ignore: avoid_print
-      print('WOTD response: ${response.length} satır');
-
       if (response.isNotEmpty) {
-        final row = response.first as Map<String, dynamic>;
-        // ignore: avoid_print
-        print('WOTD Başlık: ${row['title']}');
-        return WorkoutModel.fromMap(row);
-      } else {
-        // ignore: avoid_print
-        print('WOTD veritabanında bulunamadı (0 satır).');
-        return null;
+        return WorkoutModel.fromMap(
+            response.first as Map<String, dynamic>);
       }
+      return null;
     } on TypeError catch (e) {
-      // Flutter Web DDC: PostgREST null body → TypeError
-      // Bu, Supabase'in boş veri döndüğü anlamına gelir.
       // ignore: avoid_print
-      print('[WOTD] DDC TypeError (boş/null veri): $e');
+      print('[WOTD] DDC TypeError: $e');
       return null;
     } catch (e) {
       // ignore: avoid_print
-      print('WOTD ÇEKILIRKEN HATA: $e');
+      print('[WOTD] error: $e');
       return null;
     }
   }
@@ -146,7 +129,7 @@ class WorkoutRepository {
       return [];
     } catch (e) {
       // ignore: avoid_print
-      print('[Exercises] getWorkoutExercises error: $e');
+      print('[Exercises] error: $e');
       return [];
     }
   }
