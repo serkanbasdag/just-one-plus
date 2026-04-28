@@ -7,6 +7,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/workout_model.dart';
+import '../models/workout_exercise_model.dart';
 
 /// Workout servis sınıfı — Supabase sorguları.
 class WorkoutRepository {
@@ -83,6 +84,24 @@ class WorkoutRepository {
       return null;
     }
   }
+
+  /// Bir antrenmanın egzersiz dizilimini getirir (exercises join'li).
+  /// Supabase foreign key ile `exercises(*)` tablosunu otomatik joinler.
+  Future<List<WorkoutExerciseModel>> getWorkoutExercises(String workoutId) async {
+    try {
+      final response = await _client
+          .from('workout_exercises')
+          .select('*, exercises(*)')
+          .eq('workout_id', workoutId)
+          .order('order_index', ascending: true);
+
+      return (response as List)
+          .map((json) => WorkoutExerciseModel.fromMap(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      return [];
+    }
+  }
 }
 
 // ─── Riverpod Providers ─────────────────────────────────────────────────
@@ -109,4 +128,12 @@ final allWorkoutsProvider = FutureProvider<List<WorkoutModel>>((ref) {
 final workoutOfTheDayProvider = FutureProvider<WorkoutModel?>((ref) {
   final repository = ref.read(workoutRepositoryProvider);
   return repository.getWorkoutOfTheDay();
+});
+
+/// ── Antrenman Egzersiz Dizilimi Provider ────────────────────────
+/// Belirli bir workoutId için egzersiz listesini getirir.
+final workoutExercisesProvider =
+    FutureProvider.family<List<WorkoutExerciseModel>, String>((ref, workoutId) {
+  final repository = ref.read(workoutRepositoryProvider);
+  return repository.getWorkoutExercises(workoutId);
 });

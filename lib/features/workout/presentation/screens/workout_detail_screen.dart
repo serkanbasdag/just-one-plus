@@ -7,37 +7,56 @@
 
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/mock_workout_data.dart';
-import '../../domain/models/exercise_model.dart';
+import '../../data/models/workout_exercise_model.dart';
+import '../../data/repositories/workout_repository.dart';
+
 import '../../domain/models/workout_session_model.dart';
 import '../../domain/models/workout_set_model.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import 'workout_series_screen.dart';
 
-class WorkoutDetailScreen extends StatefulWidget {
+class WorkoutDetailScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> workout;
 
   const WorkoutDetailScreen({super.key, required this.workout});
 
   @override
-  State<WorkoutDetailScreen> createState() => _WorkoutDetailScreenState();
+  ConsumerState<WorkoutDetailScreen> createState() => _WorkoutDetailScreenState();
 }
 
-class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
+class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   late bool _isFavorited;
 
-  // ── Workout verilerini çıkart ──
-  String get _name => widget.workout['name'] as String? ?? 'İsimsiz Antrenman';
-  int? get _sure => widget.workout['sure'] as int?;
-  String? get _seviye => widget.workout['seviye'] as String?;
-  String? get _hedef => widget.workout['hedef'] as String?;
-  String? get _kategori => widget.workout['kategori'] as String?;
+  // ── Workout verilerini çıkart (Supabase snake_case + eski Türkçe key uyumu) ──
+  String get _name =>
+      widget.workout['title'] as String? ??
+      widget.workout['name'] as String? ??
+      'İsimsiz Antrenman';
+  String? get _workoutId => widget.workout['id'] as String?;
+  int? get _sure =>
+      (widget.workout['duration_minutes'] as num?)?.toInt() ??
+      widget.workout['sure'] as int?;
+  String? get _seviye =>
+      widget.workout['level'] as String? ??
+      widget.workout['seviye'] as String?;
+  String? get _hedef =>
+      widget.workout['goal'] as String? ??
+      widget.workout['hedef'] as String?;
+  String? get _kategori =>
+      widget.workout['category'] as String? ??
+      widget.workout['kategori'] as String?;
+  String? get _thumbnailUrl =>
+      widget.workout['thumbnail_url'] as String? ??
+      widget.workout['coverImage'] as String?;
   List<dynamic> get _exercises => widget.workout['exercises'] as List<dynamic>? ?? [];
   int get _exerciseCount => _exercises.where((e) => e['type'] == 'exercise').length;
 
@@ -109,8 +128,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
   Widget _buildSliverAppBar() {
     final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
-    final bgImage = widget.workout['coverImage'] as String? ??
-        bgImages[_name.hashCode.abs() % bgImages.length];
+    final fallbackBg = bgImages[_name.hashCode.abs() % bgImages.length];
 
     return SliverAppBar(
       expandedHeight: 280,
@@ -174,8 +192,17 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(bgImage, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(color: AppColors.surfaceHigh)),
+            if (_thumbnailUrl != null && _thumbnailUrl!.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: _thumbnailUrl!,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => Container(color: AppColors.surfaceHigh),
+                errorWidget: (_, __, ___) => Image.asset(fallbackBg, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(color: AppColors.surfaceHigh)),
+              )
+            else
+              Image.asset(fallbackBg, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(color: AppColors.surfaceHigh)),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -229,14 +256,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             const SizedBox(height: 28),
           ],
 
-          // ── Antrenman Serisi ──
-          _buildSectionTitle('ANTRENMAN SERİSİ'),
+          // ── Egzersiz Dizilimi (Dinamik) ──
+          _buildSectionTitle('EGZERSİZ DİZİLİMİ'),
           const SizedBox(height: 12),
-          _buildSeriesTile(),
+          _buildDynamicExerciseList(),
           const SizedBox(height: 28),
 
           // ── Bölge Analizi (Dinamik Anatomi) ──
-          _buildRegionAnalysis(),
+          _buildDynamicRegionAnalysis(),
         ],
       ),
     );
@@ -352,10 +379,44 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ANTRENMAN SERİSİ — Navigasyon satırı
+  // EGZERSİZ DİZİLİMİ — Supabase'den Dinamik
   // ═══════════════════════════════════════════════════
 
-  Widget _buildSeriesTile() {
+  Widget _buildDynamicExerciseList() {
+    if (_workoutId == null) return _buildFallbackSeriesTile();
+
+    final exercisesAsync = ref.watch(workoutExercisesProvider(_workoutId!));
+
+    return exercisesAsync.when(
+      loading: () => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Center(
+          child: SizedBox(
+            width: 24, height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+          ),
+        ),
+      ),
+      error: (_, __) => _buildFallbackSeriesTile(),
+      data: (exercises) {
+        if (exercises.isEmpty) return _buildFallbackSeriesTile();
+        return Column(
+          children: exercises.map((item) {
+            if (item.isRest) return _buildRestSeparator(item);
+            return _buildExerciseCard(item);
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  /// Supabase verisi yoksa eski navigasyon satırına fallback
+  Widget _buildFallbackSeriesTile() {
     return InkWell(
       onTap: () {
         Navigator.of(context).push(
@@ -403,102 +464,185 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // BÖLGE ANALİZİ — Dinamik Anatomi Atlas
-  // Antrenman içindeki TÜM egzersizlerin birincil ve
-  // ikincil kaslarını toplar, AnatomyAtlasWidget'a gönderir.
-  // ═══════════════════════════════════════════════════
-
-  /// Antrenman egzersiz listesinden birleştirilmiş kas verileri döner.
-  /// Birincil kaslar [Set] olarak toplanır.
-  /// İkincil kaslar ayrı bir [Set] olarak toplanır.
-  /// Bir kas birincil listede zaten varsa ikincil listeye EKLENmez
-  /// (renk çakışmasını önler).
-  ({List<String> primaries, List<String> secondaries}) _aggregateMuscles() {
-    final primarySet = <String>{};
-    final secondarySet = <String>{};
-
-    for (final ex in _exercises) {
-      if (ex['type'] != 'exercise') continue;
-
-      // Egzersizi katalogdan bul
-      ExerciseModel? found;
-
-      // Önce exerciseId ile dene
-      final exerciseId = ex['exerciseId'] as String?;
-      if (exerciseId != null && exerciseId.isNotEmpty) {
-        final matches = MockWorkoutData.exercises.where((e) => e.id == exerciseId);
-        if (matches.isNotEmpty) found = matches.first;
-      }
-
-      // exerciseId bulunamazsa exerciseName ile dene
-      if (found == null) {
-        final exerciseName = ex['exerciseName'] as String? ?? ex['name'] as String? ?? '';
-        if (exerciseName.isNotEmpty) {
-          final matches = MockWorkoutData.exercises.where((e) => e.name == exerciseName);
-          if (matches.isNotEmpty) found = matches.first;
-        }
-      }
-
-      // Doğrudan Map'te target varsa (assigned workouts yapısı)
-      if (found == null) {
-        final directTarget = ex['target'] as String?;
-        if (directTarget != null && directTarget.isNotEmpty) {
-          primarySet.add(directTarget);
-        }
-        continue;
-      }
-
-      // Birincil kas
-      if (found.target.isNotEmpty) {
-        primarySet.add(found.target);
-      }
-
-      // İkincil kaslar — birincilde zaten varsa EKLEME
-      for (final s in found.synergists) {
-        if (!primarySet.contains(s)) {
-          secondarySet.add(s);
-        }
-      }
-    }
-
-    // Son kontrol: ikincil setten birincilde olanları çıkar
-    secondarySet.removeWhere((s) => primarySet.contains(s));
-
-    return (
-      primaries: primarySet.toList(),
-      secondaries: secondarySet.toList(),
+  /// Egzersiz kartı — kapak görseli + isim + set/tekrar
+  Widget _buildExerciseCard(WorkoutExerciseModel item) {
+    final exercise = item.exercise;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        children: [
+          // ── Kapak görseli ──
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 56, height: 56,
+              child: exercise?.thumbnailUrl != null && exercise!.thumbnailUrl!.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: exercise.thumbnailUrl!,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(color: Colors.grey.shade200),
+                      errorWidget: (_, __, ___) => _exerciseIconBox(),
+                    )
+                  : _exerciseIconBox(),
+            ),
+          ),
+          const SizedBox(width: 14),
+          // ── Bilgiler ──
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  exercise?.name ?? 'Egzersiz',
+                  style: GoogleFonts.outfit(
+                    fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black),
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  item.subtitle,
+                  style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500),
+                ),
+              ],
+            ),
+          ),
+          // ── Dinlenme süresi badge ──
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '${item.restSeconds}s',
+              style: GoogleFonts.inter(
+                fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  /// Dinamik Bölge Analizi bileşeni.
-  /// Eski placeholder "Hedef Bölge" kartının yerini alır.
-  Widget _buildRegionAnalysis() {
-    final (:primaries, :secondaries) = _aggregateMuscles();
+  Widget _exerciseIconBox() {
+    return Container(
+      color: Colors.grey.shade200,
+      child: Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 24),
+    );
+  }
 
-    // Hiç kas verisi yoksa fallback
-    if (primaries.isEmpty && secondaries.isEmpty) {
-      return Container(
+  /// Dinlenme ayırıcı şeridi
+  Widget _buildRestSeparator(WorkoutExerciseModel item) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F4FF),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFD6E0F5), width: 0.5),
+      ),
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.timer_outlined, size: 16, color: Colors.blueGrey.shade400),
+            const SizedBox(width: 6),
+            Text(
+              '${item.restSeconds} sn Dinlenme',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Colors.blueGrey.shade500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BÖLGE ANALİZİ — Dinamik Anatomi Atlas (Supabase)
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildDynamicRegionAnalysis() {
+    if (_workoutId == null) return _buildEmptyAnatomyState();
+
+    final exercisesAsync = ref.watch(workoutExercisesProvider(_workoutId!));
+
+    return exercisesAsync.when(
+      loading: () => Container(
+        height: 200,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: const Color(0xFF0C0C0C),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFF222222), width: 0.5),
         ),
-        child: Center(
-          child: Text(
-            'Egzersiz eklendikçe\nbölge analizi görünecek',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              color: Colors.grey.shade600,
-              height: 1.5,
-            ),
+        child: const Center(
+          child: SizedBox(
+            width: 24, height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38),
           ),
         ),
-      );
+      ),
+      error: (_, __) => _buildEmptyAnatomyState(),
+      data: (exercises) {
+        final (:primaries, :secondaries) = _aggregateMusclesFromSupabase(exercises);
+
+        if (primaries.isEmpty && secondaries.isEmpty) {
+          return _buildEmptyAnatomyState();
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C0C0C),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF222222), width: 0.5),
+          ),
+          child: AnatomyAtlasWidget(
+            primaryMuscles: primaries,
+            secondaryMuscles: secondaries,
+          ),
+        );
+      },
+    );
+  }
+
+  /// Supabase'den gelen egzersiz listesinden kas analizi
+  ({List<String> primaries, List<String> secondaries})
+      _aggregateMusclesFromSupabase(List<WorkoutExerciseModel> exercises) {
+    final primarySet = <String>{};
+    final secondarySet = <String>{};
+
+    for (final item in exercises) {
+      if (!item.isExercise || item.exercise == null) continue;
+
+      final ex = item.exercise!;
+
+      if (ex.target.isNotEmpty) {
+        primarySet.add(ex.target);
+      }
+
+      for (final s in ex.synergists) {
+        if (!primarySet.contains(s)) {
+          secondarySet.add(s);
+        }
+      }
     }
 
+    secondarySet.removeWhere((s) => primarySet.contains(s));
+    return (primaries: primarySet.toList(), secondaries: secondarySet.toList());
+  }
+
+  Widget _buildEmptyAnatomyState() {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -506,9 +650,16 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF222222), width: 0.5),
       ),
-      child: AnatomyAtlasWidget(
-        primaryMuscles: primaries,
-        secondaryMuscles: secondaries,
+      child: Center(
+        child: Text(
+          'Egzersiz eklendikçe\nbölge analizi görünecek',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.inter(
+            fontSize: 13,
+            color: Colors.grey.shade600,
+            height: 1.5,
+          ),
+        ),
       ),
     );
   }

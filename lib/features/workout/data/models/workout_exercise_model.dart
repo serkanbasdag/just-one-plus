@@ -1,0 +1,71 @@
+// ─────────────────────────────────────────────────────
+// Just One+ — Workout Exercise Model
+// Faz 16.1: Supabase workout_exercises ilişkisel model
+// ─────────────────────────────────────────────────────
+
+import '../../../workout/domain/models/exercise_model.dart';
+
+/// Bir antrenman içindeki tek bir egzersiz/dinlenme öğesini temsil eder.
+/// Supabase `workout_exercises` tablosu + `exercises(*)` join'inden gelir.
+class WorkoutExerciseModel {
+  final String id;
+  final String workoutId;
+  final String? exerciseId;
+  final int sets;
+  final int reps;
+  final int restSeconds;
+  final int orderIndex;
+
+  /// 'exercise' veya 'rest' — Kokpit'ten belirlenir.
+  final String itemType;
+
+  /// Foreign key join ile gelen egzersiz detayları.
+  /// `item_type == 'rest'` olduğunda null olacaktır.
+  final ExerciseModel? exercise;
+
+  const WorkoutExerciseModel({
+    required this.id,
+    required this.workoutId,
+    this.exerciseId,
+    this.sets = 3,
+    this.reps = 10,
+    this.restSeconds = 60,
+    this.orderIndex = 0,
+    this.itemType = 'exercise',
+    this.exercise,
+  });
+
+  /// Supabase JSON → WorkoutExerciseModel
+  /// join sorgusu: `select('*, exercises(*)')` formatını parse eder.
+  factory WorkoutExerciseModel.fromMap(Map<String, dynamic> map) {
+    // exercises(*) join'den gelen nested obje
+    ExerciseModel? parsedExercise;
+    final exerciseData = map['exercises'];
+    if (exerciseData != null && exerciseData is Map<String, dynamic>) {
+      parsedExercise = ExerciseModel.fromJson(exerciseData);
+    }
+
+    return WorkoutExerciseModel(
+      id: map['id'] as String,
+      workoutId: map['workout_id'] as String,
+      exerciseId: map['exercise_id'] as String?,
+      sets: (map['sets'] as num?)?.toInt() ?? 3,
+      reps: (map['reps'] as num?)?.toInt() ?? 10,
+      restSeconds: (map['rest_seconds'] as num?)?.toInt() ?? 60,
+      orderIndex: (map['order_index'] as num?)?.toInt() ?? 0,
+      itemType: map['item_type'] as String? ?? 'exercise',
+      exercise: parsedExercise,
+    );
+  }
+
+  /// Egzersiz mi yoksa dinlenme mi?
+  bool get isRest => itemType == 'rest';
+  bool get isExercise => itemType == 'exercise';
+
+  /// Kart alt metni: "3 Set • 12 Tekrar"
+  String get subtitle => '$sets Set • $reps Tekrar';
+
+  @override
+  String toString() =>
+      'WorkoutExerciseModel(order: $orderIndex, type: $itemType, exercise: ${exercise?.name})';
+}
