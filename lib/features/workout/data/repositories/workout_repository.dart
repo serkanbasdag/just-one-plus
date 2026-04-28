@@ -76,11 +76,14 @@ class WorkoutRepository {
           .select()
           .eq('is_workout_of_the_day', true)
           .limit(1)
-          .single();
+          .maybeSingle();
 
+      if (response == null) return null;
       return WorkoutModel.fromMap(response);
     } catch (e) {
-      // Henüz günün antrenmanı seçilmemişse null dön.
+      // Henüz günün antrenmanı seçilmemişse veya hata olursa null dön.
+      // ignore: avoid_print
+      print('[WotD] getWorkoutOfTheDay error: $e');
       return null;
     }
   }

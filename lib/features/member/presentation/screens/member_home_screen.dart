@@ -565,7 +565,11 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       ),
 
       // ── Error State ──
-      error: (_, __) => _buildWotdEmptyState(),
+      error: (error, stack) {
+        // ignore: avoid_print
+        print('[WotD] Provider error: $error');
+        return _buildWotdEmptyState();
+      },
 
       // ── Data State ──
       data: (workout) {

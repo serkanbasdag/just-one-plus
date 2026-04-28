@@ -39,10 +39,17 @@ class WorkoutExerciseModel {
   /// join sorgusu: `select('*, exercises(*)')` formatını parse eder.
   factory WorkoutExerciseModel.fromMap(Map<String, dynamic> map) {
     // exercises(*) join'den gelen nested obje
+    // Supabase FK join sonucu: tek obje (Map) veya null gelebilir.
+    // Bazı edge case'lerde List olarak da dönebilir — ilk elemanı al.
     ExerciseModel? parsedExercise;
-    final exerciseData = map['exercises'];
-    if (exerciseData != null && exerciseData is Map<String, dynamic>) {
-      parsedExercise = ExerciseModel.fromJson(exerciseData);
+    final rawExercise = map['exercises'];
+    if (rawExercise != null) {
+      if (rawExercise is Map<String, dynamic>) {
+        parsedExercise = ExerciseModel.fromJson(rawExercise);
+      } else if (rawExercise is List && rawExercise.isNotEmpty) {
+        parsedExercise = ExerciseModel.fromJson(
+            rawExercise.first as Map<String, dynamic>);
+      }
     }
 
     return WorkoutExerciseModel(
