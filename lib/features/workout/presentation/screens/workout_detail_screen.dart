@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Antrenman Detay Ekranı
+// Just One+ — Master Workout Detail Screen
 // SliverAppBar ile kapak görseli, bilgi satırları,
 // eğitmen bölümü, hedef bölge, antrenman serisi.
-// Premium açık tema tasarımı.
+// Premium FitXOS Dark Theme.
 // ─────────────────────────────────────────────────────
 
 
@@ -103,7 +103,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
           // ── İçerik ──
@@ -237,7 +237,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
           // ── Başlık ──
           Text(_name,
             style: GoogleFonts.outfit(fontSize: 26, fontWeight: FontWeight.w800,
-                color: Colors.black, height: 1.2)),
+                color: Colors.white, height: 1.2)),
           const SizedBox(height: 16),
 
           // ── Info Row ──
@@ -251,7 +251,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: Colors.grey.shade500,
+                color: Colors.grey.shade400,
                 height: 1.6,
               ),
             ),
@@ -306,17 +306,17 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: const Color(0xFF2C2C2E),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.grey.shade600),
+          Icon(icon, size: 16, color: Colors.grey.shade400),
           const SizedBox(width: 6),
           Text(label,
             style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500,
-                color: Colors.grey.shade700)),
+                color: Colors.grey.shade300)),
         ],
       ),
     );
@@ -330,19 +330,19 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: const Color(0xFF2C2C2E)),
       ),
       child: Row(
         children: [
           Container(
             width: 48, height: 48,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade200,
+            decoration: const BoxDecoration(
+              color: Color(0xFF2C2C2E),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.person_rounded, color: Colors.grey.shade500, size: 28),
+            child: Icon(Icons.person_rounded, color: Colors.grey.shade400, size: 28),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -351,14 +351,14 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
               children: [
                 Text(widget.workout['assignerName'] as String? ?? 'Serkan Başdağ',
                   style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700,
-                      color: Colors.black)),
+                      color: Colors.white)),
                 const SizedBox(height: 2),
                 Text(widget.workout['assignerRole'] as String? ?? 'Kişisel Antrenör',
                   style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
               ],
             ),
           ),
-          Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey.shade400, size: 16),
+          Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey.shade500, size: 16),
         ],
       ),
     );
@@ -372,24 +372,24 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: const Color(0xFF2C2C2E)),
       ),
       child: Row(
         children: [
           Container(
             width: 40, height: 40,
             decoration: BoxDecoration(
-              color: Colors.grey.shade200,
+              color: const Color(0xFF2C2C2E),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: Colors.grey.shade600, size: 20),
+            child: Icon(icon, color: Colors.grey.shade400, size: 20),
           ),
           const SizedBox(width: 14),
           Text(text,
             style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600,
-                color: Colors.black)),
+                color: Colors.white)),
         ],
       ),
     );
@@ -408,14 +408,14 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       loading: () => Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.grey.shade50,
+          color: const Color(0xFF1C1C1E),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: const Color(0xFF2C2C2E)),
         ),
         child: const Center(
           child: SizedBox(
             width: 24, height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFB8FF6E)),
           ),
         ),
       ),
@@ -446,19 +446,19 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.grey.shade50,
+          color: const Color(0xFF1C1C1E),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: const Color(0xFF2C2C2E)),
         ),
         child: Row(
           children: [
             Container(
               width: 40, height: 40,
               decoration: BoxDecoration(
-                color: Colors.black,
+                color: const Color(0xFFB8FF6E),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.playlist_play_rounded, color: Colors.white, size: 22),
+              child: const Icon(Icons.playlist_play_rounded, color: Colors.black, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -467,14 +467,14 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
                 children: [
                   Text('Egzersiz Dizilimi',
                     style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700,
-                        color: Colors.black)),
+                        color: Colors.white)),
                   const SizedBox(height: 2),
                   Text(_exerciseCount > 0 ? '$_exerciseCount egzersiz' : 'Egzersiz eklenmedi',
                     style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey.shade400, size: 16),
+            Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey.shade500, size: 16),
           ],
         ),
       ),
@@ -488,9 +488,9 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: const Color(0xFF2C2C2E)),
       ),
       child: Row(
         children: [
@@ -503,7 +503,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
                   ? CachedNetworkImage(
                       imageUrl: exercise.thumbnailUrl!,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: Colors.grey.shade200),
+                      placeholder: (_, __) => Container(color: const Color(0xFF2C2C2E)),
                       errorWidget: (_, __, ___) => _exerciseIconBox(),
                     )
                   : _exerciseIconBox(),
@@ -518,7 +518,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
                 Text(
                   exercise?.name ?? 'Egzersiz',
                   style: GoogleFonts.outfit(
-                    fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black),
+                    fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
                   maxLines: 1, overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 3),
@@ -533,13 +533,13 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.grey.shade200,
+              color: const Color(0xFF2C2C2E),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               '${item.restSeconds}s',
               style: GoogleFonts.inter(
-                fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
+                fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade400),
             ),
           ),
         ],
@@ -549,8 +549,8 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
 
   Widget _exerciseIconBox() {
     return Container(
-      color: Colors.grey.shade200,
-      child: Icon(Icons.fitness_center_rounded, color: Colors.grey.shade400, size: 24),
+      color: const Color(0xFF2C2C2E),
+      child: Icon(Icons.fitness_center_rounded, color: Colors.grey.shade500, size: 24),
     );
   }
 
@@ -560,22 +560,22 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F4FF),
+        color: const Color(0xFF1A1A2E),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFD6E0F5), width: 0.5),
+        border: Border.all(color: const Color(0xFF2A2A3E), width: 0.5),
       ),
       child: Center(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.timer_outlined, size: 16, color: Colors.blueGrey.shade400),
+            Icon(Icons.timer_outlined, size: 16, color: Colors.blueGrey.shade300),
             const SizedBox(width: 6),
             Text(
               '${item.restSeconds} sn Dinlenme',
               style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Colors.blueGrey.shade500,
+                color: Colors.blueGrey.shade300,
               ),
             ),
           ],
@@ -688,7 +688,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   Widget _buildSectionTitle(String title) {
     return Text(title,
       style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700,
-          color: Colors.grey.shade500, letterSpacing: 1.2));
+          color: Colors.grey.shade400, letterSpacing: 1.2));
   }
 
   // ═══════════════════════════════════════════════════
@@ -699,14 +699,10 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        color: Colors.black,
+        border: Border(
+          top: BorderSide(color: const Color(0xFF2C2C2E), width: 0.5),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -716,13 +712,13 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
             height: 56,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.black,
+              color: const Color(0xFFB8FF6E),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Center(
               child: Text('ANTRENMANA BAŞLA',
                 style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700,
-                    color: Colors.white, letterSpacing: 1.5)),
+                    color: Colors.black, letterSpacing: 1.5)),
             ),
           ),
         ),
