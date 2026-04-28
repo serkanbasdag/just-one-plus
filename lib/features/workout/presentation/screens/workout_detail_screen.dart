@@ -17,6 +17,7 @@ import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/mock_workout_data.dart';
 import '../../data/models/workout_exercise_model.dart';
+import '../../domain/models/exercise_model.dart';
 import '../../data/repositories/workout_repository.dart';
 
 
@@ -525,107 +526,6 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     );
   }
 
-  Widget _buildExerciseCard(WorkoutExerciseModel item) {
-    final exercise = item.exercise;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF2C2C2E)),
-      ),
-      child: Row(
-        children: [
-          // ── Kapak görseli ──
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              width: 56, height: 56,
-              child: exercise?.thumbnailUrl != null && exercise!.thumbnailUrl!.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: exercise.thumbnailUrl!,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: const Color(0xFF2C2C2E)),
-                      errorWidget: (_, __, ___) => _exerciseIconBox(),
-                    )
-                  : _exerciseIconBox(),
-            ),
-          ),
-          const SizedBox(width: 14),
-          // ── Bilgiler ──
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  exercise?.name ?? 'Egzersiz',
-                  style: GoogleFonts.outfit(
-                    fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  item.subtitle,
-                  style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500),
-                ),
-              ],
-            ),
-          ),
-          // ── Dinlenme süresi badge ──
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF2C2C2E),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '${item.restSeconds}s',
-              style: GoogleFonts.inter(
-                fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade400),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _exerciseIconBox() {
-    return Container(
-      color: const Color(0xFF2C2C2E),
-      child: Icon(Icons.fitness_center_rounded, color: Colors.grey.shade500, size: 24),
-    );
-  }
-
-  /// Dinlenme ayırıcı şeridi
-  Widget _buildRestSeparator(WorkoutExerciseModel item) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1A2E),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF2A2A3E), width: 0.5),
-      ),
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.timer_outlined, size: 16, color: Colors.blueGrey.shade300),
-            const SizedBox(width: 6),
-            Text(
-              '${item.restSeconds} sn Dinlenme',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.blueGrey.shade300,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // BÖLGE ANALİZİ — Dinamik Anatomi Atlas (Supabase)
@@ -770,29 +670,26 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // SESSION START — Her zaman Master WorkoutPlayerScreen'e yönlendir
+  // SESSION START — Unified: Supabase veya Local
+  // Her zaman WorkoutPlayerScreen'e yönlendir
   // ═══════════════════════════════════════════════════
 
   void _startSession() {
-    if (_workoutId == null) {
-      _showNoExerciseWarning();
-      return;
-    }
+    // 1) Önce Supabase provider'dan dene
+    if (_workoutId != null) {
+      final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
 
-    final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
+      final supabaseResult = exercisesAsync.whenOrNull<List<WorkoutExerciseModel>>(
+        data: (exercises) => exercises.isNotEmpty ? exercises : null,
+      );
 
-    exercisesAsync.when(
-      data: (exercises) {
-        if (exercises.isEmpty) {
-          _showNoExerciseWarning();
-          return;
-        }
-        context.push(AppRoutes.workoutPlayer, extra: {
-          'exercises': exercises,
-          'title': _name,
-        });
-      },
-      loading: () {
+      if (supabaseResult != null && supabaseResult.isNotEmpty) {
+        _launchPlayer(supabaseResult);
+        return;
+      }
+
+      // Provider hala yükleniyorsa beklemesini söyle
+      if (exercisesAsync.isLoading) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Egzersiz verileri yükleniyor...',
@@ -803,9 +700,77 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
             duration: const Duration(seconds: 2),
           ),
         );
-      },
-      error: (_, __) => _showNoExerciseWarning(),
-    );
+        return;
+      }
+    }
+
+    // 2) Supabase boş/hata/ID yok — Local embedded exercises'e bak
+    final localModels = _buildModelsFromLocalExercises();
+    if (localModels.isNotEmpty) {
+      _launchPlayer(localModels);
+      return;
+    }
+
+    // 3) Hiçbir yerde egzersiz yok
+    _showNoExerciseWarning();
+  }
+
+  /// Her iki kaynaktan gelen listeyi tek player'a yönlendirir.
+  void _launchPlayer(List<WorkoutExerciseModel> exercises) {
+    context.push(AppRoutes.workoutPlayer, extra: {
+      'exercises': exercises,
+      'title': _name,
+    });
+  }
+
+  /// Local/mock workout map'indeki gömülü egzersizleri WorkoutExerciseModel'e çevirir.
+  List<WorkoutExerciseModel> _buildModelsFromLocalExercises() {
+    final items = <WorkoutExerciseModel>[];
+    int index = 0;
+
+    for (final item in _exercises) {
+      final type = item['type'] as String? ?? 'exercise';
+
+      if (type == 'rest') {
+        items.add(WorkoutExerciseModel(
+          id: 'local-rest-$index',
+          workoutId: _workoutId ?? 'local',
+          itemType: 'rest',
+          restSeconds: (item['duration'] as int?) ??
+              (item['restSeconds'] as int?) ??
+              60,
+          orderIndex: index,
+        ));
+      } else {
+        final exerciseName = item['exerciseName'] as String? ?? '';
+        final thumbnailUrl = item['thumbnailUrl'] as String? ?? '';
+        final targetKey = item['target'] as String? ?? '';
+        final equipmentKey = item['equipment'] as String? ?? '';
+        final sets = item['sets'] as int? ?? 3;
+        final reps = item['reps'] as int? ?? 10;
+        final rest = item['restSeconds'] as int? ?? 90;
+
+        items.add(WorkoutExerciseModel(
+          id: 'local-exercise-$index',
+          workoutId: _workoutId ?? 'local',
+          exerciseId: item['exerciseId'] as String?,
+          itemType: 'exercise',
+          sets: sets,
+          reps: reps,
+          restSeconds: rest,
+          orderIndex: index,
+          exercise: ExerciseModel(
+            id: item['exerciseId']?.toString() ?? 'local-$index',
+            name: exerciseName,
+            target: targetKey,
+            equipment: equipmentKey,
+            thumbnailUrl: thumbnailUrl.isNotEmpty ? thumbnailUrl : null,
+          ),
+        ));
+      }
+      index++;
+    }
+    return items;
   }
 
   void _showNoExerciseWarning() {
