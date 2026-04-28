@@ -18,6 +18,7 @@ class WorkoutModel {
   final bool isTop10;
   final int? top10Order;
   final bool isPublished;
+  final bool isWorkoutOfTheDay;
 
   const WorkoutModel({
     required this.id,
@@ -32,6 +33,7 @@ class WorkoutModel {
     this.isTop10 = false,
     this.top10Order,
     this.isPublished = true,
+    this.isWorkoutOfTheDay = false,
   });
 
   /// Supabase JSON → WorkoutModel
@@ -49,6 +51,7 @@ class WorkoutModel {
       isTop10: map['is_top_10'] as bool? ?? false,
       top10Order: (map['top_10_order'] as num?)?.toInt(),
       isPublished: map['is_published'] as bool? ?? true,
+      isWorkoutOfTheDay: map['is_workout_of_the_day'] as bool? ?? false,
     );
   }
 
@@ -67,6 +70,7 @@ class WorkoutModel {
       'is_top_10': isTop10,
       'top_10_order': top10Order,
       'is_published': isPublished,
+      'is_workout_of_the_day': isWorkoutOfTheDay,
     };
   }
 

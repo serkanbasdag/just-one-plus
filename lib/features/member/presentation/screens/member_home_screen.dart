@@ -19,6 +19,9 @@ import '../../../home/presentation/screens/ranking_screen.dart';
 import '../widgets/activity_rings_painter.dart';
 import '../../../home/presentation/widgets/featured_carousel.dart';
 import '../../../workout/presentation/widgets/top10_workout_carousel.dart';
+import '../../../workout/data/repositories/workout_repository.dart';
+import '../../../workout/data/models/workout_model.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 /// Member Home — Elite Premium Dashboard.
 class MemberHomeScreen extends ConsumerStatefulWidget {
@@ -492,125 +495,324 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildProgramSection() {
-    return Container(
-      width: double.infinity,
-      height: 240,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        image: const DecorationImage(
-          image: AssetImage('assets/images/bg1.jpg'),
-          fit: BoxFit.cover,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.white.withOpacity(0.03),
-            blurRadius: 24,
-            spreadRadius: 0,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Container(
+    final wotdAsync = ref.watch(workoutOfTheDayProvider);
+
+    return wotdAsync.when(
+      // ── Loading State — Shimmer Skeleton ──
+      loading: () => Container(
+        width: double.infinity,
+        height: 240,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.transparent,
-              Colors.black.withOpacity(0.15),
-              Colors.black.withOpacity(0.55),
-              Colors.black.withOpacity(0.92),
-            ],
-            stops: const [0.15, 0.4, 0.65, 1.0],
-          ),
+          color: Colors.white.withOpacity(0.04),
         ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            // ── Üst etiket — Buzlu cam pill ──
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.45),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
+            // Shimmer efekti
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: _ShimmerEffect(),
+              ),
+            ),
+            // Skeleton içerik
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 140,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 200,
+                    height: 24,
+                    decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.08),
-                      width: 0.5,
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
-                  child: Text(
-                    'GÜNÜN ANTRENMANI',
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF00E5BF),
-                      letterSpacing: 2.0,
+                  const SizedBox(height: 8),
+                  Container(
+                    width: 130,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Üst Vücut Gücü',
-              style: GoogleFonts.outfit(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '45 dk  •  Orta Seviye',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                color: Colors.white.withOpacity(0.6),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 42,
-              child: OutlinedButton(
-                onPressed: () {},
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(
-                    color: Colors.white24,
-                    width: 1,
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                  backgroundColor: Colors.white.withOpacity(0.08),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: Text(
-                  'Başla',
-                  style: GoogleFonts.outfit(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
-                  ),
-                ),
+                ],
               ),
             ),
           ],
         ),
       ),
+
+      // ── Error State ──
+      error: (_, __) => _buildWotdEmptyState(),
+
+      // ── Data State ──
+      data: (workout) {
+        if (workout == null) return _buildWotdEmptyState();
+        return _buildWotdCard(workout);
+      },
     );
   }
 
 
+
+  // ═══════════════════════════════════════════════════
+  // GÜNÜN ANTRENMANI — Dinamik Kart
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildWotdCard(WorkoutModel workout) {
+    return GestureDetector(
+      onTap: () => context.push(
+        AppRoutes.workoutDetail,
+        extra: workout.toMap(),
+      ),
+      child: Container(
+        width: double.infinity,
+        height: 240,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: Colors.white.withOpacity(0.05),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.white.withOpacity(0.03),
+              blurRadius: 24,
+              spreadRadius: 0,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // ── Arka plan görseli ──
+              if (workout.thumbnailUrl != null && workout.thumbnailUrl!.isNotEmpty)
+                CachedNetworkImage(
+                  imageUrl: workout.thumbnailUrl!,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => Container(
+                    color: Colors.white.withOpacity(0.04),
+                  ),
+                  errorWidget: (_, __, ___) => Container(
+                    color: Colors.white.withOpacity(0.04),
+                    child: const Icon(
+                      Icons.fitness_center_rounded,
+                      color: Colors.white24,
+                      size: 48,
+                    ),
+                  ),
+                )
+              else
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    image: DecorationImage(
+                      image: AssetImage('assets/images/bg1.jpg'),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+
+              // ── Gradient overlay ──
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.15),
+                      Colors.black.withOpacity(0.55),
+                      Colors.black.withOpacity(0.92),
+                    ],
+                    stops: const [0.15, 0.4, 0.65, 1.0],
+                  ),
+                ),
+              ),
+
+              // ── İçerik ──
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Üst etiket — Buzlu cam pill ──
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.45),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.08),
+                              width: 0.5,
+                            ),
+                          ),
+                          child: Text(
+                            'GÜNÜN ANTRENMANI',
+                            style: GoogleFonts.inter(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF00E5BF),
+                              letterSpacing: 2.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // ── Başlık ──
+                    Text(
+                      workout.title,
+                      style: GoogleFonts.outfit(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+
+                    // ── Meta bilgiler: süre + seviye ──
+                    Text(
+                      '${workout.durationMinutes} dk  •  ${workout.level}',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.white.withOpacity(0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Başla butonu ──
+                    SizedBox(
+                      width: double.infinity,
+                      height: 42,
+                      child: OutlinedButton(
+                        onPressed: () => context.push(
+                          AppRoutes.workoutDetail,
+                          extra: workout.toMap(),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(
+                            color: Colors.white24,
+                            width: 1,
+                          ),
+                          backgroundColor: Colors.white.withOpacity(0.08),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          'Başla',
+                          style: GoogleFonts.outfit(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // GÜNÜN ANTRENMANI — Boş / Hata Durumu
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildWotdEmptyState() {
+    return Container(
+      width: double.infinity,
+      height: 240,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: Colors.white.withOpacity(0.04),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.06),
+          width: 0.5,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // ── Animasyonlu ikon ──
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFF00E5BF).withOpacity(0.08),
+              border: Border.all(
+                color: const Color(0xFF00E5BF).withOpacity(0.15),
+                width: 1,
+              ),
+            ),
+            child: const Icon(
+              Icons.fitness_center_rounded,
+              color: Color(0xFF00E5BF),
+              size: 26,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Bugün için antrenman hazırlanıyor...',
+            style: GoogleFonts.outfit(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.white.withOpacity(0.5),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Eğitmenin yakında günün antrenmanını seçecek',
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: Colors.white.withOpacity(0.25),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   // ═══════════════════════════════════════════════════
   // BOTTOM APP BAR
@@ -665,6 +867,57 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// SHIMMER EFEKTİ — Loading Skeleton
+// ═══════════════════════════════════════════════════
+
+class _ShimmerEffect extends StatefulWidget {
+  @override
+  State<_ShimmerEffect> createState() => _ShimmerEffectState();
+}
+
+class _ShimmerEffectState extends State<_ShimmerEffect>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) {
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(-1.0 + 2.0 * _controller.value, 0),
+              end: Alignment(-0.5 + 2.0 * _controller.value, 0),
+              colors: [
+                Colors.white.withOpacity(0.0),
+                Colors.white.withOpacity(0.04),
+                Colors.white.withOpacity(0.0),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

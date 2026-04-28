@@ -65,6 +65,24 @@ class WorkoutRepository {
       return null;
     }
   }
+
+  /// Günün antrenmanını (Workout of the Day) getirir.
+  /// Kokpit'ten `is_workout_of_the_day = true` olarak işaretlenen tek kaydı döner.
+  Future<WorkoutModel?> getWorkoutOfTheDay() async {
+    try {
+      final response = await _client
+          .from('workouts')
+          .select()
+          .eq('is_workout_of_the_day', true)
+          .limit(1)
+          .single();
+
+      return WorkoutModel.fromMap(response);
+    } catch (e) {
+      // Henüz günün antrenmanı seçilmemişse null dön.
+      return null;
+    }
+  }
 }
 
 // ─── Riverpod Providers ─────────────────────────────────────────────────
@@ -84,4 +102,11 @@ final top10WorkoutsProvider = FutureProvider<List<WorkoutModel>>((ref) {
 final allWorkoutsProvider = FutureProvider<List<WorkoutModel>>((ref) {
   final repository = ref.read(workoutRepositoryProvider);
   return repository.getAllPublishedWorkouts();
+});
+
+/// ── Günün Antrenmanı Provider ──────────────────────────────────
+/// Kokpit'ten seçilen tek WotD kaydını getirir.
+final workoutOfTheDayProvider = FutureProvider<WorkoutModel?>((ref) {
+  final repository = ref.read(workoutRepositoryProvider);
+  return repository.getWorkoutOfTheDay();
 });
