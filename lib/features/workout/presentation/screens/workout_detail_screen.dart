@@ -415,7 +415,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
         child: const Center(
           child: SizedBox(
             width: 24, height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFB8FF6E)),
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38),
           ),
         ),
       ),
@@ -451,10 +451,10 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
             Container(
               width: 40, height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFB8FF6E),
+                color: const Color(0xFF2C2C2E),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.playlist_play_rounded, color: Colors.black, size: 22),
+              child: const Icon(Icons.playlist_play_rounded, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -500,10 +500,10 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
             Container(
               width: 40, height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFB8FF6E),
+                color: const Color(0xFF2C2C2E),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.playlist_play_rounded, color: Colors.black, size: 22),
+              child: const Icon(Icons.playlist_play_rounded, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -756,7 +756,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
             height: 56,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFB8FF6E),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Center(

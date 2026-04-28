@@ -1,18 +1,21 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Antrenman Serisi Ekranı (Dark Theme)
-// Gerçek egzersiz verileri workout map'inden okunur.
-// Tıklanabilir kartlar → ExerciseDetailScreen'e yönlendirir.
+// Supabase workout_exercises verisi Riverpod ile çekilir.
+// Fallback olarak eski mock map formatını da destekler.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
+import '../../data/models/workout_exercise_model.dart';
+import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/muscle_mapper.dart';
 import 'exercise_detail_screen.dart';
 
-class WorkoutSeriesScreen extends StatelessWidget {
+class WorkoutSeriesScreen extends ConsumerWidget {
   final Map<String, dynamic> workout;
 
   const WorkoutSeriesScreen({super.key, required this.workout});
@@ -21,88 +24,243 @@ class WorkoutSeriesScreen extends StatelessWidget {
       workout['title'] as String? ??
       workout['name'] as String? ??
       'İsimsiz Antrenman';
-  List<dynamic> get _exercises => workout['exercises'] as List<dynamic>? ?? [];
+  String? get _workoutId => workout['id']?.toString();
 
   @override
-  Widget build(BuildContext context) {
-    final exerciseItems = _exercises.toList();
-    final exerciseCount =
-        exerciseItems.where((e) => e['type'] == 'exercise').length;
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Supabase ID varsa Riverpod'dan çek, yoksa eski mock data
+    if (_workoutId != null && _workoutId!.isNotEmpty) {
+      return _buildWithSupabase(context, ref);
+    }
+    return _buildWithMockData(context);
+  }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF1C1C1E),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white, size: 16),
-            ),
+  // ═══════════════════════════════════════════════════
+  // SUPABASE — Riverpod workoutExercisesProvider
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildWithSupabase(BuildContext context, WidgetRef ref) {
+    final exercisesAsync = ref.watch(workoutExercisesProvider(_workoutId!));
+
+    return exercisesAsync.when(
+      loading: () => _buildScaffold(
+        context,
+        exerciseCount: 0,
+        body: const Center(
+          child: SizedBox(
+            width: 24, height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38),
           ),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      error: (_, __) => _buildScaffold(
+        context,
+        exerciseCount: 0,
+        body: _buildEmptyState(),
+      ),
+      data: (exercises) {
+        final exerciseOnly = exercises.where((e) => e.isExercise).toList();
+        if (exercises.isEmpty) {
+          return _buildScaffold(
+            context,
+            exerciseCount: 0,
+            body: _buildEmptyState(),
+          );
+        }
+        return _buildScaffold(
+          context,
+          exerciseCount: exerciseOnly.length,
+          body: ListView.builder(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+            itemCount: exercises.length,
+            itemBuilder: (context, index) {
+              final item = exercises[index];
+              if (item.isRest) {
+                return _buildRestSeparatorSupabase(item);
+              }
+              return _buildExerciseCardSupabase(context, item, index);
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildExerciseCardSupabase(
+      BuildContext context, WorkoutExerciseModel item, int index) {
+    final exercise = item.exercise;
+    final exerciseName = exercise?.name ?? 'Egzersiz';
+    final imageUrl = exercise?.thumbnailUrl ?? '';
+    final targetKey = exercise?.target ?? '';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1C1C1E),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF2C2C2E)),
+        ),
+        child: Row(
           children: [
-            Text(_name,
-                style: GoogleFonts.outfit(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-            Text('$exerciseCount egzersiz',
-                style: GoogleFonts.inter(
-                    fontSize: 12, color: Colors.grey.shade500)),
+            // Sıra numarası
+            Container(
+              width: 28, height: 28,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2C2C2E),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(
+                child: Text('${index + 1}',
+                    style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white)),
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Egzersiz görseli
+            Container(
+              width: 52, height: 52,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2C2C2E),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: imageUrl.isNotEmpty
+                    ? CachedImage(
+                        imageUrl: imageUrl,
+                        width: 52, height: 52,
+                        fit: BoxFit.cover,
+                        errorWidget: Icon(Icons.fitness_center_rounded,
+                            color: Colors.grey.shade500, size: 22))
+                    : Icon(Icons.fitness_center_rounded,
+                        color: Colors.grey.shade500, size: 22),
+              ),
+            ),
+            const SizedBox(width: 14),
+
+            // Ad + set bilgisi
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(exerciseName,
+                      style: GoogleFonts.outfit(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (targetKey.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2C2C2E),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                              MuscleMapper.getLocalizedName(targetKey),
+                              style: GoogleFonts.inter(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.grey.shade400)),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            // Set/Tekrar badge
+            Flexible(
+              flex: 0,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2C2C2E),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(item.subtitle,
+                    style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade300)),
+              ),
+            ),
           ],
         ),
       ),
-      body: Stack(
-        children: [
-          // ── Liste ──
-          exerciseItems.isEmpty
-              ? _buildEmptyState()
-              : ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-                  itemCount: exerciseItems.length,
-                  itemBuilder: (context, index) {
-                    final item = exerciseItems[index];
-                    final type = item['type'] as String? ?? '';
+    );
+  }
 
-                    if (type == 'rest') {
-                      return _buildRestSeparator(item);
-                    } else {
-                      return _buildExerciseCard(context, item, index);
-                    }
-                  },
-                ),
-          // ── Footer CTA ──
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _buildFooterCTA(context),
+  Widget _buildRestSeparatorSupabase(WorkoutExerciseModel item) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: Colors.grey.shade800, thickness: 0.5)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.timer_outlined, size: 14, color: Colors.grey.shade500),
+                const SizedBox(width: 6),
+                Text('${item.restSeconds} sn dinlen',
+                    style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey.shade500)),
+              ],
+            ),
           ),
+          Expanded(child: Divider(color: Colors.grey.shade800, thickness: 0.5)),
         ],
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // EGZERSİZ KARTI — Gerçek veriden okur
+  // MOCK DATA FALLBACK — Eski map formatı
   // ═══════════════════════════════════════════════════
 
-  Widget _buildExerciseCard(
+  Widget _buildWithMockData(BuildContext context) {
+    final exercises = workout['exercises'] as List<dynamic>? ?? [];
+    final exerciseCount =
+        exercises.where((e) => e['type'] == 'exercise').length;
+
+    return _buildScaffold(
+      context,
+      exerciseCount: exerciseCount,
+      body: exercises.isEmpty
+          ? _buildEmptyState()
+          : ListView.builder(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+              itemCount: exercises.length,
+              itemBuilder: (context, index) {
+                final item = exercises[index];
+                final type = item['type'] as String? ?? '';
+                if (type == 'rest') return _buildRestSeparatorMock(item);
+                return _buildExerciseCardMock(context, item, index);
+              },
+            ),
+    );
+  }
+
+  Widget _buildExerciseCardMock(
       BuildContext context, Map<String, dynamic> item, int index) {
     final exerciseName = item['exerciseName'] as String? ?? 'Egzersiz';
     final imageUrl = item['thumbnailUrl'] as String? ?? '';
@@ -110,7 +268,6 @@ class WorkoutSeriesScreen extends StatelessWidget {
     final equipment = item['equipment'] as String? ?? '';
     final summary = item['summary'] as String? ?? '';
 
-    // Mock data'dan ExerciseModel'i bul (detay sayfası için gerekli)
     final matchingExercise = MockWorkoutData.exercises
         .where((e) => e.name == exerciseName)
         .toList();
@@ -137,12 +294,10 @@ class WorkoutSeriesScreen extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Sıra numarası
               Container(
-                width: 28,
-                height: 28,
+                width: 28, height: 28,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFB8FF6E),
+                  color: const Color(0xFF2C2C2E),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Center(
@@ -150,15 +305,12 @@ class WorkoutSeriesScreen extends StatelessWidget {
                       style: GoogleFonts.outfit(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black)),
+                          color: Colors.white)),
                 ),
               ),
               const SizedBox(width: 12),
-
-              // Egzersiz görseli
               Container(
-                width: 52,
-                height: 52,
+                width: 52, height: 52,
                 decoration: BoxDecoration(
                   color: const Color(0xFF2C2C2E),
                   borderRadius: BorderRadius.circular(12),
@@ -167,36 +319,27 @@ class WorkoutSeriesScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   child: imageUrl.isNotEmpty
                       ? CachedImage(
-                          imageUrl: imageUrl,
-                          width: 52,
-                          height: 52,
+                          imageUrl: imageUrl, width: 52, height: 52,
                           fit: BoxFit.cover,
-                          errorWidget: Icon(
-                              Icons.fitness_center_rounded,
-                              color: Colors.grey.shade500,
-                              size: 22))
+                          errorWidget: Icon(Icons.fitness_center_rounded,
+                              color: Colors.grey.shade500, size: 22))
                       : Icon(Icons.fitness_center_rounded,
                           color: Colors.grey.shade500, size: 22),
                 ),
               ),
               const SizedBox(width: 14),
-
-              // Ad + kas grubu
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(exerciseName,
                         style: GoogleFonts.outfit(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 15, fontWeight: FontWeight.w700,
                             color: Colors.white),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 3),
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
+                      spacing: 6, runSpacing: 4,
                       children: [
                         if (targetKey.isNotEmpty)
                           Container(
@@ -209,41 +352,34 @@ class WorkoutSeriesScreen extends StatelessWidget {
                             child: Text(
                                 MuscleMapper.getLocalizedName(targetKey),
                                 style: GoogleFonts.inter(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
+                                    fontSize: 10, fontWeight: FontWeight.w500,
                                     color: Colors.grey.shade400)),
                           ),
                         if (equipment.isNotEmpty)
                           Text(equipment,
                               style: GoogleFonts.inter(
-                                  fontSize: 10,
-                                  color: Colors.grey.shade500)),
+                                  fontSize: 10, color: Colors.grey.shade500)),
                       ],
                     ),
                   ],
                 ),
               ),
-
-              // Sağ: Set bilgisi
               if (summary.isNotEmpty)
                 Flexible(
                   flex: 0,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFF2C2C2E),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(summary,
                         style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 11, fontWeight: FontWeight.w600,
                             color: Colors.grey.shade300)),
                   ),
                 ),
-
-              // Ok ikonu
               const SizedBox(width: 8),
               Icon(Icons.chevron_right_rounded,
                   size: 20, color: Colors.grey.shade500),
@@ -254,39 +390,81 @@ class WorkoutSeriesScreen extends StatelessWidget {
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // DİNLENME AYIRICI
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildRestSeparator(Map<String, dynamic> item) {
+  Widget _buildRestSeparatorMock(Map<String, dynamic> item) {
     final duration = item['duration'] as int? ?? 30;
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Expanded(
-              child:
-                  Divider(color: Colors.grey.shade800, thickness: 0.5)),
+          Expanded(child: Divider(color: Colors.grey.shade800, thickness: 0.5)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.timer_outlined,
-                    size: 14, color: Colors.grey.shade500),
+                Icon(Icons.timer_outlined, size: 14, color: Colors.grey.shade500),
                 const SizedBox(width: 6),
                 Text('$duration sn dinlen',
                     style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 12, fontWeight: FontWeight.w500,
                         color: Colors.grey.shade500)),
               ],
             ),
           ),
-          Expanded(
-              child:
-                  Divider(color: Colors.grey.shade800, thickness: 0.5)),
+          Expanded(child: Divider(color: Colors.grey.shade800, thickness: 0.5)),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ORTAK SCAFFOLD
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildScaffold(BuildContext context,
+      {required int exerciseCount, required Widget body}) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leading: GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF1C1C1E),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.arrow_back_ios_new_rounded,
+                  color: Colors.white, size: 16),
+            ),
+          ),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_name,
+                style: GoogleFonts.outfit(
+                    fontSize: 18, fontWeight: FontWeight.w700,
+                    color: Colors.white),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('$exerciseCount egzersiz',
+                style: GoogleFonts.inter(
+                    fontSize: 12, color: Colors.grey.shade500)),
+          ],
+        ),
+      ),
+      body: Stack(
+        children: [
+          body,
+          Positioned(
+            left: 0, right: 0, bottom: 0,
+            child: _buildFooterCTA(context),
+          ),
         ],
       ),
     );
@@ -317,7 +495,7 @@ class WorkoutSeriesScreen extends StatelessWidget {
   }
 
   // ═══════════════════════════════════════════════════
-  // FOOTER CTA — ANTRENMANA BAŞLA
+  // FOOTER CTA
   // ═══════════════════════════════════════════════════
 
   Widget _buildFooterCTA(BuildContext context) {
@@ -348,16 +526,14 @@ class WorkoutSeriesScreen extends StatelessWidget {
             height: 56,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFB8FF6E),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Center(
               child: Text('ANTRENMANA BAŞLA',
                   style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black,
-                      letterSpacing: 1.5)),
+                      fontSize: 16, fontWeight: FontWeight.w700,
+                      color: Colors.black, letterSpacing: 1.5)),
             ),
           ),
         ),
