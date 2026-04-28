@@ -718,6 +718,23 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   // Burada direkt yönlendirme yapılır.
 
   void _startSession() {
+    // Supabase'den dinamik egzersiz listesi varsa Player'a yönlendir
+    if (_workoutId != null) {
+      final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
+      exercisesAsync.whenData((exercises) {
+        if (exercises.isNotEmpty) {
+          context.push(AppRoutes.workoutPlayer, extra: {
+            'exercises': exercises,
+            'title': _name,
+          });
+          return;
+        }
+      });
+      // Veri yüklendiyse zaten return etti, yoksa fallback:
+      if (exercisesAsync.hasValue && exercisesAsync.value!.isNotEmpty) return;
+    }
+
+    // Fallback — eski mock session akışı
     final session = _buildWorkoutSession();
     context.push(AppRoutes.workoutSession, extra: session);
   }

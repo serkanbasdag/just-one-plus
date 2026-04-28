@@ -22,6 +22,8 @@ import '../features/workout/presentation/screens/workout_summary_screen.dart';
 import '../features/workout/presentation/screens/activity_log_screen.dart';
 import '../features/workout/presentation/screens/assigned_workouts_screen.dart';
 import '../features/workout/presentation/screens/workout_detail_screen.dart';
+import '../features/workout/presentation/screens/workout_player_screen.dart';
+import '../features/workout/data/models/workout_exercise_model.dart';
 import '../features/workout/domain/models/workout_session_model.dart';
 import '../features/home/presentation/screens/streak_screen.dart';
 import '../features/home/presentation/screens/quests_screen.dart';
@@ -58,6 +60,7 @@ abstract final class AppRoutes {
   static const String createWorkout = '/create-workout';
   static const String myWorkouts = '/my-workouts';
   static const String favorites = '/favorites';
+  static const String workoutPlayer = '/workout-player';
   static const String workoutSession = '/workout-session';
   static const String workoutSummary = '/workout-summary';
   static const String activityLog = '/activity-log';
@@ -198,6 +201,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.favorites,
         name: 'favorites',
         builder: (context, state) => const FavoritesScreen(),
+      ),
+
+      // ── Workout Player (Adım adım rehber) ──
+      GoRoute(
+        path: AppRoutes.workoutPlayer,
+        name: 'workout-player',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return WorkoutPlayerScreen(
+            exercises: extra['exercises'] as List<WorkoutExerciseModel>,
+            workoutTitle: extra['title'] as String? ?? 'Antrenman',
+          );
+        },
       ),
 
       // ── Workout Session (Planlı Antrenman) ──
