@@ -40,10 +40,15 @@ class ExerciseWithSets extends Equatable {
   /// JSON'dan model oluşturma.
   factory ExerciseWithSets.fromJson(Map<String, dynamic> json) {
     return ExerciseWithSets(
-      exercise: ExerciseModel.fromJson(json['exercise'] as Map<String, dynamic>),
-      sets: (json['sets'] as List<dynamic>)
-          .map((s) => WorkoutSetModel.fromJson(s as Map<String, dynamic>))
-          .toList(),
+      exercise: ExerciseModel.fromJson(
+          json['exercise'] is Map<String, dynamic>
+              ? json['exercise'] as Map<String, dynamic>
+              : <String, dynamic>{}),
+      sets: json['sets'] != null
+          ? (json['sets'] as List<dynamic>)
+              .map((s) => WorkoutSetModel.fromJson(s as Map<String, dynamic>))
+              .toList()
+          : [],
       supersetGroupId: json['superset_group_id'] as String?,
       restSeconds: json['rest_seconds'] as int? ?? 90,
       trainerNote: json['trainer_note'] as String?,
@@ -165,8 +170,8 @@ class WorkoutSessionModel extends Equatable {
   /// JSON'dan model oluşturma.
   factory WorkoutSessionModel.fromJson(Map<String, dynamic> json) {
     return WorkoutSessionModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
+      id: json['id']?.toString() ?? '',
+      title: json['title'] as String? ?? '',
       subtitle: json['subtitle'] as String?,
       imageAsset: json['image_asset'] as String?,
       startTime: json['start_time'] != null
@@ -178,10 +183,11 @@ class WorkoutSessionModel extends Equatable {
       totalVolume: (json['total_volume'] as num?)?.toDouble() ?? 0,
       estimatedMinutes: json['estimated_minutes'] as int? ?? 30,
       difficulty: json['difficulty'] as String? ?? 'Orta Seviye',
-      exercises: (json['exercises'] as List<dynamic>?)
-              ?.map((e) => ExerciseWithSets.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
+      exercises: json['exercises'] != null
+          ? (json['exercises'] as List<dynamic>)
+              .map((e) => ExerciseWithSets.fromJson(e as Map<String, dynamic>))
+              .toList()
+          : [],
       isFromTrainer: json['is_from_trainer'] as bool? ?? false,
       isFavorite: json['is_favorite'] as bool? ?? false,
       assignerName: json['assigner_name'] as String?,

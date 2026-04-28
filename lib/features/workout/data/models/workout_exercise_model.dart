@@ -53,9 +53,9 @@ class WorkoutExerciseModel {
     }
 
     return WorkoutExerciseModel(
-      id: map['id'] as String,
-      workoutId: map['workout_id'] as String,
-      exerciseId: map['exercise_id'] as String?,
+      id: map['id']?.toString() ?? '',
+      workoutId: map['workout_id']?.toString() ?? '',
+      exerciseId: map['exercise_id']?.toString(),
       sets: (map['sets'] as num?)?.toInt() ?? 3,
       reps: (map['reps'] as num?)?.toInt() ?? 10,
       restSeconds: (map['rest_seconds'] as num?)?.toInt() ?? 60,

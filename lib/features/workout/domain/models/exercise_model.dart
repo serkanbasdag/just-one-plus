@@ -86,23 +86,20 @@ class ExerciseModel extends Equatable {
     }
 
     return ExerciseModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      target: json['target'] as String,
-      equipment: json['equipment'] as String,
+      id: json['id']?.toString() ?? '',
+      name: json['name'] as String? ?? '',
+      target: json['target'] as String? ?? '',
+      equipment: json['equipment'] as String? ?? '',
       exerciseType: json['exercise_type'] as String? ?? 'Kuvvet',
       instructions: parsedInstructions,
-      synergists: (json['secondary_muscles'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const [],
+      synergists: json['secondary_muscles'] != null
+          ? List<String>.from(json['secondary_muscles'] as Iterable)
+          : const [],
       thumbnailUrl: json['image'] as String? ?? json['thumbnail_url'] as String?,
       gifUrl: json['gif_url'] as String?,
-      alternativeExerciseIds:
-          (json['alternative_exercise_ids'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const [],
+      alternativeExerciseIds: json['alternative_exercise_ids'] != null
+          ? List<String>.from(json['alternative_exercise_ids'] as Iterable)
+          : const [],
     );
   }
 
