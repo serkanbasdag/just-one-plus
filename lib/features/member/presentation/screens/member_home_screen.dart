@@ -18,6 +18,7 @@ import '../../../profile/presentation/screens/profile_screen.dart';
 import '../../../home/presentation/screens/ranking_screen.dart';
 import '../widgets/activity_rings_painter.dart';
 import '../../../home/presentation/widgets/featured_carousel.dart';
+import '../../../workout/presentation/widgets/top10_workout_carousel.dart';
 
 /// Member Home — Elite Premium Dashboard.
 class MemberHomeScreen extends ConsumerStatefulWidget {
@@ -116,6 +117,8 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
             _buildStatCards(),
             const SizedBox(height: 28),
             _buildProgramSection(),
+            const SizedBox(height: 28),
+            const Top10WorkoutCarousel(),
             const SizedBox(height: 28),
             const FeaturedCarousel(),
           ],
