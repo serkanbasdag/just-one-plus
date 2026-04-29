@@ -17,9 +17,9 @@ import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/mock_workout_data.dart';
 import '../../data/models/workout_exercise_model.dart';
-import '../../domain/models/exercise_model.dart';
 import '../../data/repositories/workout_repository.dart';
-
+import '../../domain/models/workout_session_model.dart';
+import '../../domain/models/workout_set_model.dart';
 
 import '../widgets/anatomy_atlas_widget.dart';
 import 'workout_series_screen.dart';
@@ -670,25 +670,27 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // SESSION START — Unified: Supabase veya Local
-  // Her zaman WorkoutPlayerScreen'e yönlendir
+  // SESSION START — WorkoutSessionScreen'e yönlendir
+  // Supabase veya Local fark etmez → tek master player.
   // ═══════════════════════════════════════════════════
 
   void _startSession() {
-    // 1) Önce Supabase provider'dan dene
+    // 1) Supabase provider'dan çek
     if (_workoutId != null) {
       final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
 
-      final supabaseResult = exercisesAsync.whenOrNull<List<WorkoutExerciseModel>>(
+      // Veri yüklendiyse ve doluysa → Supabase verisini session modeline çevir
+      final supabaseExercises = exercisesAsync.whenOrNull<List<WorkoutExerciseModel>>(
         data: (exercises) => exercises.isNotEmpty ? exercises : null,
       );
 
-      if (supabaseResult != null && supabaseResult.isNotEmpty) {
-        _launchPlayer(supabaseResult);
+      if (supabaseExercises != null && supabaseExercises.isNotEmpty) {
+        final session = _buildSessionFromSupabase(supabaseExercises);
+        context.push(AppRoutes.workoutSession, extra: session);
         return;
       }
 
-      // Provider hala yükleniyorsa beklemesini söyle
+      // Hala yükleniyorsa
       if (exercisesAsync.isLoading) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -704,73 +706,94 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       }
     }
 
-    // 2) Supabase boş/hata/ID yok — Local embedded exercises'e bak
-    final localModels = _buildModelsFromLocalExercises();
-    if (localModels.isNotEmpty) {
-      _launchPlayer(localModels);
+    // 2) Fallback — Local/mock veriden session oluştur
+    final session = _buildWorkoutSession();
+    if (session.exercises.isNotEmpty) {
+      context.push(AppRoutes.workoutSession, extra: session);
       return;
     }
 
-    // 3) Hiçbir yerde egzersiz yok
+    // 3) Hiç veri yok
     _showNoExerciseWarning();
   }
 
-  /// Her iki kaynaktan gelen listeyi tek player'a yönlendirir.
-  void _launchPlayer(List<WorkoutExerciseModel> exercises) {
-    context.push(AppRoutes.workoutPlayer, extra: {
-      'exercises': exercises,
-      'title': _name,
-    });
+  /// Supabase'den gelen WorkoutExerciseModel listesini
+  /// WorkoutSessionModel'e dönüştürür.
+  WorkoutSessionModel _buildSessionFromSupabase(
+      List<WorkoutExerciseModel> models) {
+    final exerciseItems = <ExerciseWithSets>[];
+
+    for (final model in models) {
+      if (model.isExercise && model.exercise != null) {
+        exerciseItems.add(
+          ExerciseWithSets(
+            exercise: model.exercise!,
+            sets: List.generate(
+              model.sets,
+              (i) => WorkoutSetModel(
+                id: '${model.exercise!.id}-set-${i + 1}',
+                setNumber: i + 1,
+                reps: model.reps,
+              ),
+            ),
+            restSeconds: model.restSeconds,
+          ),
+        );
+      }
+    }
+
+    return WorkoutSessionModel(
+      id: 'session-${DateTime.now().millisecondsSinceEpoch}',
+      title: _name,
+      estimatedMinutes: _sure ?? 30,
+      difficulty: _seviye ?? 'Orta Seviye',
+      exercises: exerciseItems,
+    );
   }
 
-  /// Local/mock workout map'indeki gömülü egzersizleri WorkoutExerciseModel'e çevirir.
-  List<WorkoutExerciseModel> _buildModelsFromLocalExercises() {
-    final items = <WorkoutExerciseModel>[];
-    int index = 0;
+  /// Map tabanlı workout verisini WorkoutSessionModel'e dönüştürür (local/mock).
+  WorkoutSessionModel _buildWorkoutSession() {
+    final exerciseItems = <ExerciseWithSets>[];
 
     for (final item in _exercises) {
-      final type = item['type'] as String? ?? 'exercise';
-
-      if (type == 'rest') {
-        items.add(WorkoutExerciseModel(
-          id: 'local-rest-$index',
-          workoutId: _workoutId ?? 'local',
-          itemType: 'rest',
-          restSeconds: (item['duration'] as int?) ??
-              (item['restSeconds'] as int?) ??
-              60,
-          orderIndex: index,
-        ));
-      } else {
+      if (item['type'] == 'exercise') {
         final exerciseName = item['exerciseName'] as String? ?? '';
-        final thumbnailUrl = item['thumbnailUrl'] as String? ?? '';
-        final targetKey = item['target'] as String? ?? '';
-        final equipmentKey = item['equipment'] as String? ?? '';
-        final sets = item['sets'] as int? ?? 3;
-        final reps = item['reps'] as int? ?? 10;
-        final rest = item['restSeconds'] as int? ?? 90;
 
-        items.add(WorkoutExerciseModel(
-          id: 'local-exercise-$index',
-          workoutId: _workoutId ?? 'local',
-          exerciseId: item['exerciseId'] as String?,
-          itemType: 'exercise',
-          sets: sets,
-          reps: reps,
-          restSeconds: rest,
-          orderIndex: index,
-          exercise: ExerciseModel(
-            id: item['exerciseId']?.toString() ?? 'local-$index',
-            name: exerciseName,
-            target: targetKey,
-            equipment: equipmentKey,
-            thumbnailUrl: thumbnailUrl.isNotEmpty ? thumbnailUrl : null,
-          ),
-        ));
+        // Mock kataloğundan egzersizi bul
+        final matchingExercises = MockWorkoutData.exercises
+            .where((e) => e.name == exerciseName)
+            .toList();
+
+        if (matchingExercises.isNotEmpty) {
+          final exercise = matchingExercises.first;
+          final sets = item['sets'] as int? ?? 3;
+          final reps = item['reps'] as int? ?? 10;
+
+          exerciseItems.add(
+            ExerciseWithSets(
+              exercise: exercise,
+              sets: List.generate(
+                sets,
+                (i) => WorkoutSetModel(
+                  id: '${exercise.id}-set-${i + 1}',
+                  setNumber: i + 1,
+                  reps: reps,
+                ),
+              ),
+              restSeconds: item['restSeconds'] as int? ?? 90,
+            ),
+          );
+        }
       }
-      index++;
     }
-    return items;
+
+    return WorkoutSessionModel(
+      id: 'session-${DateTime.now().millisecondsSinceEpoch}',
+      title: _name,
+      estimatedMinutes: _sure ?? 30,
+      difficulty: _seviye ?? 'Orta Seviye',
+      exercises: exerciseItems,
+    );
   }
 
   void _showNoExerciseWarning() {
