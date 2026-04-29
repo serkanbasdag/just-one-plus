@@ -3,8 +3,10 @@
 // SDK korumalı — DDC TypeError graceful catch.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../domain/models/exercise_model.dart';
 import '../models/workout_model.dart';
 import '../models/workout_exercise_model.dart';
 
@@ -133,6 +135,36 @@ class WorkoutRepository {
       return [];
     }
   }
+
+  /// Tüm egzersiz kataloğunu Supabase'den çeker.
+  /// Kütüphane ekranı bu metodu kullanır.
+  Future<List<ExerciseModel>> getAllExercises() async {
+    try {
+      final List<dynamic> response = await _client
+          .from('exercises')
+          .select()
+          .order('name', ascending: true);
+
+      final exercises = response
+          .map((json) => ExerciseModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+
+      // Debug: İlk 3 egzersizin görsel URL'lerini logla
+      for (final ex in exercises.take(3)) {
+        debugPrint(
+          '[ExerciseCatalog] ${ex.name} | thumbnail: ${ex.thumbnailUrl} | gif: ${ex.gifUrl} | safe: ${ex.safeImageUrl}',
+        );
+      }
+
+      return exercises;
+    } on TypeError catch (e) {
+      debugPrint('[ExerciseCatalog] DDC TypeError: $e');
+      return [];
+    } catch (e) {
+      debugPrint('[ExerciseCatalog] error: $e');
+      return [];
+    }
+  }
 }
 
 // ─── Riverpod Providers ─────────────────────────────────────────────────
@@ -166,4 +198,10 @@ final workoutExercisesProvider =
         (ref, workoutId) {
   final repository = ref.read(workoutRepositoryProvider);
   return repository.getWorkoutExercises(workoutId);
+});
+
+/// ── Egzersiz Kataloğu (Supabase) ────────────────────────────
+final exerciseCatalogProvider = FutureProvider<List<ExerciseModel>>((ref) {
+  final repository = ref.read(workoutRepositoryProvider);
+  return repository.getAllExercises();
 });

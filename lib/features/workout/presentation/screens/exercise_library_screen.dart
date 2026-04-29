@@ -9,10 +9,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_body_atlas/flutter_body_atlas.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
+import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/equipment_model.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
@@ -41,16 +43,16 @@ class _MuscleCategory {
 // ANA EKRAN
 // ═══════════════════════════════════════════════════
 
-class ExerciseLibraryScreen extends StatefulWidget {
+class ExerciseLibraryScreen extends ConsumerStatefulWidget {
   final bool isSelectionMode;
 
   const ExerciseLibraryScreen({super.key, this.isSelectionMode = false});
 
   @override
-  State<ExerciseLibraryScreen> createState() => _ExerciseLibraryScreenState();
+  ConsumerState<ExerciseLibraryScreen> createState() => _ExerciseLibraryScreenState();
 }
 
-class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
+class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   // ── Arama ──
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -112,9 +114,19 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   bool get _showHome =>
       _selectedFilters.isEmpty && !_showFavorites && !_isEquipmentFilter && _searchQuery.isEmpty;
 
+  /// Egzersiz veri kaynağı: Supabase başarılıysa onu, değilse mock kullan.
+  List<ExerciseModel> get _exerciseSource {
+    final catalogAsync = ref.read(exerciseCatalogProvider);
+    return catalogAsync.when(
+      data: (list) => list.isNotEmpty ? list : MockWorkoutData.exercises.toList(),
+      loading: () => MockWorkoutData.exercises.toList(),
+      error: (_, __) => MockWorkoutData.exercises.toList(),
+    );
+  }
+
   /// Filtrelenmiş tüm egzersizler (pagination öncesi).
   List<ExerciseModel> get _allFiltered {
-    var list = MockWorkoutData.exercises.toList();
+    var list = _exerciseSource;
 
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
@@ -307,6 +319,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Supabase verisi geldiğinde ekranı yeniden çiz
+    ref.watch(exerciseCatalogProvider);
     return PopScope(
       canPop: _showHome,
       onPopInvokedWithResult: (didPop, _) {
@@ -595,7 +609,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             delegate: SliverChildBuilderDelegate(
               (context, index) {
                 final cat = _categories[index];
-                final count = MockWorkoutData.exercises
+                final count = _exerciseSource
                     .where((e) {
                       final resolved = MuscleMapper.resolveKey(e.target);
                       return cat.cmsKeys.contains(resolved);
@@ -626,7 +640,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             delegate: SliverChildBuilderDelegate(
               (context, index) {
                 final eq = MockWorkoutData.equipments[index];
-                final count = MockWorkoutData.exercises
+                final count = _exerciseSource
                     .where((e) => e.equipment == eq.filterKey)
                     .length;
                 return _EquipmentCard(
