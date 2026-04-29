@@ -92,8 +92,8 @@ class WorkoutSeriesScreen extends ConsumerWidget {
       BuildContext context, WorkoutExerciseModel item, int index) {
     final exercise = item.exercise;
     final exerciseName = exercise?.name ?? 'Egzersiz';
-    // Robust image URL resolution — tüm olası alanları kontrol et
-    final imageUrl = exercise?.thumbnailUrl ?? exercise?.gifUrl ?? '';
+    // Robust image URL resolution — safeImageUrl global getter
+    final imageUrl = exercise?.safeImageUrl ?? '';
     final targetKey = exercise?.target ?? '';
 
     return Padding(
@@ -273,9 +273,8 @@ class WorkoutSeriesScreen extends ConsumerWidget {
         .where((e) => e.name == exerciseName)
         .toList();
 
-    // Robust image URL resolution — map'teki tüm olası anahtarları kontrol et,
-    // sonra mock kataloğundaki egzersizin görsellerine fallback yap.
-    final imageUrl = _resolveImageUrl(item, matchingExercise.isNotEmpty ? matchingExercise.first : null);
+    // Robust image URL resolution — global utility ile çoklu anahtar taraması
+    final imageUrl = ExerciseModel.resolveImageUrlFromMap(item, matchingExercise.isNotEmpty ? matchingExercise.first : null) ?? '';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -420,38 +419,6 @@ class WorkoutSeriesScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  // ═══════════════════════════════════════════════════
-  // ROBUST IMAGE URL RESOLUTION
-  // ═══════════════════════════════════════════════════
-
-  /// Map verisindeki tüm olası görsel anahtarlarını kontrol eder.
-  /// Hiçbiri yoksa mock kataloğundaki egzersiz görselini dener.
-  /// Tümü boş/null ise boş string döner (fallback ikonu tetikler).
-  String _resolveImageUrl(Map<String, dynamic> item, [ExerciseModel? catalogExercise]) {
-    // 1) Map'teki olası anahtarlar
-    final candidates = [
-      item['gifUrl'] as String?,
-      item['image_url'] as String?,
-      item['imageUrl'] as String?,
-      item['thumbnailUrl'] as String?,
-      item['thumbnail_url'] as String?,
-      item['cover_image'] as String?,
-      item['image'] as String?,
-    ];
-
-    for (final url in candidates) {
-      if (url != null && url.isNotEmpty) return url;
-    }
-
-    // 2) Mock kataloğundaki egzersizin görseli
-    if (catalogExercise != null) {
-      final catalogUrl = catalogExercise.thumbnailUrl ?? catalogExercise.gifUrl;
-      if (catalogUrl != null && catalogUrl.isNotEmpty) return catalogUrl;
-    }
-
-    return '';
   }
 
   // ═══════════════════════════════════════════════════

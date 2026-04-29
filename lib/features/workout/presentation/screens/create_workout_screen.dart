@@ -151,7 +151,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
               name: map['exerciseName'] as String? ?? '',
               target: map['target'] as String? ?? '',
               equipment: map['equipment'] as String? ?? '',
-              thumbnailUrl: (map['thumbnailUrl'] as String?)?.isNotEmpty == true ? map['thumbnailUrl'] as String : null,
+              thumbnailUrl: ExerciseModel.resolveImageUrlFromMap(map),
             );
             final entryTypeIdx = map['entryType'] as int? ?? 0;
             _items.add(ExerciseItem(
@@ -299,7 +299,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
             'type': 'exercise',
             'exerciseName': item.exercise.name,
             'exerciseId': item.exercise.id,
-            'thumbnailUrl': item.exercise.thumbnailUrl ?? '',
+            'thumbnailUrl': item.exercise.safeImageUrl ?? '',
             'target': item.exercise.target,
             'equipment': item.exercise.equipment,
             'summary': item.summary,
@@ -818,9 +818,9 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           ),
           Container(width: 44, height: 44,
             decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
-            child: item.exercise.thumbnailUrl != null
+            child: item.exercise.safeImageUrl != null
                 ? CachedImage(
-                    imageUrl: item.exercise.thumbnailUrl!,
+                    imageUrl: item.exercise.safeImageUrl!,
                     width: 44, height: 44,
                     fit: BoxFit.cover,
                     borderRadius: BorderRadius.circular(10),

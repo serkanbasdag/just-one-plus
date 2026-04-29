@@ -1033,8 +1033,7 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
   }
 
   // ── Hibrit: Cover image var mı? ──
-  bool get _hasCoverImage =>
-      widget.exercise.thumbnailUrl != null && widget.exercise.thumbnailUrl!.isNotEmpty;
+  bool get _hasCoverImage => widget.exercise.safeImageUrl != null;
 
   // ── CMS Kapak Görseli — Koyu tema ile harmanlama ──
   Widget _buildCoverImage() {
@@ -1046,7 +1045,7 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
         children: [
           // Kapak görseli
           CachedImage(
-            imageUrl: widget.exercise.thumbnailUrl!,
+            imageUrl: widget.exercise.safeImageUrl!,
             fit: BoxFit.cover,
           ),
           // Tam kart üstüne hafif koyu maske (beyaz bg'li resimleri eritir)

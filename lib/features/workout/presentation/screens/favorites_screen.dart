@@ -354,9 +354,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: exercise.thumbnailUrl != null && exercise.thumbnailUrl!.isNotEmpty
+              child: exercise.safeImageUrl != null
                   ? CachedImage(
-                      imageUrl: exercise.thumbnailUrl!, width: 52, height: 52, fit: BoxFit.cover,
+                      imageUrl: exercise.safeImageUrl!, width: 52, height: 52, fit: BoxFit.cover,
                       errorWidget: Icon(Icons.fitness_center_rounded,
                           color: AppColors.primary.withOpacity(0.5), size: 22))
                   : Icon(Icons.fitness_center_rounded,

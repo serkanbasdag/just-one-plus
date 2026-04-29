@@ -357,8 +357,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (_, i) {
         final alt = alts[i];
-        final hasImage =
-            alt.thumbnailUrl != null && alt.thumbnailUrl!.isNotEmpty;
+        final hasImage = alt.safeImageUrl != null;
 
         return GestureDetector(
           onTap: () => _selectAlternative(alt),
@@ -380,7 +379,7 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
                     color: Colors.black.withOpacity(0.05),
                     child: hasImage
                         ? CachedImage(
-                            imageUrl: alt.thumbnailUrl!,
+                            imageUrl: alt.safeImageUrl!,
                             width: 44,
                             height: 44,
                             fit: BoxFit.cover,

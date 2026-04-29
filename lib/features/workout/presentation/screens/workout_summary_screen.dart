@@ -534,9 +534,9 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                       color: Colors.white.withOpacity(0.06),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: ews.exercise.thumbnailUrl != null
+                    child: ews.exercise.safeImageUrl != null
                         ? CachedImage(
-                            imageUrl: ews.exercise.thumbnailUrl!,
+                            imageUrl: ews.exercise.safeImageUrl!,
                             width: 46,
                             height: 46,
                             fit: BoxFit.cover,

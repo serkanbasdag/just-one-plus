@@ -119,6 +119,43 @@ class ExerciseModel extends Equatable {
     };
   }
 
+  // ═══════════════════════════════════════════════════
+  // GLOBAL IMAGE URL RESOLUTION
+  // ═══════════════════════════════════════════════════
+
+  /// Güvenli görsel URL'i — thumbnailUrl → gifUrl fallback zinciri.
+  /// Uygulamanın HER YERİNDE egzersiz görseli gösterilirken bu getter
+  /// kullanılmalıdır. Tüm null/empty kontrolleri tek noktada yapılır.
+  String? get safeImageUrl {
+    if (thumbnailUrl != null && thumbnailUrl!.isNotEmpty) return thumbnailUrl;
+    if (gifUrl != null && gifUrl!.isNotEmpty) return gifUrl;
+    return null;
+  }
+
+  /// Map verisindeki (mock/local) tüm olası görsel anahtarlarını kontrol eder.
+  /// Hiçbiri yoksa [catalogExercise]'in safeImageUrl'ine fallback yapar.
+  static String? resolveImageUrlFromMap(
+    Map<String, dynamic> map, [
+    ExerciseModel? catalogExercise,
+  ]) {
+    final candidates = [
+      map['gifUrl'] as String?,
+      map['image_url'] as String?,
+      map['imageUrl'] as String?,
+      map['thumbnailUrl'] as String?,
+      map['thumbnail_url'] as String?,
+      map['cover_image'] as String?,
+      map['image'] as String?,
+    ];
+
+    for (final url in candidates) {
+      if (url != null && url.isNotEmpty) return url;
+    }
+
+    if (catalogExercise != null) return catalogExercise.safeImageUrl;
+    return null;
+  }
+
   /// Belirli dildeki talimatları döndürür. Fallback: en → tr → boş.
   List<String> getInstructions([String locale = 'tr']) {
     return instructions[locale] ??

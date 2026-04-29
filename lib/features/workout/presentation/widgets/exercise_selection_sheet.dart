@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
@@ -424,10 +425,23 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
               color: AppColors.surfaceHigh,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.fitness_center_rounded,
-              color: AppColors.primary,
-              size: 22,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: exercise.safeImageUrl != null
+                  ? CachedImage(
+                      imageUrl: exercise.safeImageUrl!,
+                      width: 52, height: 52,
+                      fit: BoxFit.cover,
+                      errorWidget: const Icon(
+                        Icons.fitness_center_rounded,
+                        color: AppColors.primary,
+                        size: 22,
+                      ))
+                  : const Icon(
+                      Icons.fitness_center_rounded,
+                      color: AppColors.primary,
+                      size: 22,
+                    ),
             ),
           ),
           const SizedBox(width: 14),
