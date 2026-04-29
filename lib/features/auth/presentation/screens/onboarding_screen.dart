@@ -5,7 +5,6 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
@@ -128,7 +127,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             },
           ),
 
-          // ── Logo — Üst ortada (SafeArea + dinamik boyut) ──
+          // ── Logo — Üst ortada (SafeArea + ekranın en tepesine hizalı) ──
           Positioned(
             top: 0,
             left: 0,
@@ -136,7 +135,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.only(top: 30),
+                padding: const EdgeInsets.only(top: 12),
                 child: Center(
                   child: _buildLogo(size.width),
                 ),
@@ -205,12 +204,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// Just One+ SVG logo — ekran genişliğine oranlı dinamik boyut.
+  /// Just One+ PNG logo — ekran genişliğine oranlı dinamik boyut.
   Widget _buildLogo(double screenWidth) {
-    return SvgPicture.asset(
-      'assets/images/logo.svg',
+    return Image.asset(
+      'assets/images/logo.png',
       width: screenWidth * 0.55,
-      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+      fit: BoxFit.contain,
     );
   }
 }

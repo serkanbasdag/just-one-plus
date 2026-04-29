@@ -7,7 +7,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -160,13 +159,10 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
               : Transform.scale(
                   key: const ValueKey('logo'),
                   scale: 1.8,
-                  child: SvgPicture.asset(
-                    'assets/images/logo.svg',
-                    colorFilter: const ColorFilter.mode(
-                      Colors.white,
-                      BlendMode.srcIn,
-                    ),
+                  child: Image.asset(
+                    'assets/images/logo.png',
                     height: 24,
+                    fit: BoxFit.contain,
                   ),
                 ),
         ),
