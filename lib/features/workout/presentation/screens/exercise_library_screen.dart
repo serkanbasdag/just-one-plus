@@ -719,7 +719,6 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         return _ExerciseAtlasCard(
           exercise: exercise,
           isFavorite: isFav,
-          showBackView: _shouldShowBack([MuscleMapper.resolveKey(exercise.target)]),
           onTap: () => _onExerciseTap(exercise),
           onFavoriteTap: () => _toggleFavorite(exercise),
         );
@@ -878,14 +877,12 @@ class _CategoryAtlasCardState extends State<_CategoryAtlasCard> {
 class _ExerciseAtlasCard extends StatefulWidget {
   final ExerciseModel exercise;
   final bool isFavorite;
-  final bool showBackView;
   final VoidCallback onTap;
   final VoidCallback onFavoriteTap;
 
   const _ExerciseAtlasCard({
     required this.exercise,
     required this.isFavorite,
-    required this.showBackView,
     required this.onTap,
     required this.onFavoriteTap,
   });
@@ -895,41 +892,6 @@ class _ExerciseAtlasCard extends StatefulWidget {
 }
 
 class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
-  late Map<MuscleInfo, Color?> _colorMapping;
-  late dynamic _atlasView;
-
-  @override
-  void initState() {
-    super.initState();
-    _computeMapping();
-  }
-
-  @override
-  void didUpdateWidget(covariant _ExerciseAtlasCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.exercise.target != widget.exercise.target ||
-        oldWidget.showBackView != widget.showBackView) {
-      _computeMapping();
-    }
-  }
-
-  void _computeMapping() {
-    _colorMapping =
-        AtlasCmsMapping.buildColorMapping([widget.exercise.target]);
-    for (final key in widget.exercise.synergists) {
-      final resolved = MuscleMapper.resolveKey(key);
-      final infos = AtlasCmsMapping.cmsToAtlas[resolved];
-      if (infos != null) {
-        for (final info in infos) {
-          _colorMapping.putIfAbsent(info, () => MuscleMapper.secondaryColor);
-        }
-      }
-    }
-    _atlasView = widget.showBackView
-        ? AtlasAsset.musclesBack
-        : AtlasAsset.musclesFront;
-  }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -946,7 +908,7 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Dinamik Anatomi Alanı (%70) — Her zaman atlas ──
+            // ── Egzersiz Görseli veya Premium Placeholder ──
             Expanded(
               flex: 7,
               child: Stack(
@@ -954,7 +916,9 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
                   ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(16)),
-                    child: _buildAtlasView(),
+                    child: _hasCoverImage
+                        ? _buildCoverImage()
+                        : _buildPlaceholder(),
                   ),
 
                   // Favori İkonu — Sağ Üst
@@ -1068,20 +1032,23 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
     );
   }
 
-  // ── Dinamik Anatomi Atlas ──
-  Widget _buildAtlasView() {
+  // ── Premium Placeholder — Görsel yoksa ──
+  Widget _buildPlaceholder() {
     return Container(
       color: const Color(0xFF111111),
       width: double.infinity,
-      child: IgnorePointer(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          child: RepaintBoundary(
-            child: BodyAtlasView<MuscleInfo>(
-              view: _atlasView,
-              resolver: const MuscleResolver(),
-              colorMapping: _colorMapping,
-            ),
+      child: Center(
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.04),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Icon(
+            Icons.fitness_center_rounded,
+            color: Colors.white.withOpacity(0.12),
+            size: 32,
           ),
         ),
       ),

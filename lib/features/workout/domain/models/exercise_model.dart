@@ -95,8 +95,13 @@ class ExerciseModel extends Equatable {
       synergists: json['secondary_muscles'] != null
           ? List<String>.from(json['secondary_muscles'] as Iterable)
           : const [],
-      thumbnailUrl: json['image'] as String? ?? json['thumbnail_url'] as String?,
-      gifUrl: json['gif_url'] as String?,
+      thumbnailUrl: json['image'] as String?
+          ?? json['thumbnail_url'] as String?
+          ?? json['image_url'] as String?
+          ?? json['thumbnailUrl'] as String?
+          ?? json['photo_url'] as String?
+          ?? json['url'] as String?,
+      gifUrl: json['gif_url'] as String? ?? json['gifUrl'] as String?,
       alternativeExerciseIds: json['alternative_exercise_ids'] != null
           ? List<String>.from(json['alternative_exercise_ids'] as Iterable)
           : const [],
@@ -140,12 +145,19 @@ class ExerciseModel extends Equatable {
   ]) {
     final candidates = [
       map['gifUrl'] as String?,
+      map['gif_url'] as String?,
       map['image_url'] as String?,
       map['imageUrl'] as String?,
       map['thumbnailUrl'] as String?,
       map['thumbnail_url'] as String?,
       map['cover_image'] as String?,
       map['image'] as String?,
+      map['url'] as String?,
+      map['photo_url'] as String?,
+      map['mediaUrl'] as String?,
+      map['media_url'] as String?,
+      map['photo'] as String?,
+      map['exerciseBase_image'] as String?,
     ];
 
     for (final url in candidates) {
