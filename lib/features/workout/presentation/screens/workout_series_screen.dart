@@ -12,6 +12,7 @@ import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
 import '../../data/models/workout_exercise_model.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
 import 'exercise_detail_screen.dart';
 
@@ -91,7 +92,8 @@ class WorkoutSeriesScreen extends ConsumerWidget {
       BuildContext context, WorkoutExerciseModel item, int index) {
     final exercise = item.exercise;
     final exerciseName = exercise?.name ?? 'Egzersiz';
-    final imageUrl = exercise?.thumbnailUrl ?? '';
+    // Robust image URL resolution — tüm olası alanları kontrol et
+    final imageUrl = exercise?.thumbnailUrl ?? exercise?.gifUrl ?? '';
     final targetKey = exercise?.target ?? '';
 
     return Padding(
@@ -263,7 +265,6 @@ class WorkoutSeriesScreen extends ConsumerWidget {
   Widget _buildExerciseCardMock(
       BuildContext context, Map<String, dynamic> item, int index) {
     final exerciseName = item['exerciseName'] as String? ?? 'Egzersiz';
-    final imageUrl = item['thumbnailUrl'] as String? ?? '';
     final targetKey = item['target'] as String? ?? '';
     final equipment = item['equipment'] as String? ?? '';
     final summary = item['summary'] as String? ?? '';
@@ -271,6 +272,10 @@ class WorkoutSeriesScreen extends ConsumerWidget {
     final matchingExercise = MockWorkoutData.exercises
         .where((e) => e.name == exerciseName)
         .toList();
+
+    // Robust image URL resolution — map'teki tüm olası anahtarları kontrol et,
+    // sonra mock kataloğundaki egzersizin görsellerine fallback yap.
+    final imageUrl = _resolveImageUrl(item, matchingExercise.isNotEmpty ? matchingExercise.first : null);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -415,6 +420,38 @@ class WorkoutSeriesScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ROBUST IMAGE URL RESOLUTION
+  // ═══════════════════════════════════════════════════
+
+  /// Map verisindeki tüm olası görsel anahtarlarını kontrol eder.
+  /// Hiçbiri yoksa mock kataloğundaki egzersiz görselini dener.
+  /// Tümü boş/null ise boş string döner (fallback ikonu tetikler).
+  String _resolveImageUrl(Map<String, dynamic> item, [ExerciseModel? catalogExercise]) {
+    // 1) Map'teki olası anahtarlar
+    final candidates = [
+      item['gifUrl'] as String?,
+      item['image_url'] as String?,
+      item['imageUrl'] as String?,
+      item['thumbnailUrl'] as String?,
+      item['thumbnail_url'] as String?,
+      item['cover_image'] as String?,
+      item['image'] as String?,
+    ];
+
+    for (final url in candidates) {
+      if (url != null && url.isNotEmpty) return url;
+    }
+
+    // 2) Mock kataloğundaki egzersizin görseli
+    if (catalogExercise != null) {
+      final catalogUrl = catalogExercise.thumbnailUrl ?? catalogExercise.gifUrl;
+      if (catalogUrl != null && catalogUrl.isNotEmpty) return catalogUrl;
+    }
+
+    return '';
   }
 
   // ═══════════════════════════════════════════════════

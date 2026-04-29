@@ -528,57 +528,77 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
 
 
   // ═══════════════════════════════════════════════════
-  // BÖLGE ANALİZİ — Dinamik Anatomi Atlas (Supabase)
+  // BÖLGE ANALİZİ — Unified Data (Supabase → Local Fallback)
   // ═══════════════════════════════════════════════════
 
   Widget _buildDynamicRegionAnalysis() {
-    if (_workoutId == null) return _buildEmptyAnatomyState();
+    // 1) Supabase ID varsa → Riverpod provider'dan dene
+    if (_workoutId != null) {
+      final exercisesAsync = ref.watch(workoutExercisesProvider(_workoutId!));
 
-    final exercisesAsync = ref.watch(workoutExercisesProvider(_workoutId!));
-
-    return exercisesAsync.when(
-      loading: () => Container(
-        height: 200,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: const Color(0xFF0C0C0C),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF222222), width: 0.5),
-        ),
-        child: const Center(
-          child: SizedBox(
-            width: 24, height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38),
-          ),
-        ),
-      ),
-      error: (_, __) => _buildEmptyAnatomyState(),
-      data: (exercises) {
-        final (:primaries, :secondaries) = _aggregateMusclesFromSupabase(exercises);
-
-        if (primaries.isEmpty && secondaries.isEmpty) {
-          return _buildEmptyAnatomyState();
-        }
-
-        return Container(
+      return exercisesAsync.when(
+        loading: () => Container(
+          height: 200,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: const Color(0xFF0C0C0C),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFF222222), width: 0.5),
           ),
-          child: AnatomyAtlasWidget(
-            primaryMuscles: primaries,
-            secondaryMuscles: secondaries,
+          child: const Center(
+            child: SizedBox(
+              width: 24, height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38),
+            ),
           ),
-        );
-      },
+        ),
+        error: (_, __) => _buildAnatomyFromLocalOrEmpty(),
+        data: (exercises) {
+          final (:primaries, :secondaries) = _aggregateMuscles(exercises);
+
+          // Supabase verisi boşsa → local fallback
+          if (primaries.isEmpty && secondaries.isEmpty) {
+            return _buildAnatomyFromLocalOrEmpty();
+          }
+
+          return _buildAnatomyContainer(primaries, secondaries);
+        },
+      );
+    }
+
+    // 2) Supabase ID yoksa → doğrudan local veriden dene
+    return _buildAnatomyFromLocalOrEmpty();
+  }
+
+  /// Unified: local/mock egzersiz verisinden anatomi haritası oluştur.
+  /// Veri yoksa empty state göster.
+  Widget _buildAnatomyFromLocalOrEmpty() {
+    final (:primaries, :secondaries) = _aggregateMusclesFromLocal();
+    if (primaries.isEmpty && secondaries.isEmpty) {
+      return _buildEmptyAnatomyState();
+    }
+    return _buildAnatomyContainer(primaries, secondaries);
+  }
+
+  /// Anatomi haritası container widget'ı (DRY)
+  Widget _buildAnatomyContainer(List<String> primaries, List<String> secondaries) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0C0C0C),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF222222), width: 0.5),
+      ),
+      child: AnatomyAtlasWidget(
+        primaryMuscles: primaries,
+        secondaryMuscles: secondaries,
+      ),
     );
   }
 
-  /// Supabase'den gelen egzersiz listesinden kas analizi
+  /// Supabase WorkoutExerciseModel listesinden kas analizi
   ({List<String> primaries, List<String> secondaries})
-      _aggregateMusclesFromSupabase(List<WorkoutExerciseModel> exercises) {
+      _aggregateMuscles(List<WorkoutExerciseModel> exercises) {
     final primarySet = <String>{};
     final secondarySet = <String>{};
 
@@ -594,6 +614,49 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       for (final s in ex.synergists) {
         if (!primarySet.contains(s)) {
           secondarySet.add(s);
+        }
+      }
+    }
+
+    secondarySet.removeWhere((s) => primarySet.contains(s));
+    return (primaries: primarySet.toList(), secondaries: secondarySet.toList());
+  }
+
+  /// Local/mock Map verisinden kas analizi.
+  /// Egzersiz adından MockWorkoutData kataloğunu arar → target + synergists çıkarır.
+  ({List<String> primaries, List<String> secondaries})
+      _aggregateMusclesFromLocal() {
+    final primarySet = <String>{};
+    final secondarySet = <String>{};
+
+    for (final item in _exercises) {
+      if (item['type'] != 'exercise') continue;
+
+      final exerciseName = item['exerciseName'] as String? ?? '';
+      final targetFromMap = item['target'] as String? ?? '';
+
+      // Önce map'teki target'ı ekle
+      if (targetFromMap.isNotEmpty) {
+        primarySet.add(targetFromMap);
+      }
+
+      // Mock kataloğundan eşleşen egzersizi bul → synergists al
+      final match = MockWorkoutData.exercises
+          .where((e) => e.name == exerciseName)
+          .toList();
+
+      if (match.isNotEmpty) {
+        final ex = match.first;
+
+        // target boşsa katalogdakini kullan
+        if (targetFromMap.isEmpty && ex.target.isNotEmpty) {
+          primarySet.add(ex.target);
+        }
+
+        for (final s in ex.synergists) {
+          if (!primarySet.contains(s)) {
+            secondarySet.add(s);
+          }
         }
       }
     }
