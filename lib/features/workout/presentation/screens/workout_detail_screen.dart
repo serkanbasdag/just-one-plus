@@ -23,6 +23,7 @@ import '../../domain/models/workout_set_model.dart';
 
 import '../widgets/anatomy_atlas_widget.dart';
 import 'workout_series_screen.dart';
+import '../../../../shared/widgets/just_plus_loader_widget.dart';
 
 class WorkoutDetailScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> workout;
@@ -412,12 +413,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF2C2C2E)),
         ),
-        child: const Center(
-          child: SizedBox(
-            width: 24, height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38),
-          ),
-        ),
+        child: const JustPlusLoaderWidget(size: 80),
       ),
       error: (_, __) => _buildFallbackSeriesTile(),
       data: (exercises) {

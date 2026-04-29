@@ -46,6 +46,9 @@ dependencies:
   modal_bottom_sheet: ^3.0.0
   flutter_slidable: ^3.1.2
 
+  # Lottie Animasyonları
+  lottie: ^3.3.1
+
   # Anatomi Atlas
   flutter_body_atlas: ^0.1.0
 

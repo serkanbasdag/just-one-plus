@@ -9,6 +9,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_body_atlas/flutter_body_atlas.dart';
+import '../../../../shared/widgets/just_plus_loader_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -711,19 +712,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       itemBuilder: (context, index) {
         // Son eleman(lar) = loading indicator
         if (index >= _displayedExercises.length) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white24,
-                ),
-              ),
-            ),
-          );
+          return const JustPlusLoaderWidget(size: 60);
         }
 
         final exercise = _displayedExercises[index];

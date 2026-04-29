@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../shared/widgets/just_plus_loader_widget.dart';
 
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/mock_workout_data.dart';
@@ -47,12 +48,7 @@ class WorkoutSeriesScreen extends ConsumerWidget {
       loading: () => _buildScaffold(
         context,
         exerciseCount: 0,
-        body: const Center(
-          child: SizedBox(
-            width: 24, height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white38),
-          ),
-        ),
+        body: const JustPlusLoaderWidget(size: 80),
       ),
       error: (_, __) => _buildScaffold(
         context,
