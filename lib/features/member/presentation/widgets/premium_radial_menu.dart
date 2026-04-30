@@ -159,7 +159,7 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
                     'assets/images/logo.png',
                     width: 90,
                     height: 90,
-                    fit: BoxFit.contain,
+                    fit: BoxFit.cover,
                   ),
                 ),
         ),

@@ -35,13 +35,9 @@ class ExerciseReportService {
     required String message,
   }) async {
     try {
-      final userId = _client.auth.currentUser?.id;
-      if (userId == null) {
-        return const ReportResult(
-          success: false,
-          message: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.',
-        );
-      }
+      // Gerçek auth session'dan userId al, yoksa demo UUID kullan
+      final userId = _client.auth.currentUser?.id
+          ?? '00000000-0000-0000-0000-000000000001'; // Demo kullanıcı
 
       await _client.from('exercise_reports').insert({
         'user_id': userId,

@@ -25,6 +25,20 @@ import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
 
 // ═══════════════════════════════════════════════════
+// YARDIMCI FONKSİYONLAR
+// ═══════════════════════════════════════════════════
+
+/// Her kelimenin baş harfini büyük yapar.
+/// "archer push up" → "Archer Push Up"
+String _toTitleCase(String text) {
+  if (text.isEmpty) return text;
+  return text.split(' ').map((word) {
+    if (word.isEmpty) return word;
+    return '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}';
+  }).join(' ');
+}
+
+// ═══════════════════════════════════════════════════
 // KAS GRUBU KATEGORİ MODELİ
 // ═══════════════════════════════════════════════════
 
@@ -988,7 +1002,7 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    widget.exercise.name,
+                    _toTitleCase(widget.exercise.name),
                     style: GoogleFonts.outfit(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
