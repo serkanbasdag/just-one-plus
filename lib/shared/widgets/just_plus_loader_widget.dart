@@ -1,16 +1,14 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Global Lottie Loader Widget
+// Just One+ — Global Native GIF Loader Widget
 // Premium glassmorphism yükleme animasyonu —
 // Arka planı flulaştıran, karartan ve merkezde
-// Lottie animasyonu oynatan tam ekran overlay.
+// native GIF animasyonu oynatan tam ekran overlay.
 // ─────────────────────────────────────────────────────
 
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
-
-/// Premium Lottie loader widget'ı — Glassmorphism efektli.
+/// Premium native GIF loader widget'ı — Glassmorphism efektli.
 ///
 /// Tüm async yükleme durumlarında (`AsyncValue.when(loading: ...)`)
 /// `CircularProgressIndicator` yerine kullanılır.
@@ -20,7 +18,7 @@ import 'package:lottie/lottie.dart';
 /// loading: () => const JustPlusLoaderWidget(size: 100),
 /// ```
 class JustPlusLoaderWidget extends StatelessWidget {
-  /// Lottie animasyon boyutu (genişlik & yükseklik).
+  /// GIF animasyon boyutu (genişlik & yükseklik).
   final double size;
 
   const JustPlusLoaderWidget({
@@ -47,16 +45,16 @@ class JustPlusLoaderWidget extends StatelessWidget {
           ),
         ),
 
-        // ── Katman 3: Merkezde Lottie animasyonu (explicit boyut) ──
+        // ── Katman 3: Merkezde native GIF animasyonu (explicit boyut) ──
         Center(
           child: SizedBox(
             width: size,
             height: size,
-            child: Lottie.asset(
-              'assets/animations/just_plus_loader.json',
+            child: Image.asset(
+              'assets/animations/just_plus_loader.gif',
+              width: size,
+              height: size,
               fit: BoxFit.contain,
-              repeat: true,
-              animate: true,
             ),
           ),
         ),
