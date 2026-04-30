@@ -17,6 +17,7 @@ import '../../domain/models/muscle_mapper.dart';
 import '../../data/mock_workout_data.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/mini_exercise_atlas_card.dart';
+import '../widgets/report_exercise_bottom_sheet.dart';
 
 class ExerciseDetailScreen extends StatefulWidget {
   final ExerciseModel exercise;
@@ -524,6 +525,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           // ── ALTERNATİF EGZERSİZLER (fallback destekli) ──
           const SizedBox(height: 36),
           _buildAlternativesSection(),
+
+          // ── HATA BİLDİR ──
+          const SizedBox(height: 36),
+          _buildReportSection(),
         ],
       ),
     );
@@ -792,6 +797,61 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // HATA BİLDİR — "Yanlış veya eksik veriler?" + "Bildir"
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildReportSection() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200, width: 1),
+      ),
+      child: Row(
+        children: [
+          // ── Sol: Açıklama metni ──
+          Expanded(
+            child: Text(
+              'Yanlış veya eksik veriler?',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // ── Sağ: Outlined kapsül "Bildir" butonu ──
+          GestureDetector(
+            onTap: () => ReportExerciseBottomSheet.show(
+              context,
+              exerciseId: _ex.id,
+              exerciseName: _ex.name,
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade400, width: 1.2),
+              ),
+              child: Text(
+                'Bildir',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
