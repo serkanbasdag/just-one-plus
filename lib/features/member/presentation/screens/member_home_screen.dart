@@ -700,7 +700,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
 
               // ── Alt içerik ──
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -732,7 +732,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
                     // ── Başla butonu ──
                     SizedBox(
                       width: double.infinity,
-                      height: 42,
+                      height: 46,
                       child: OutlinedButton(
                         onPressed: () => context.push(
                           AppRoutes.workoutDetail,

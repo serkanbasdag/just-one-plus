@@ -125,8 +125,8 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 90,
-      height: 90,
+      width: 72,
+      height: 72,
       child: FloatingActionButton(
         onPressed: _toggle,
         elevation: 0,
