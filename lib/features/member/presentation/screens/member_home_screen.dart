@@ -609,7 +609,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       ),
       child: Container(
         width: double.infinity,
-        height: 240,
+        height: 270,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           color: Colors.white.withOpacity(0.05),
@@ -671,43 +671,40 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
                 ),
               ),
 
-              // ── İçerik ──
+              // ── Üst etiket — Sol üst köşe (Positioned) ──
+              Positioned(
+                top: 16,
+                left: 16,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.55),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.08),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Text(
+                    'GÜNÜN ANTRENMANI',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF00E5BF),
+                      letterSpacing: 2.0,
+                    ),
+                  ),
+                ),
+              ),
+
+              // ── Alt içerik ──
               Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Üst etiket — Buzlu cam pill ──
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.45),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.08),
-                              width: 0.5,
-                            ),
-                          ),
-                          child: Text(
-                            'GÜNÜN ANTRENMANI',
-                            style: GoogleFonts.inter(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF00E5BF),
-                              letterSpacing: 2.0,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
                     // ── Başlık ──
                     Text(
                       workout.title,
