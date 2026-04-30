@@ -609,7 +609,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
       ),
       child: Container(
         width: double.infinity,
-        height: 270,
+        height: 300,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           color: Colors.white.withOpacity(0.05),

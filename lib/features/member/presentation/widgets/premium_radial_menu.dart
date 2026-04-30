@@ -125,8 +125,8 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 80,
-      height: 80,
+      width: 90,
+      height: 90,
       child: FloatingActionButton(
         onPressed: _toggle,
         elevation: 0,
@@ -153,12 +153,12 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
                 )
               : SizedBox(
                   key: const ValueKey('logo'),
-                  width: 80,
-                  height: 80,
+                  width: 90,
+                  height: 90,
                   child: Image.asset(
                     'assets/images/logo.png',
-                    width: 80,
-                    height: 80,
+                    width: 90,
+                    height: 90,
                     fit: BoxFit.contain,
                   ),
                 ),
