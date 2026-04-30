@@ -23,7 +23,7 @@ class JustPlusLoaderWidget extends StatelessWidget {
 
   const JustPlusLoaderWidget({
     super.key,
-    this.size = 150,
+    this.size = 350,
   });
 
   @override
@@ -45,7 +45,7 @@ class JustPlusLoaderWidget extends StatelessWidget {
           ),
         ),
 
-        // ── Katman 3: Merkezde native GIF animasyonu (explicit boyut) ──
+        // ── Katman 3: Merkezde native GIF animasyonu (3x büyük) ──
         Center(
           child: SizedBox(
             width: size,
@@ -55,6 +55,7 @@ class JustPlusLoaderWidget extends StatelessWidget {
               width: size,
               height: size,
               fit: BoxFit.contain,
+              gaplessPlayback: true,
             ),
           ),
         ),

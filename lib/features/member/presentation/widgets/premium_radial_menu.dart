@@ -131,7 +131,7 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
         onPressed: _toggle,
         elevation: 0,
         highlightElevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.black,
         shape: const CircleBorder(),
         // ── Logo ↔ X geçişi (AnimatedSwitcher) ──
         child: AnimatedSwitcher(
@@ -148,17 +148,18 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
               ? const Icon(
                   Icons.close_rounded,
                   key: ValueKey('close'),
-                  color: Colors.black,
+                  color: Colors.white,
                   size: 26,
                 )
               : Padding(
                   key: const ValueKey('logo'),
-                  padding: const EdgeInsets.all(3),
+                  padding: const EdgeInsets.all(2),
                   child: Image.asset(
                     'assets/images/logo.png',
                     width: 80,
                     height: 80,
                     fit: BoxFit.contain,
+                    color: Colors.white,
                   ),
                 ),
         ),

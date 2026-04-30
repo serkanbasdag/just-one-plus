@@ -139,6 +139,8 @@ class WorkoutRepository {
   /// Tüm egzersiz kataloğunu Supabase'den çeker.
   /// Kütüphane ekranı bu metodu kullanır.
   Future<List<ExerciseModel>> getAllExercises() async {
+    // ── UX: Network image'ların inmesine zaman tanımak için minimum loading süresi ──
+    await Future.delayed(const Duration(milliseconds: 1500));
     try {
       final List<dynamic> response = await _client
           .from('exercises')
