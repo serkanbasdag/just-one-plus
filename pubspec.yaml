@@ -1,10 +1,10 @@
 name: just_one_plus
 description: "Just One+ — Premium fitness, yaşam tarzı ve topluluk platformu."
-publish_to: 'none'
+publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.10.0 <4.0.0'
+  sdk: ">=3.10.0 <4.0.0"
 
 dependencies:
   flutter:
@@ -46,7 +46,6 @@ dependencies:
   modal_bottom_sheet: ^3.0.0
   flutter_slidable: ^3.1.2
 
-
   # Anatomi Atlas
   flutter_body_atlas: ^0.1.0
 
@@ -68,7 +67,7 @@ flutter:
     - .env
     - assets/images/
     - assets/icons/
-    - assets/animations/
+    - assets/animations/just_plus_loader.gif
     - assets/fonts/
 
   fonts:

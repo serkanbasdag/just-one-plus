@@ -321,7 +321,16 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   @override
   Widget build(BuildContext context) {
     // Supabase verisi geldiğinde ekranı yeniden çiz
-    ref.watch(exerciseCatalogProvider);
+    final catalogAsync = ref.watch(exerciseCatalogProvider);
+
+    // ── Loading state: Premium Glassmorphism loader göster ──
+    if (catalogAsync.isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: JustPlusLoaderWidget(),
+      );
+    }
+
     return PopScope(
       canPop: _showHome,
       onPopInvokedWithResult: (didPop, _) {

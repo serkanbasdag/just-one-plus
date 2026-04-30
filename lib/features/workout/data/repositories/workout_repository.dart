@@ -139,6 +139,9 @@ class WorkoutRepository {
   /// Tüm egzersiz kataloğunu Supabase'den çeker.
   /// Kütüphane ekranı bu metodu kullanır.
   Future<List<ExerciseModel>> getAllExercises() async {
+    // ── TEST: 1.5s gecikme — Glassmorphism loader doğrulaması için ──
+    // ── Production'da bu satırı kaldır! ──
+    await Future.delayed(const Duration(milliseconds: 1500));
     try {
       final List<dynamic> response = await _client
           .from('exercises')
