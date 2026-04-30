@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Splash / Initializer Screen
-// Uygulama açılışında Supabase bağlantısını ve Auth
-// durumunu kontrol eder. Premium Glassmorphism GIF
+// Uygulama açılışında Premium Glassmorphism GIF
 // animasyonu gösterir, ardından doğru ekrana yönlendirir.
+// Her cold/warm start'ta güvenli şekilde çalışır.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -16,9 +16,10 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 
 /// Uygulama başlangıç ekranı — Premium loader + Auth kontrolü.
 ///
-/// 1. Supabase session'ı kontrol eder.
-/// 2. Aktif oturum varsa → rol bazlı ana ekrana yönlendirir.
-/// 3. Oturum yoksa → Onboarding ekranına yönlendirir.
+/// Her açılışta (cold/warm start) çalışır:
+/// 1. 1.8 saniye boyunca premium GIF animasyonunu gösterir.
+/// 2. Auth durumunu kontrol eder.
+/// 3. Güvenli şekilde doğru ekrana yönlendirir.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -27,57 +28,62 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  bool _navigated = false;
+
   @override
   void initState() {
     super.initState();
-    // İlk frame çizildikten sonra navigasyonu başlat
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _initializeAndNavigate();
-      }
-    });
+    _safeInitialize();
   }
 
-  Future<void> _initializeAndNavigate() async {
+  Future<void> _safeInitialize() async {
+    // Widget ağacının mount olmasını bekle
+    await Future.delayed(Duration.zero);
+
+    if (!mounted || _navigated) return;
+
     try {
-      // ── 1. Minimum splash süresi — Premium animasyonun görünmesi için ──
+      // ── Premium animasyon süresi ──
       await Future.delayed(const Duration(milliseconds: 1800));
 
-      if (!mounted) return;
+      if (!mounted || _navigated) return;
 
-      // ── 2. Supabase session kontrolü ──
-      Session? session;
-      try {
-        session = Supabase.instance.client.auth.currentSession;
-      } catch (e) {
-        debugPrint('[Splash] Supabase session check failed: $e');
-        session = null;
-      }
+      // ── Auth durumu kontrolü ──
+      final authState = ref.read(authControllerProvider);
 
-      if (!mounted) return;
-
-      // ── 3. Auth state bazlı güvenli yönlendirme ──
-      if (session != null) {
-        final authState = ref.read(authControllerProvider);
-
-        if (authState.status == AuthStatus.authenticated) {
-          if (authState.role == 'trainer') {
-            context.go(AppRoutes.trainerDashboard);
-          } else {
-            context.go(AppRoutes.memberHome);
-          }
-        } else {
-          context.go(AppRoutes.onboarding);
-        }
+      if (authState.status == AuthStatus.authenticated) {
+        _navigateTo(
+          authState.role == 'trainer'
+              ? AppRoutes.trainerDashboard
+              : AppRoutes.memberHome,
+        );
       } else {
-        context.go(AppRoutes.onboarding);
+        // Supabase session kontrolü (gelecekte gerçek auth için)
+        try {
+          final session = Supabase.instance.client.auth.currentSession;
+          if (session != null && mounted && !_navigated) {
+            // Session var ama Riverpod state senkronize olmamış
+            _navigateTo(AppRoutes.onboarding);
+            return;
+          }
+        } catch (_) {}
+
+        if (mounted && !_navigated) {
+          _navigateTo(AppRoutes.onboarding);
+        }
       }
     } catch (e) {
-      debugPrint('[Splash] Initialization error: $e');
-      if (mounted) {
-        context.go(AppRoutes.onboarding);
+      debugPrint('[Splash] Error: $e');
+      if (mounted && !_navigated) {
+        _navigateTo(AppRoutes.onboarding);
       }
     }
+  }
+
+  void _navigateTo(String route) {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    context.go(route);
   }
 
   @override

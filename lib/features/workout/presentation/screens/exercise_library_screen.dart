@@ -175,6 +175,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    // Her girişte provider'ı invalidate et → loader her seferinde gözükür
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.invalidate(exerciseCatalogProvider);
+      }
+    });
   }
 
   @override
@@ -324,7 +330,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     final catalogAsync = ref.watch(exerciseCatalogProvider);
 
     // ── Loading state: Premium Glassmorphism loader göster ──
-    if (catalogAsync.isLoading) {
+    // isLoading (ilk yükleme) VEYA isRefreshing (invalidate sonrası)
+    if (catalogAsync.isLoading || catalogAsync.isRefreshing) {
       return const Scaffold(
         backgroundColor: Colors.black,
         body: JustPlusLoaderWidget(),

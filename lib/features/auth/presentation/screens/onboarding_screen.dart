@@ -5,23 +5,27 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/onboarding_constants.dart';
+import '../../../../shared/widgets/just_plus_loader_widget.dart';
+import '../providers/auth_provider.dart';
 import '../widgets/auth_bottom_sheet.dart';
 
 /// Premium onboarding ekranı.
 /// 3 sayfalık tam ekran görsel + gradient overlay + logo + CTA.
-class OnboardingScreen extends StatefulWidget {
+/// Login sırasında Glassmorphism loader gösterir.
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
   int _currentPage = 0;
 
@@ -42,8 +46,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Auth state'i dinle — loading sırasında loader göster
+    final authState = ref.watch(authControllerProvider);
     const items = OnboardingConstants.onboardingItems;
     final size = MediaQuery.of(context).size;
+
+    // ── Login sırasında (AuthStatus.loading) → Premium loader göster ──
+    if (authState.status == AuthStatus.loading) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: JustPlusLoaderWidget(),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
