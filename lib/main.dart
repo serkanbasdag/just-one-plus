@@ -56,11 +56,17 @@ Future<void> _bootstrapApp() async {
     debugPrint('🔐 Çevre değişkenleri yüklendi.');
 
     // ── Supabase istemcisini başlat ──
-    await Supabase.initialize(
-      url: EnvConfig.supabaseUrl,
-      anonKey: EnvConfig.supabaseAnonKey,
-    );
-    debugPrint('🚀 Supabase bağlantısı kuruldu.');
+    // Guard: Tekrar başlatma durumunda (kill → reopen) crash'ı önle.
+    try {
+      await Supabase.initialize(
+        url: EnvConfig.supabaseUrl,
+        anonKey: EnvConfig.supabaseAnonKey,
+      );
+      debugPrint('🚀 Supabase bağlantısı kuruldu.');
+    } catch (e) {
+      // Zaten başlatılmışsa devam et (kill → reopen senaryosu)
+      debugPrint('⚠️ Supabase init: $e (muhtemelen zaten başlatılmış)');
+    }
 
     // ══════════════════════════════════════════════════
     // BAŞARI: Normal uygulamayı başlat
