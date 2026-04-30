@@ -64,6 +64,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   bool _isEquipmentFilter = false;
   String _equipmentFilterName = '';
 
+  // ── Giriş Loader Gate ──
+  bool _isScreenReady = false;
+
   // ── Pagination (Level 2) ──
   final ScrollController _scrollController = ScrollController();
   final List<ExerciseModel> _displayedExercises = [];
@@ -176,6 +179,14 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+
+    // Ekrana her girişte loader göster, ardından 1 frame sonra içeriği çiz.
+    // Bu sayede ağır widget tree (atlas kartları) UI thread'i bloklamaz.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() => _isScreenReady = true);
+      }
+    });
   }
 
   @override
@@ -324,8 +335,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     // Supabase verisi geldiğinde ekranı yeniden çiz
     final catalogAsync = ref.watch(exerciseCatalogProvider);
 
-    // ── Loading state: Premium loader göster ──
-    if (catalogAsync.isLoading) {
+    // ── Loading state: Supabase verisi çekilirken VEYA ekran henüz hazır değilken ──
+    if (catalogAsync.isLoading || !_isScreenReady) {
       return const Scaffold(
         backgroundColor: Colors.black,
         body: JustPlusLoaderWidget(),

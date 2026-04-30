@@ -195,14 +195,13 @@ class _AuthBottomSheetContentState
                   height: 48,
                   child: TextButton(
                     onPressed: () async {
-                      // Hardcoded member login — await ile state güncellemesini bekle
+                      // ÖNCE bottom sheet'i kapat → loader görünür olsun
+                      Navigator.of(context).pop();
+                      // Sonra login — auth state loading → onboarding loader gösterir
                       await ref.read(authControllerProvider.notifier).login(
                         email: 'member@test.com',
                         password: '123456',
                       );
-                      if (!context.mounted) return;
-                      // Bottom sheet'i kapat — router redirect otomatik yönlendirir
-                      Navigator.of(context).pop();
                     },
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.grey,
@@ -336,15 +335,17 @@ class _AuthBottomSheetContentState
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(authControllerProvider.notifier).login(
-            email: _emailController.text.trim(),
-            password: _passwordController.text,
-          );
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
 
-      if (mounted) {
-        // Bottom sheet'i kapat — router redirect yönlendirmeyi halleder
-        Navigator.of(context).pop();
-      }
+      // ÖNCE bottom sheet'i kapat → onboarding'deki loader görünür olsun
+      if (mounted) Navigator.of(context).pop();
+
+      // Sonra login — auth state loading → onboarding loader gösterir
+      await ref.read(authControllerProvider.notifier).login(
+            email: email,
+            password: password,
+          );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
