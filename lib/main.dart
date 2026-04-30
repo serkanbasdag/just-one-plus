@@ -15,8 +15,12 @@ import 'app/app.dart';
 import 'core/config/env_config.dart';
 
 Future<void> main() async {
-  // Flutter engine'in başlatıldığından emin ol
-  WidgetsFlutterBinding.ensureInitialized();
+  // Flutter engine'in başlatıldığından emin ol (İLK SATIR — kritik)
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+
+  // iOS'ta ilk frame çizilene kadar native splash'ı tut
+  // (beyaz ekran flaşını önler)
+  binding.deferFirstFrame();
 
   // Türkçe tarih formatı locale verisini başlat
   await initializeDateFormatting('tr_TR', null);
@@ -53,6 +57,10 @@ Future<void> main() async {
 
   // Uygulama başladı log'u
   debugPrint('Just One+ başlatılıyor...');
+
+  // Tüm async başlatmalar tamamlandı — ilk frame'i serbest bırak
+  // (iOS beyaz ekran flaşını önleyen deferFirstFrame'in karşılığı)
+  binding.allowFirstFrame();
 
   // Uygulamayı başlat — ProviderScope ile sarmalanmış
   runApp(

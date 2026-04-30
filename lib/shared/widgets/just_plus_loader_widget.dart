@@ -30,18 +30,22 @@ class JustPlusLoaderWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // ── Katman 1: Apple-tarzı derin bulanıklık (Backdrop Blur) ──
+        // ── Katman 1: Güvenli arka plan (BackdropFilter'ın boş render tree'de
+        //    çökmesini önler — iOS GPU shader koruması) ──
         Positioned.fill(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
-            child: const SizedBox.expand(),
-          ),
+          child: Container(color: Colors.black),
         ),
 
-        // ── Katman 2: Şık karartı overlay ──
+        // ── Katman 2: Apple-tarzı derin bulanıklık (Backdrop Blur) ──
+        //    ClipRect ile sınırlandırılmış — raster thread güvenliği.
         Positioned.fill(
-          child: Container(
-            color: Colors.black.withOpacity(0.6),
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
+              child: Container(
+                color: Colors.black.withOpacity(0.6),
+              ),
+            ),
           ),
         ),
 

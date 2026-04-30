@@ -30,43 +30,46 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Bir frame sonra navigasyonu tetikle (build tamamlansın)
+    // İlk frame çizildikten sonra navigasyonu başlat
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initializeAndNavigate();
+      if (mounted) {
+        _initializeAndNavigate();
+      }
     });
   }
 
   Future<void> _initializeAndNavigate() async {
     try {
-      // ── Minimum splash süresi (animasyonun görünmesi için) ──
-      final minDelay = Future.delayed(const Duration(milliseconds: 1800));
-
-      // ── Supabase session kontrolü ──
-      final session = Supabase.instance.client.auth.currentSession;
-
-      // Minimum süreyi bekle (animasyon UX'i için)
-      await minDelay;
+      // ── 1. Minimum splash süresi — Premium animasyonun görünmesi için ──
+      await Future.delayed(const Duration(milliseconds: 1800));
 
       if (!mounted) return;
 
+      // ── 2. Supabase session kontrolü ──
+      Session? session;
+      try {
+        session = Supabase.instance.client.auth.currentSession;
+      } catch (e) {
+        debugPrint('[Splash] Supabase session check failed: $e');
+        session = null;
+      }
+
+      if (!mounted) return;
+
+      // ── 3. Auth state bazlı güvenli yönlendirme ──
       if (session != null) {
-        // Aktif oturum var → Auth state'i güncelle ve yönlendir
         final authState = ref.read(authControllerProvider);
 
         if (authState.status == AuthStatus.authenticated) {
-          // Zaten authenticated → rol bazlı yönlendir
           if (authState.role == 'trainer') {
             context.go(AppRoutes.trainerDashboard);
           } else {
             context.go(AppRoutes.memberHome);
           }
         } else {
-          // Session var ama auth state henüz senkronize olmamış
-          // → Onboarding'e yönlendir (kullanıcı tekrar login yapacak)
           context.go(AppRoutes.onboarding);
         }
       } else {
-        // Oturum yok → Onboarding ekranına git
         context.go(AppRoutes.onboarding);
       }
     } catch (e) {
