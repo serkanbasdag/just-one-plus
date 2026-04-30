@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/screens/onboarding_screen.dart';
+import '../features/splash/presentation/screens/splash_screen.dart';
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../features/member/presentation/screens/member_home_screen.dart';
 import '../features/workout/presentation/screens/active_workout_screen.dart';
@@ -40,7 +41,8 @@ import '../features/home/presentation/screens/article_detail_screen.dart';
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
 abstract final class AppRoutes {
-  static const String onboarding = '/';
+  static const String splash = '/';
+  static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
@@ -106,7 +108,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.read(_authRouterNotifierProvider);
 
   return GoRouter(
-    initialLocation: AppRoutes.onboarding,
+    initialLocation: AppRoutes.splash,
     debugLogDiagnostics: true,
     refreshListenable: notifier,
 
@@ -115,6 +117,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final authState = notifier.state;
       final isAuthenticated = authState.status == AuthStatus.authenticated;
       final currentPath = state.matchedLocation;
+
+      // Splash ekranına müdahale etme — kendi navigasyonunu yönetir
+      if (currentPath == AppRoutes.splash) {
+        return null;
+      }
 
       // Giriş yapılmışsa → rolüne göre yönlendir
       if (isAuthenticated) {
@@ -132,6 +139,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Giriş yapılmamışsa → korumalı sayfalara erişimi engelle
       final publicRoutes = [
+        AppRoutes.splash,
         AppRoutes.onboarding,
         AppRoutes.login,
         AppRoutes.register,
@@ -145,7 +153,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     },
 
     routes: [
-      // ── Onboarding — Başlangıç ekranı ──
+      // ── Splash — Uygulama başlangıç & Auth kontrol ekranı ──
+      GoRoute(
+        path: AppRoutes.splash,
+        name: 'splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+
+      // ── Onboarding — Login ekranı ──
       GoRoute(
         path: AppRoutes.onboarding,
         name: 'onboarding',
