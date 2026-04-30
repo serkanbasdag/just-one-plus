@@ -153,13 +153,12 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
                 )
               : Padding(
                   key: const ValueKey('logo'),
-                  padding: const EdgeInsets.all(2),
+                  padding: EdgeInsets.zero,
                   child: Image.asset(
                     'assets/images/logo.png',
-                    width: 80,
-                    height: 80,
+                    width: 64,
+                    height: 64,
                     fit: BoxFit.contain,
-                    color: Colors.white,
                   ),
                 ),
         ),

@@ -116,11 +116,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       _selectedFilters.isEmpty && !_showFavorites && !_isEquipmentFilter && _searchQuery.isEmpty;
 
   /// Egzersiz veri kaynağı: Supabase başarılıysa onu, değilse mock kullan.
+  /// Loading sırasında boş liste döner — build() zaten loader gösterir.
   List<ExerciseModel> get _exerciseSource {
     final catalogAsync = ref.read(exerciseCatalogProvider);
     return catalogAsync.when(
       data: (list) => list.isNotEmpty ? list : MockWorkoutData.exercises.toList(),
-      loading: () => MockWorkoutData.exercises.toList(),
+      loading: () => <ExerciseModel>[],
       error: (_, __) => MockWorkoutData.exercises.toList(),
     );
   }
@@ -175,12 +176,6 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    // Her girişte provider'ı invalidate et → loader her seferinde gözükür
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.invalidate(exerciseCatalogProvider);
-      }
-    });
   }
 
   @override
@@ -329,9 +324,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     // Supabase verisi geldiğinde ekranı yeniden çiz
     final catalogAsync = ref.watch(exerciseCatalogProvider);
 
-    // ── Loading state: Premium Glassmorphism loader göster ──
-    // isLoading (ilk yükleme) VEYA isRefreshing (invalidate sonrası)
-    if (catalogAsync.isLoading || catalogAsync.isRefreshing) {
+    // ── Loading state: Premium loader göster ──
+    if (catalogAsync.isLoading) {
       return const Scaffold(
         backgroundColor: Colors.black,
         body: JustPlusLoaderWidget(),
