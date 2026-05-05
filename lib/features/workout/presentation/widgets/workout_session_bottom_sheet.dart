@@ -12,7 +12,8 @@ import '../../../../core/presentation/widgets/cached_image.dart';
 
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/workout_session_model.dart';
-import '../../data/mock_workout_data.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/repositories/workout_repository.dart';
 import '../widgets/data_entry_drawer.dart';
 
 /// BottomSheet sonucu — ya değer girişi ya da alternatif seçimi.
@@ -53,7 +54,7 @@ Future<WorkoutSessionSheetResult?> showWorkoutSessionBottomSheet(
   );
 }
 
-class _WorkoutSessionSheet extends StatefulWidget {
+class _WorkoutSessionSheet extends ConsumerStatefulWidget {
   final ExerciseWithSets exerciseWithSets;
   final ExerciseEntryResult? initialData;
 
@@ -63,10 +64,10 @@ class _WorkoutSessionSheet extends StatefulWidget {
   });
 
   @override
-  State<_WorkoutSessionSheet> createState() => _WorkoutSessionSheetState();
+  ConsumerState<_WorkoutSessionSheet> createState() => _WorkoutSessionSheetState();
 }
 
-class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
+class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
@@ -79,7 +80,8 @@ class _WorkoutSessionSheetState extends State<_WorkoutSessionSheet>
 
   /// Aynı kas grubunu hedefleyen alternatif egzersizler.
   List<ExerciseModel> get _alternatives {
-    return MockWorkoutData.exercises
+    final catalog = ref.read(exerciseCatalogProvider).valueOrNull ?? [];
+    return catalog
         .where((e) =>
             e.target == _exercise.target &&
             e.id != _exercise.id)

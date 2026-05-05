@@ -5,11 +5,12 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
-import '../../data/mock_workout_data.dart';
+import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
 
@@ -26,15 +27,15 @@ Future<ExerciseModel?> showExerciseSelectionSheet(BuildContext context) {
   );
 }
 
-class _ExerciseSelectionSheet extends StatefulWidget {
+class _ExerciseSelectionSheet extends ConsumerStatefulWidget {
   const _ExerciseSelectionSheet();
 
   @override
-  State<_ExerciseSelectionSheet> createState() =>
+  ConsumerState<_ExerciseSelectionSheet> createState() =>
       _ExerciseSelectionSheetState();
 }
 
-class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
+class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String? _selectedMuscle;
@@ -82,7 +83,8 @@ class _ExerciseSelectionSheetState extends State<_ExerciseSelectionSheet> {
   ];
 
   List<ExerciseModel> get _filteredExercises {
-    return MockWorkoutData.exercises.where((e) {
+    final catalog = ref.read(exerciseCatalogProvider).valueOrNull ?? [];
+    return catalog.where((e) {
       // Arama filtresi
       if (_searchQuery.isNotEmpty &&
           !e.name.toLowerCase().contains(_searchQuery.toLowerCase()) &&

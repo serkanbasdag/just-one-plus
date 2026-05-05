@@ -19,7 +19,6 @@ import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/equipment_model.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
-import '../../data/mock_workout_data.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
@@ -137,9 +136,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   List<ExerciseModel> get _exerciseSource {
     final catalogAsync = ref.read(exerciseCatalogProvider);
     return catalogAsync.when(
-      data: (list) => list.isNotEmpty ? list : MockWorkoutData.exercises.toList(),
+      data: (list) => list,
       loading: () => <ExerciseModel>[],
-      error: (_, __) => MockWorkoutData.exercises.toList(),
+      error: (_, __) => <ExerciseModel>[],
     );
   }
 
@@ -158,7 +157,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     }
 
     if (_isEquipmentFilter && _equipmentFilterName.isNotEmpty) {
-      final eq = MockWorkoutData.equipments
+      final eqList = ref.read(equipmentListProvider);
+      final eq = eqList
           .where((e) => e.name == _equipmentFilterName)
           .firstOrNull;
       if (eq != null) {
@@ -182,7 +182,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     if (_showFavorites) {
       list = list
           .where(
-              (e) => MockWorkoutData.favoriteExerciseIds.contains(e.id))
+              (e) => ref.read(favoriteExerciseIdsProvider).contains(e.id))
           .toList();
     }
 
@@ -292,12 +292,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
   void _toggleFavorite(ExerciseModel exercise) {
     setState(() {
-      if (MockWorkoutData.favoriteExerciseIds.contains(exercise.id)) {
-        MockWorkoutData.favoriteExerciseIds.remove(exercise.id);
+      if (ref.read(favoriteExerciseIdsProvider).contains(exercise.id)) {
+        ref.read(favoriteExerciseIdsProvider.notifier).update((s) => {...s}..remove(exercise.id));
         _showSnackBar(
             '${exercise.name} favorilerden çıkarıldı', Icons.heart_broken_rounded);
       } else {
-        MockWorkoutData.favoriteExerciseIds.add(exercise.id);
+        ref.read(favoriteExerciseIdsProvider.notifier).update((s) => {...s, exercise.id});
         _showSnackBar(
             '${exercise.name} favorilere eklendi', Icons.favorite_rounded);
       }
@@ -675,7 +675,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           sliver: SliverGrid(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
-                final eq = MockWorkoutData.equipments[index];
+                final eq = ref.read(equipmentListProvider)[index];
                 final count = _exerciseSource
                     .where((e) => e.equipment == eq.filterKey)
                     .length;
@@ -685,7 +685,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   onTap: () => _selectEquipment(eq),
                 );
               },
-              childCount: MockWorkoutData.equipments.length,
+              childCount: ref.read(equipmentListProvider).length,
             ),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
@@ -752,7 +752,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
         final exercise = _displayedExercises[index];
         final isFav =
-            MockWorkoutData.favoriteExerciseIds.contains(exercise.id);
+            ref.read(favoriteExerciseIdsProvider).contains(exercise.id);
 
         return _ExerciseAtlasCard(
           exercise: exercise,

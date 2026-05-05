@@ -13,18 +13,20 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
-import '../../data/mock_workout_data.dart';
-import '../../domain/models/workout_session_model.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/repositories/workout_repository.dart';
+import '../../data/models/workout_model.dart';
 
 /// Premium Antrenman Ana Ekranı.
-class WorkoutScreen extends StatefulWidget {
+class WorkoutScreen extends ConsumerStatefulWidget {
   const WorkoutScreen({super.key});
 
   @override
-  State<WorkoutScreen> createState() => _WorkoutScreenState();
+  ConsumerState<WorkoutScreen> createState() => _WorkoutScreenState();
 }
 
-class _WorkoutScreenState extends State<WorkoutScreen> {
+class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
   // ── 4'lü Aksiyon Grid Verisi ──
   static const List<Map<String, dynamic>> _actionGridItems = [
     {
@@ -292,68 +294,79 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildTop10Section() {
-    const workouts = MockWorkoutData.top10Workouts;
+    final top10Async = ref.watch(top10WorkoutsProvider);
 
-    return Container(
-      width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(20, 32, 0, 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'TOP 10 ANTRENMAN',
-            style: GoogleFonts.outfit(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: Colors.grey[900],
-              letterSpacing: 1.5,
-            ),
+    return top10Async.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (workouts) {
+        if (workouts.isEmpty) return const SizedBox.shrink();
+
+        return Container(
+          width: double.infinity,
+          color: Colors.white,
+          padding: const EdgeInsets.fromLTRB(20, 32, 0, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'TOP 10 ANTRENMAN',
+                style: GoogleFonts.outfit(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.grey[900],
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 220,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.only(right: 20),
+                  itemCount: workouts.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    final workout = workouts[index];
+                    return _buildTop10CardFromModel(
+                        rank: index + 1, workout: workout);
+                  },
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 220,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(right: 20),
-              itemCount: workouts.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final workout = workouts[index];
-                return _buildTop10Card(rank: index + 1, workout: workout);
-              },
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildTop10Card({
+  /// Supabase WorkoutModel'den Top10 kartı oluşturur.
+  Widget _buildTop10CardFromModel({
     required int rank,
-    required WorkoutSessionModel workout,
+    required WorkoutModel workout,
   }) {
     return GestureDetector(
       onTap: () {
-        final workoutMap = workout.toJson();
-        context.push(AppRoutes.workoutDetail, extra: workoutMap);
+        context.push(AppRoutes.workoutDetail, extra: workout.toMap());
       },
       child: Container(
         width: 170,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           image: DecorationImage(
-            image: AssetImage(workout.imageAsset ?? 'assets/images/bg1.jpg'),
+            image: (workout.thumbnailUrl != null && workout.thumbnailUrl!.isNotEmpty)
+                ? NetworkImage(workout.thumbnailUrl!) as ImageProvider
+                : const AssetImage('assets/images/bg1.jpg'),
             fit: BoxFit.cover,
             colorFilter: ColorFilter.mode(
-              Colors.black.withOpacity(0.25),
+              Colors.black.withValues(alpha: 0.25),
               BlendMode.darken,
             ),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.15),
+              color: Colors.black.withValues(alpha: 0.15),
               blurRadius: 16,
               spreadRadius: 0,
               offset: const Offset(0, 6),
@@ -368,8 +381,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               end: Alignment.bottomCenter,
               colors: [
                 Colors.transparent,
-                Colors.black.withOpacity(0.4),
-                Colors.black.withOpacity(0.88),
+                Colors.black.withValues(alpha: 0.4),
+                Colors.black.withValues(alpha: 0.88),
               ],
               stops: const [0.25, 0.55, 1.0],
             ),
@@ -384,7 +397,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   style: GoogleFonts.outfit(
                     fontSize: 72,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     height: 1.0,
                   ),
                 ),
@@ -410,11 +423,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      workout.subtitle ?? '${workout.estimatedMinutes} dk',
+                      '${workout.durationMinutes ?? 30} dk',
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        color: AppColors.primary.withOpacity(0.7),
+                        color: AppColors.primary.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -426,6 +439,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       ),
     );
   }
+
+  // _buildTop10Card kaldırıldı — artık _buildTop10CardFromModel kullanılıyor
 
   // ═══════════════════════════════════════════════════
   // EGZERSİZ KÜTÜPHANESİ — Full-width premium kart

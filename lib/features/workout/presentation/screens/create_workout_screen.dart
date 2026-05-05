@@ -16,7 +16,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
-import '../../data/mock_workout_data.dart';
+// Mock data kaldırıldı — Supabase entegrasyonu bekliyor
 import '../../domain/models/exercise_model.dart';
 import '../widgets/data_entry_drawer.dart';
 import '../widgets/rest_entry_drawer.dart';
@@ -318,12 +318,11 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
 
     if (widget.isEditMode && widget.existingWorkout != null) {
       // Edit modunda mevcut veriyi güncelle
-      final idx = MockWorkoutData.myWorkouts.indexOf(widget.existingWorkout!);
-      if (idx != -1) {
-        MockWorkoutData.myWorkouts[idx] = workoutData;
-      }
+      // TODO: Supabase update — edit modu
+      debugPrint('[CreateWorkout] Edit mode — Supabase entegrasyonu bekliyor');
     } else {
-      MockWorkoutData.myWorkouts.add(workoutData);
+      // TODO: Supabase insert — yeni antrenman
+      debugPrint('[CreateWorkout] Insert — Supabase entegrasyonu bekliyor');
     }
 
     // Başarı bildirimi

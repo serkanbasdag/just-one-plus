@@ -10,9 +10,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../shared/widgets/just_plus_loader_widget.dart';
 
 import '../../../../core/presentation/widgets/cached_image.dart';
-import '../../data/mock_workout_data.dart';
-import '../../data/models/workout_exercise_model.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../../data/models/workout_exercise_model.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
 import 'exercise_detail_screen.dart';
@@ -34,7 +33,7 @@ class WorkoutSeriesScreen extends ConsumerWidget {
     if (_workoutId != null && _workoutId!.isNotEmpty) {
       return _buildWithSupabase(context, ref);
     }
-    return _buildWithMockData(context);
+    return _buildWithMockData(context, ref);
   }
 
   // ═══════════════════════════════════════════════════
@@ -234,7 +233,7 @@ class WorkoutSeriesScreen extends ConsumerWidget {
   // MOCK DATA FALLBACK — Eski map formatı
   // ═══════════════════════════════════════════════════
 
-  Widget _buildWithMockData(BuildContext context) {
+  Widget _buildWithMockData(BuildContext context, WidgetRef ref) {
     final exercises = workout['exercises'] as List<dynamic>? ?? [];
     final exerciseCount =
         exercises.where((e) => e['type'] == 'exercise').length;
@@ -252,20 +251,21 @@ class WorkoutSeriesScreen extends ConsumerWidget {
                 final item = exercises[index];
                 final type = item['type'] as String? ?? '';
                 if (type == 'rest') return _buildRestSeparatorMock(item);
-                return _buildExerciseCardMock(context, item, index);
+                return _buildExerciseCardMock(context, ref, item, index);
               },
             ),
     );
   }
 
   Widget _buildExerciseCardMock(
-      BuildContext context, Map<String, dynamic> item, int index) {
+      BuildContext context, WidgetRef ref, Map<String, dynamic> item, int index) {
     final exerciseName = item['exerciseName'] as String? ?? 'Egzersiz';
     final targetKey = item['target'] as String? ?? '';
     final equipment = item['equipment'] as String? ?? '';
     final summary = item['summary'] as String? ?? '';
 
-    final matchingExercise = MockWorkoutData.exercises
+    final catalog = ref.read(exerciseCatalogProvider).valueOrNull ?? [];
+    final matchingExercise = catalog
         .where((e) => e.name == exerciseName)
         .toList();
 

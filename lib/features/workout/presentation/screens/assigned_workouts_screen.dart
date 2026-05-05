@@ -8,14 +8,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../data/mock_workout_data.dart';
+// Mock data kaldırıldı — Supabase entegrasyonu bekliyor
 import '../../domain/models/workout_session_model.dart';
 import '../../../../shared/widgets/workout_routine_card.dart';
 import '../screens/workout_detail_screen.dart';
 
 /// Kullanıcıya atanmış antrenmanları listeleyen ekran.
 ///
-/// Mock veriler `MockWorkoutData.getAssignedWorkouts()` ile çekilir.
+/// Supabase entegrasyonu bekliyor.
 /// İleride Supabase entegrasyonunda sadece servis katmanı değişir.
 class AssignedWorkoutsScreen extends StatefulWidget {
   const AssignedWorkoutsScreen({super.key});
@@ -30,13 +30,13 @@ class _AssignedWorkoutsScreenState extends State<AssignedWorkoutsScreen> {
   @override
   void initState() {
     super.initState();
-    _assignedFuture = MockWorkoutData.getAssignedWorkouts();
+    _assignedFuture = Future.value([]); // Supabase entegrasyonu bekliyor
   }
 
   /// Veriyi yeniden yükler (geri dönüşte badge güncellemesi için).
   void _refreshData() {
     setState(() {
-      _assignedFuture = MockWorkoutData.getAssignedWorkouts();
+      _assignedFuture = Future.value([]); // Supabase entegrasyonu bekliyor
     });
   }
 
@@ -149,7 +149,7 @@ class _AssignedWorkoutsScreenState extends State<AssignedWorkoutsScreen> {
   Future<void> _onWorkoutTap(WorkoutSessionModel workout) async {
     // Okunmamışsa → okundu olarak işaretle
     if (!workout.isRead) {
-      await MockWorkoutData.markWorkoutAsRead(workout.id);
+      // Supabase entegrasyonu bekliyor — markWorkoutAsRead
     }
 
     if (!mounted) return;

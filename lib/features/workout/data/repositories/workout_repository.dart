@@ -1,13 +1,13 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Workout Repository (Supabase)
-// SDK korumalı — DDC TypeError graceful catch.
+// Strict Supabase — TEK veri kaynağı.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/models/exercise_model.dart';
-import '../mock_workout_data.dart';
+import '../../domain/models/equipment_model.dart';
 import '../models/workout_model.dart';
 import '../models/workout_exercise_model.dart';
 
@@ -32,12 +32,10 @@ class WorkoutRepository {
           .map((json) => WorkoutModel.fromMap(json as Map<String, dynamic>))
           .toList();
     } on TypeError catch (e) {
-      // ignore: avoid_print
-      print('[Top10] DDC TypeError: $e');
+      debugPrint('[Top10] DDC TypeError: $e');
       return [];
     } catch (e) {
-      // ignore: avoid_print
-      print('[Top10] error: $e');
+      debugPrint('[Top10] error: $e');
       return [];
     }
   }
@@ -55,12 +53,10 @@ class WorkoutRepository {
           .map((json) => WorkoutModel.fromMap(json as Map<String, dynamic>))
           .toList();
     } on TypeError catch (e) {
-      // ignore: avoid_print
-      print('[Workouts] DDC TypeError: $e');
+      debugPrint('[Workouts] DDC TypeError: $e');
       return [];
     } catch (e) {
-      // ignore: avoid_print
-      print('[Workouts] error: $e');
+      debugPrint('[Workouts] error: $e');
       return [];
     }
   }
@@ -77,12 +73,10 @@ class WorkoutRepository {
       if (response == null) return null;
       return WorkoutModel.fromMap(response);
     } on TypeError catch (e) {
-      // ignore: avoid_print
-      print('[Workouts] DDC TypeError getWorkoutById: $e');
+      debugPrint('[Workouts] DDC TypeError getWorkoutById: $e');
       return null;
     } catch (e) {
-      // ignore: avoid_print
-      print('[Workouts] getWorkoutById error: $e');
+      debugPrint('[Workouts] getWorkoutById error: $e');
       return null;
     }
   }
@@ -102,12 +96,10 @@ class WorkoutRepository {
       }
       return null;
     } on TypeError catch (e) {
-      // ignore: avoid_print
-      print('[WOTD] DDC TypeError: $e');
+      debugPrint('[WOTD] DDC TypeError: $e');
       return null;
     } catch (e) {
-      // ignore: avoid_print
-      print('[WOTD] error: $e');
+      debugPrint('[WOTD] error: $e');
       return null;
     }
   }
@@ -127,18 +119,15 @@ class WorkoutRepository {
               WorkoutExerciseModel.fromMap(json as Map<String, dynamic>))
           .toList();
     } on TypeError catch (e) {
-      // ignore: avoid_print
-      print('[Exercises] DDC TypeError: $e');
+      debugPrint('[Exercises] DDC TypeError: $e');
       return [];
     } catch (e) {
-      // ignore: avoid_print
-      print('[Exercises] error: $e');
+      debugPrint('[Exercises] error: $e');
       return [];
     }
   }
 
   /// Tüm egzersiz kataloğunu Supabase'den çeker.
-  /// Kütüphane ekranı bu metodu kullanır.
   Future<List<ExerciseModel>> getAllExercises() async {
     try {
       final List<dynamic> response = await _client
@@ -146,18 +135,9 @@ class WorkoutRepository {
           .select()
           .order('name', ascending: true);
 
-      final exercises = response
+      return response
           .map((json) => ExerciseModel.fromJson(json as Map<String, dynamic>))
           .toList();
-
-      // Debug: İlk 3 egzersizin görsel URL'lerini logla
-      for (final ex in exercises.take(3)) {
-        debugPrint(
-          '[ExerciseCatalog] ${ex.name} | thumbnail: ${ex.thumbnailUrl} | gif: ${ex.gifUrl} | safe: ${ex.safeImageUrl}',
-        );
-      }
-
-      return exercises;
     } on TypeError catch (e) {
       debugPrint('[ExerciseCatalog] DDC TypeError: $e');
       return [];
@@ -184,6 +164,29 @@ class WorkoutRepository {
     } catch (e) {
       debugPrint('[ExerciseCatalog] getExerciseById error: $e');
       return null;
+    }
+  }
+
+  /// Aynı hedef kasa sahip alternatif egzersizleri Supabase'den çeker.
+  Future<List<ExerciseModel>> getAlternativeExercises(
+      String target, String excludeId) async {
+    try {
+      final List<dynamic> response = await _client
+          .from('exercises')
+          .select()
+          .eq('target', target)
+          .neq('id', excludeId)
+          .limit(6);
+
+      return response
+          .map((json) => ExerciseModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } on TypeError catch (e) {
+      debugPrint('[Alternatives] DDC TypeError: $e');
+      return [];
+    } catch (e) {
+      debugPrint('[Alternatives] error: $e');
+      return [];
     }
   }
 }
@@ -227,12 +230,10 @@ final exerciseCatalogProvider = FutureProvider<List<ExerciseModel>>((ref) {
   return repository.getAllExercises();
 });
 
-/// ── Tek Egzersiz Detayı (ID bazlı) ─────────────────────────
-/// ExerciseDetailScreen bu provider'ı kullanır.
-/// Supabase → Mock fallback zinciri ile TAM model döner.
+/// ── Tek Egzersiz Detayı (ID bazlı) — SADECE Supabase ────────
 final exerciseByIdProvider =
     FutureProvider.family<ExerciseModel?, String>((ref, exerciseId) async {
-  // 1) Supabase catalog cache'ten bul (önce cache'e bak)
+  // 1) Catalog cache'ten bul (zaten yüklüyse ağ isteği atma)
   final catalogAsync = ref.read(exerciseCatalogProvider);
   final catalog = catalogAsync.valueOrNull;
   if (catalog != null) {
@@ -242,14 +243,37 @@ final exerciseByIdProvider =
 
   // 2) Supabase'den tekil çek
   final repository = ref.read(workoutRepositoryProvider);
-  final fromSupabase = await repository.getExerciseById(exerciseId);
-  if (fromSupabase != null) return fromSupabase;
-
-  // 3) Mock fallback
-  final mockMatch = MockWorkoutData.exercises
-      .where((e) => e.id == exerciseId)
-      .toList();
-  if (mockMatch.isNotEmpty) return mockMatch.first;
-
-  return null;
+  return repository.getExerciseById(exerciseId);
 });
+
+/// ── Alternatif Egzersizler (Supabase) ────────────────────────
+final alternativeExercisesProvider = FutureProvider.family<
+    List<ExerciseModel>, ({String target, String excludeId})>(
+    (ref, params) async {
+  final repository = ref.read(workoutRepositoryProvider);
+  return repository.getAlternativeExercises(params.target, params.excludeId);
+});
+
+/// ── Ekipman Listesi — Catalog'dan DISTINCT türetilir ────────
+final equipmentListProvider = Provider<List<EquipmentModel>>((ref) {
+  final catalog = ref.watch(exerciseCatalogProvider).valueOrNull ?? [];
+  final uniqueEquipments = <String>{};
+  final result = <EquipmentModel>[];
+  for (final ex in catalog) {
+    if (ex.equipment.isNotEmpty && uniqueEquipments.add(ex.equipment)) {
+      result.add(EquipmentModel(
+        id: 'eq-${uniqueEquipments.length}',
+        name: ex.equipment,
+        filterKey: ex.equipment,
+      ));
+    }
+  }
+  result.sort((a, b) => a.name.compareTo(b.name));
+  return result;
+});
+
+/// ── Favori Egzersiz ID'leri (In-memory geçici) ────────────
+final favoriteExerciseIdsProvider = StateProvider<Set<String>>((ref) => {});
+
+/// ── Favori Antrenman İsimleri (In-memory geçici) ──────────
+final favoriteWorkoutNamesProvider = StateProvider<Set<String>>((ref) => {});

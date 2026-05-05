@@ -14,7 +14,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
 import '../../../../shared/widgets/workout_routine_card.dart';
-import '../../data/mock_workout_data.dart';
+import '../../data/repositories/workout_repository.dart';
 import 'create_workout_screen.dart';
 import 'workout_detail_screen.dart';
 
@@ -61,7 +61,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
             ),
             const SizedBox(height: 16),
             // ── Arama Çubuğu (Sadece Antrenman sekmesinde göster) ──
-            if (_selectedTab == 0 && MockWorkoutData.myWorkouts.isNotEmpty)
+            if (_selectedTab == 0 && false) // Supabase entegrasyonu bekliyor
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: _buildSearchBar(),
@@ -149,7 +149,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   // ═══════════════════════════════════════════════════
 
   Widget _buildAntrenmanTab() {
-    final workouts = MockWorkoutData.myWorkouts;
+    final workouts = <Map<String, dynamic>>[]; // Supabase entegrasyonu bekliyor
 
     if (workouts.isEmpty) {
       return _buildEmptyState();
@@ -253,7 +253,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                       exerciseCount: exerciseCount > 0 ? exerciseCount : null,
                       typeLabel: typeLabel,
                       typeIcon: typeIcon,
-                      isFavorited: MockWorkoutData.favoriteWorkoutNames.contains(name),
+                      isFavorited: false, // Supabase entegrasyonu bekliyor
                       showFavoriteButton: true,
                       onFavoriteTap: () => _toggleWorkoutFavorite(name),
                       onTap: () {
@@ -379,11 +379,10 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
 
   void _toggleWorkoutFavorite(String workoutName) {
     setState(() {
-      if (MockWorkoutData.favoriteWorkoutNames.contains(workoutName)) {
-        MockWorkoutData.favoriteWorkoutNames.remove(workoutName);
+      // Supabase entegrasyonu bekliyor — şimdilik toggle UI
+      if (false) {
         _showFavSnackBar('Favorilerden çıkarıldı', Icons.heart_broken_rounded);
       } else {
-        MockWorkoutData.favoriteWorkoutNames.add(workoutName);
         _showFavSnackBar('Favorilere eklendi', Icons.favorite_rounded);
       }
     });
@@ -437,7 +436,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
       primaryButtonText: 'SİL',
       onPrimaryPressed: () {
         setState(() {
-          MockWorkoutData.myWorkouts.remove(workout);
+          // Supabase entegrasyonu bekliyor
         });
         _showFavSnackBar('$name silindi', Icons.delete_outline_rounded);
       },

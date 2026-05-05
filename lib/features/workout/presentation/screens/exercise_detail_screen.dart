@@ -8,15 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
+// fl_chart ve intl kaldırıldı — Geçmiş modülü Supabase entegrasyonu bekliyor
 
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../../../shared/widgets/just_plus_loader_widget.dart';
 import '../../domain/models/exercise_model.dart';
-import '../../domain/models/exercise_history_model.dart';
 import '../../domain/models/muscle_mapper.dart';
-import '../../data/mock_workout_data.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/mini_exercise_atlas_card.dart';
@@ -45,7 +42,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   bool _showGif = false;
 
   /// Hangi grafiğin çizileceğini belirler: 'Weight', 'Volume', '1RM'
-  String _selectedMetric = '1RM';
+  // _selectedMetric kaldırıldı — geçmiş modülü Supabase entegrasyonu bekliyor
 
   /// Tek kaynak (Single Source of Truth): provider'dan veya optimistic initial
   ExerciseModel? get _resolvedExercise {
@@ -60,9 +57,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
     equipment: '',
   );
 
-  /// Egzersiz geçmiş verisi
-  List<ExerciseHistory> get _historyData =>
-      MockWorkoutData.getHistoryForExercise(_ex.id);
+  // Egzersiz geçmiş verisi — Supabase entegrasyonu bekliyor
+  // Şimdilik boş liste döner, UI zaten isEmpty kontrolü yapıyor.
 
   /// Ekipman ikonları
   IconData get _equipmentIcon {
@@ -483,11 +479,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
           const SizedBox(height: 16),
           _buildTargetMuscleVisual(),
 
-          // ── GEÇMİŞ MODÜLÜ ──
-          if (_historyData.isNotEmpty) ...[
-            const SizedBox(height: 36),
-            _buildHistorySection(),
-          ],
+          // ── GEÇMİŞ MODÜLÜ — Supabase entegrasyonu bekliyor ──
 
           // ── ALTERNATİF EGZERSİZLER (fallback destekli) ──
           const SizedBox(height: 36),
@@ -618,155 +610,68 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   // GEÇMİŞ MODÜLÜ — Metrik Kutucuklar + Grafik
   // ═══════════════════════════════════════════════════
 
-  Widget _buildHistorySection() {
-    final history = _historyData;
-
-    // En iyi değerleri hesapla
-    final bestWeight = history
-        .map((e) => e.maxWeight)
-        .reduce((a, b) => a > b ? a : b);
-    final bestVolume = history
-        .map((e) => e.maxVolume)
-        .reduce((a, b) => a > b ? a : b);
-    final best1RM = history
-        .map((e) => e.calculated1RM)
-        .reduce((a, b) => a > b ? a : b);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Başlık ──
-        Text(
-          'GEÇMİŞ',
-          style: GoogleFonts.inter(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Colors.grey.shade400,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // ── 3'lü Kutucuklar ──
-        Row(
-          children: [
-            Expanded(
-              child: _buildMetricTile(
-                title: 'Maks. Ağırlık',
-                value: '${bestWeight.toStringAsFixed(1)} kg',
-                metricKey: 'Weight',
-                helpText:
-                    'İlgili egzersizi yaparken kaldırdığın en yüksek ağırlığı gösterir.',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildMetricTile(
-                title: 'Maks. Hacim',
-                value: '${bestVolume.toStringAsFixed(0)} kg',
-                metricKey: 'Volume',
-                helpText:
-                    'Bir sette kaldırdığın toplam ağırlığı ifade eder. Bu değer, kaldırılan ağırlığın tekrar sayısı ile çarpılmasıyla hesaplanır.',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildMetricTile(
-                title: 'En İyi 1RM',
-                value: '${best1RM.toStringAsFixed(1)} kg',
-                metricKey: '1RM',
-                helpText:
-                    'Tek tekrar maksimum (1RM), tek seferde kaldırabileceğin en yüksek ağırlığı gösterir. Epley formülü ile hesaplanarak gerçek maksimum gücünü yansıtır.',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // ── Alt başlık ──
-        Text(
-          'Son 3 Ay',
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey.shade400,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // ── Grafik ──
-        _buildLineChart(),
-      ],
-    );
-  }
+  
 
   // ═══════════════════════════════════════════════════
   // ALTERNATİF EGZERSİZLER — Yatay Kaydırmalı Atlas Kartları
   // ═══════════════════════════════════════════════════
 
   Widget _buildAlternativesSection() {
-    List<ExerciseModel> alternatives = [];
+    if (_ex.target.isEmpty) return const SizedBox.shrink();
 
-    // ADIM 1: Manuel ilişkiler (alternativeExerciseIds)
-    if (_ex.alternativeExerciseIds.isNotEmpty) {
-      alternatives = _ex.alternativeExerciseIds
-          .map((id) => MockWorkoutData.exercises
-              .cast<ExerciseModel?>()
-              .firstWhere((e) => e!.id == id, orElse: () => null))
-          .whereType<ExerciseModel>()
-          .toList();
-    }
+    final alternativesAsync = ref.watch(
+      alternativeExercisesProvider(
+        (target: _ex.target, excludeId: _ex.id),
+      ),
+    );
 
-    // ADIM 2: Fallback — aynı target kasına sahip rastgele 5 egzersiz
-    if (alternatives.isEmpty) {
-      final sameTarget = MockWorkoutData.exercises
-          .where((e) => e.target == _ex.target && e.id != _ex.id)
-          .toList();
-      sameTarget.shuffle();
-      alternatives = sameTarget.take(5).toList();
-    }
+    return alternativesAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (alternatives) {
+        if (alternatives.isEmpty) return const SizedBox.shrink();
 
-    if (alternatives.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'ALTERNATİF EGZERSİZLER',
-          style: GoogleFonts.inter(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Colors.grey.shade400,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 14),
-        SizedBox(
-          height: 190,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: alternatives.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (context, index) {
-              final alt = alternatives[index];
-              return MiniExerciseAtlasCard(
-                exercise: alt,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ExerciseDetailScreen(
-                        exerciseId: alt.id,
-                        initialExercise: alt,
-                      ),
-                    ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ALTERNATİF EGZERSİZLER',
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Colors.grey.shade400,
+                letterSpacing: 1.5,
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 190,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                itemCount: alternatives.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final alt = alternatives[index];
+                  return MiniExerciseAtlasCard(
+                    exercise: alt,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ExerciseDetailScreen(
+                            exerciseId: alt.id,
+                            initialExercise: alt,
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
-              );
-            },
-          ),
-        ),
-      ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -829,85 +734,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   // METRİK KUTUCUĞU (GestureDetector + Animasyonlu Çerçeve)
   // ═══════════════════════════════════════════════════
 
-  Widget _buildMetricTile({
-    required String title,
-    required String value,
-    required String metricKey,
-    required String helpText,
-  }) {
-    final isSelected = _selectedMetric == metricKey;
-
-    return GestureDetector(
-      onTap: () => setState(() => _selectedMetric = metricKey),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.grey.shade50 : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected ? Colors.black : Colors.grey.shade200,
-            width: isSelected ? 2 : 1,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : [],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Başlık + Yardım ikonu
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? Colors.black87
-                          : Colors.grey.shade400,
-                      letterSpacing: 0.5,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => _showHelpBottomSheet(title, helpText),
-                  child: Icon(
-                    Icons.help_outline_rounded,
-                    size: 14,
-                    color: Colors.grey.shade400,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // Değer
-            Text(
-              value,
-              style: GoogleFonts.outfit(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: Colors.black,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  
 
   // ═══════════════════════════════════════════════════
   // BİLGİLENDİRME ALT EKRANI (BottomSheet)
@@ -1013,196 +840,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   // DİNAMİK ÇİZGİ GRAFİK (fl_chart)
   // ═══════════════════════════════════════════════════
 
-  Widget _buildLineChart() {
-    final history = _historyData;
-    if (history.isEmpty) return const SizedBox.shrink();
-
-    // Seçili metriğe göre Y değerlerini al
-    final spots = history.asMap().entries.map((entry) {
-      final i = entry.key;
-      final h = entry.value;
-      double yValue;
-      switch (_selectedMetric) {
-        case 'Weight':
-          yValue = h.maxWeight;
-          break;
-        case 'Volume':
-          yValue = h.maxVolume;
-          break;
-        case '1RM':
-        default:
-          yValue = h.calculated1RM;
-          break;
-      }
-      return FlSpot(i.toDouble(), yValue);
-    }).toList();
-
-    // Y ekseni min-max hesapla
-    final yValues = spots.map((s) => s.y).toList();
-    final minY = yValues.reduce((a, b) => a < b ? a : b);
-    final maxY = yValues.reduce((a, b) => a > b ? a : b);
-    final yPadding = (maxY - minY) * 0.15;
-    final effectiveMinY = (minY - yPadding).clamp(0.0, double.infinity);
-    final effectiveMaxY = maxY + yPadding;
-
-    // Grafik rengi — Premium siyah tema
-    const lineColor = Colors.black;
-
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 400),
-      child: Container(
-        key: ValueKey(_selectedMetric),
-        height: 200,
-        padding: const EdgeInsets.only(right: 8, top: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: LineChart(
-          LineChartData(
-            minY: effectiveMinY,
-            maxY: effectiveMaxY,
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              horizontalInterval: _calculateInterval(effectiveMinY, effectiveMaxY),
-              getDrawingHorizontalLine: (value) {
-                return FlLine(
-                  color: Colors.grey.shade200,
-                  strokeWidth: 0.8,
-                  dashArray: [5, 5],
-                );
-              },
-            ),
-            titlesData: FlTitlesData(
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 32,
-                  interval: 1,
-                  getTitlesWidget: (value, meta) {
-                    final idx = value.toInt();
-                    if (idx < 0 || idx >= history.length) {
-                      return const SizedBox.shrink();
-                    }
-                    final date = history[idx].date;
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        DateFormat('d MMM', 'tr_TR').format(date),
-                        style: GoogleFonts.inter(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.grey.shade500,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 44,
-                  interval: _calculateInterval(effectiveMinY, effectiveMaxY),
-                  getTitlesWidget: (value, meta) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: Text(
-                        value.toStringAsFixed(0),
-                        style: GoogleFonts.inter(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.grey.shade400,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-            ),
-            borderData: FlBorderData(show: false),
-            lineTouchData: LineTouchData(
-              touchTooltipData: LineTouchTooltipData(
-                getTooltipColor: (_) => Colors.black87,
-                tooltipRoundedRadius: 10,
-                tooltipPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                getTooltipItems: (touchedSpots) {
-                  return touchedSpots.map((spot) {
-                    final idx = spot.x.toInt();
-                    final date = history[idx].date;
-                    final label = DateFormat('d MMM yyyy', 'tr_TR').format(date);
-                    String unit = 'kg';
-                    if (_selectedMetric == 'Volume') unit = 'kg';
-                    return LineTooltipItem(
-                      '$label\n',
-                      GoogleFonts.inter(
-                        fontSize: 11,
-                        color: Colors.white70,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: '${spot.y.toStringAsFixed(1)} $unit',
-                          style: GoogleFonts.outfit(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    );
-                  }).toList();
-                },
-              ),
-              handleBuiltInTouches: true,
-            ),
-            lineBarsData: [
-              LineChartBarData(
-                spots: spots,
-                isCurved: true,
-                curveSmoothness: 0.3,
-                color: lineColor,
-                barWidth: 2.5,
-                isStrokeCapRound: true,
-                dotData: FlDotData(
-                  show: true,
-                  getDotPainter: (spot, percent, barData, index) {
-                    return FlDotCirclePainter(
-                      radius: 4,
-                      color: Colors.white,
-                      strokeWidth: 2.5,
-                      strokeColor: lineColor,
-                    );
-                  },
-                ),
-                belowBarData: BarAreaData(
-                  show: true,
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.grey.withOpacity(0.10),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          duration: const Duration(milliseconds: 800),
-          curve: Curves.easeInOut,
-        ),
-      ),
-    );
-  }
+  
 
   /// Y ekseni aralığını dinamik hesapla
   double _calculateInterval(double minY, double maxY) {

@@ -15,9 +15,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../data/mock_workout_data.dart';
-import '../../data/models/workout_exercise_model.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../../data/models/workout_exercise_model.dart';
 import '../../domain/models/workout_session_model.dart';
 import '../../domain/models/workout_set_model.dart';
 
@@ -66,16 +65,16 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _isFavorited = MockWorkoutData.favoriteWorkoutNames.contains(_name);
+    _isFavorited = ref.read(favoriteWorkoutNamesProvider).contains(_name);
   }
 
   void _toggleFavorite() {
     setState(() {
       if (_isFavorited) {
-        MockWorkoutData.favoriteWorkoutNames.remove(_name);
+        ref.read(favoriteWorkoutNamesProvider.notifier).update((s) => {...s}..remove(_name));
         _isFavorited = false;
       } else {
-        MockWorkoutData.favoriteWorkoutNames.add(_name);
+        ref.read(favoriteWorkoutNamesProvider.notifier).update((s) => {...s, _name});
         _isFavorited = true;
       }
     });
@@ -618,8 +617,8 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     return (primaries: primarySet.toList(), secondaries: secondarySet.toList());
   }
 
-  /// Local/mock Map verisinden kas analizi.
-  /// Egzersiz adından MockWorkoutData kataloğunu arar → target + synergists çıkarır.
+  /// Local Map verisinden kas analizi.
+  /// Egzersiz adından Supabase kataloğunu arar → target + synergists çıkarır.
   ({List<String> primaries, List<String> secondaries})
       _aggregateMusclesFromLocal() {
     final primarySet = <String>{};
@@ -636,8 +635,9 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
         primarySet.add(targetFromMap);
       }
 
-      // Mock kataloğundan eşleşen egzersizi bul → synergists al
-      final match = MockWorkoutData.exercises
+      // Supabase kataloğundan eşleşen egzersizi bul → synergists al
+      final catalog = ref.read(exerciseCatalogProvider).valueOrNull ?? [];
+      final match = catalog
           .where((e) => e.name == exerciseName)
           .toList();
 
@@ -873,8 +873,9 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       if (item['type'] == 'exercise') {
         final exerciseName = item['exerciseName'] as String? ?? '';
 
-        // Mock kataloğundan egzersizi bul
-        final matchingExercises = MockWorkoutData.exercises
+        // Supabase kataloğundan egzersizi bul
+        final catalog = ref.read(exerciseCatalogProvider).valueOrNull ?? [];
+        final matchingExercises = catalog
             .where((e) => e.name == exerciseName)
             .toList();
 

@@ -13,7 +13,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/widgets/workout_routine_card.dart';
-import '../../data/mock_workout_data.dart';
+// Mock data kaldırıldı — Supabase entegrasyonu bekliyor
 import '../../domain/models/workout_session_model.dart';
 import '../screens/workout_summary_screen.dart';
 
@@ -76,7 +76,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
 
   // ── Tüm veriden filtrelenmiş kaynak ──
   List<Map<String, dynamic>> get _allFilteredHistory {
-    final all = MockWorkoutData.activityHistory;
+    final all = <Map<String, dynamic>>[]; // Supabase entegrasyonu bekliyor
     final query = _searchQuery.toLowerCase();
 
     return all.where((entry) {
