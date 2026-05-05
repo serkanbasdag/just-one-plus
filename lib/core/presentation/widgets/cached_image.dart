@@ -39,6 +39,7 @@ class CachedImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      filterQuality: FilterQuality.high,
       placeholder: (_, __) =>
           placeholder ??
           Container(

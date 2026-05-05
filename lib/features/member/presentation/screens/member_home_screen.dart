@@ -839,10 +839,11 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
     return BottomAppBar(
       color: AppColors.surface,
       shape: const CircularNotchedRectangle(),
-      notchMargin: 8.0,
+      notchMargin: 6.0,
       elevation: 0,
       padding: EdgeInsets.zero,
       height: 64,
+      clipBehavior: Clip.antiAlias,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [

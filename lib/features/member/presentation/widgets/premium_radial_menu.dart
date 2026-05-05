@@ -129,10 +129,11 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
       height: 72,
       child: FloatingActionButton(
         onPressed: _toggle,
-        elevation: 0,
-        highlightElevation: 0,
+        elevation: 4,
+        highlightElevation: 6,
         backgroundColor: Colors.black,
         shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
         // ── Logo ↔ X geçişi (AnimatedSwitcher) ──
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
@@ -151,15 +152,18 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
                   color: Colors.white,
                   size: 26,
                 )
-              : SizedBox(
+              : ClipOval(
                   key: const ValueKey('logo'),
-                  width: 90,
-                  height: 90,
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    width: 90,
-                    height: 90,
-                    fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: 72,
+                    height: 72,
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
+                    ),
                   ),
                 ),
         ),

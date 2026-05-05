@@ -305,7 +305,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
     return Container(
       margin: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-      height: 220,
+      height: 280,
       decoration: BoxDecoration(
         color: Colors.grey.shade100,
         borderRadius: BorderRadius.circular(20),
@@ -320,8 +320,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               Image.network(
                 _ex.gifUrl!,
                 width: double.infinity,
-                height: 220,
+                height: 280,
                 fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
                 // Yükleme sırasında thumbnail göster
                 loadingBuilder: (context, child, loadingProgress) {
                   if (loadingProgress == null) return child;
@@ -329,7 +330,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                       ? CachedImage(
                           imageUrl: _ex.thumbnailUrl!,
                           width: double.infinity,
-                          height: 220,
+                          height: 280,
                           fit: BoxFit.cover,
                         )
                       : _buildImagePlaceholder();
@@ -343,7 +344,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                       ? CachedImage(
                           imageUrl: _ex.thumbnailUrl!,
                           width: double.infinity,
-                          height: 220,
+                          height: 280,
                           fit: BoxFit.cover,
                         )
                       : _buildImagePlaceholder();
@@ -354,7 +355,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               CachedImage(
                 imageUrl: _ex.thumbnailUrl!,
                 width: double.infinity,
-                height: 220,
+                height: 280,
                 fit: BoxFit.cover,
                 placeholder: _buildImagePlaceholder(),
                 errorWidget: _buildImagePlaceholder(),
@@ -435,7 +436,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   Widget _buildImagePlaceholder() {
     return Container(
       width: double.infinity,
-      height: 220,
+      height: 280,
       color: Colors.grey.shade100,
       child: Icon(
         _equipmentIcon,
