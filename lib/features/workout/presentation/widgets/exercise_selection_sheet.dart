@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/extensions/string_extensions.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/repositories/workout_repository.dart';
@@ -454,7 +455,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  exercise.name,
+                  exercise.name.toTitleCase,
                   style: GoogleFonts.outfit(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,

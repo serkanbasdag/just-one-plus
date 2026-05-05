@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/extensions/string_extensions.dart';
 import '../../../../app/router.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/repositories/workout_repository.dart';
@@ -205,7 +206,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(exercise.name,
+                Text(exercise.name.toTitleCase,
                     style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black)),
                 const SizedBox(height: 3),
                 Row(children: [
@@ -233,7 +234,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   content: Row(children: [
                     const Icon(Icons.heart_broken_rounded, color: Colors.white, size: 18),
                     const SizedBox(width: 10),
-                    Text('${exercise.name} favorilerden çıkarıldı',
+                    Text('${exercise.name.toTitleCase} favorilerden çıkarıldı',
                         style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500)),
                   ]),
                   backgroundColor: AppColors.surfaceHighest,

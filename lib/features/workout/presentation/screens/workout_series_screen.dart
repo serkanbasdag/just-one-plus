@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../shared/widgets/just_plus_loader_widget.dart';
 
+import '../../../../core/extensions/string_extensions.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../data/models/workout_exercise_model.dart';
@@ -146,7 +147,7 @@ class WorkoutSeriesScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(exerciseName,
+                  Text(exerciseName.toTitleCase,
                       style: GoogleFonts.outfit(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -335,7 +336,7 @@ class WorkoutSeriesScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(exerciseName,
+                    Text(exerciseName.toTitleCase,
                         style: GoogleFonts.outfit(
                             fontSize: 15, fontWeight: FontWeight.w700,
                             color: Colors.white),

@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/extensions/string_extensions.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/equipment_model.dart';
@@ -23,19 +24,7 @@ import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
 
-// ═══════════════════════════════════════════════════
-// YARDIMCI FONKSİYONLAR
-// ═══════════════════════════════════════════════════
-
-/// Her kelimenin baş harfini büyük yapar.
-/// "archer push up" → "Archer Push Up"
-String _toTitleCase(String text) {
-  if (text.isEmpty) return text;
-  return text.split(' ').map((word) {
-    if (word.isEmpty) return word;
-    return '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}';
-  }).join(' ');
-}
+// _toTitleCase kaldırıldı — StringExtensions.toTitleCase kullanılıyor
 
 // ═══════════════════════════════════════════════════
 // KAS GRUBU KATEGORİ MODELİ
@@ -295,11 +284,11 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       if (ref.read(favoriteExerciseIdsProvider).contains(exercise.id)) {
         ref.read(favoriteExerciseIdsProvider.notifier).update((s) => {...s}..remove(exercise.id));
         _showSnackBar(
-            '${exercise.name} favorilerden çıkarıldı', Icons.heart_broken_rounded);
+            '${exercise.name.toTitleCase} favorilerden çıkarıldı', Icons.heart_broken_rounded);
       } else {
         ref.read(favoriteExerciseIdsProvider.notifier).update((s) => {...s, exercise.id});
         _showSnackBar(
-            '${exercise.name} favorilere eklendi', Icons.favorite_rounded);
+            '${exercise.name.toTitleCase} favorilere eklendi', Icons.favorite_rounded);
       }
     });
   }
@@ -1005,7 +994,7 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _toTitleCase(widget.exercise.name),
+                    widget.exercise.name.toTitleCase,
                     style: GoogleFonts.outfit(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,

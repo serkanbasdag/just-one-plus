@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/extensions/string_extensions.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
 import 'anatomy_atlas_widget.dart';
@@ -122,7 +123,7 @@ class _MiniExerciseAtlasCardState extends State<MiniExerciseAtlasCard> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      widget.exercise.name,
+                      widget.exercise.name.toTitleCase,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

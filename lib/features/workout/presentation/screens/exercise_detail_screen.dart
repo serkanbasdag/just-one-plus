@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 // fl_chart ve intl kaldırıldı — Geçmiş modülü Supabase entegrasyonu bekliyor
 
+import '../../../../core/extensions/string_extensions.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../../../shared/widgets/just_plus_loader_widget.dart';
 import '../../domain/models/exercise_model.dart';
@@ -379,7 +380,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
         children: [
           // ── Egzersiz Adı ──
           Text(
-            _ex.name,
+            _ex.name.toTitleCase,
             style: GoogleFonts.outfit(
               fontSize: 28,
               fontWeight: FontWeight.w800,
@@ -402,9 +403,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
               Expanded(
                 child: _buildInfoCard(
                   'EKİPMAN',
-                  _ex.equipment.isNotEmpty
-                      ? _ex.equipment[0].toUpperCase() + _ex.equipment.substring(1)
-                      : _ex.equipment,
+                  _ex.equipment.toTitleCase,
                   _equipmentIcon,
                 ),
               ),
