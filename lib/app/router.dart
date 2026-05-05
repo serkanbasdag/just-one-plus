@@ -38,6 +38,12 @@ import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/settings/presentation/screens/privacy_screen.dart';
 import '../features/home/presentation/screens/article_detail_screen.dart';
 import '../features/timer/presentation/screens/just_timer_screen.dart';
+import '../features/timer/presentation/screens/amrap_setup_screen.dart';
+import '../features/timer/presentation/screens/tabata_setup_screen.dart';
+import '../features/timer/presentation/screens/emom_setup_screen.dart';
+import '../features/timer/presentation/screens/for_time_setup_screen.dart';
+import '../features/timer/presentation/screens/active_timer_screen.dart';
+import '../features/timer/domain/models/timer_config.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -77,6 +83,11 @@ abstract final class AppRoutes {
   static const String assignedWorkouts = '/assigned-workouts';
   static const String articleDetail = '/article-detail';
   static const String justTimer = '/just-timer';
+  static const String timerSetupAmrap = '/timer-setup-amrap';
+  static const String timerSetupTabata = '/timer-setup-tabata';
+  static const String timerSetupEmom = '/timer-setup-emom';
+  static const String timerSetupForTime = '/timer-setup-for-time';
+  static const String activeTimer = '/active-timer';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -370,6 +381,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.justTimer,
         name: 'just-timer',
         builder: (context, state) => const JustTimerScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.timerSetupAmrap,
+        name: 'timer-setup-amrap',
+        builder: (context, state) => const AmrapSetupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.timerSetupTabata,
+        name: 'timer-setup-tabata',
+        builder: (context, state) => const TabataSetupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.timerSetupEmom,
+        name: 'timer-setup-emom',
+        builder: (context, state) => const EmomSetupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.timerSetupForTime,
+        name: 'timer-setup-for-time',
+        builder: (context, state) => const ForTimeSetupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.activeTimer,
+        name: 'active-timer',
+        builder: (context, state) {
+          final config = state.extra as TimerConfig;
+          return ActiveTimerScreen(config: config);
+        },
       ),
 
       GoRoute(
