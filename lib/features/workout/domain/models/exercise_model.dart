@@ -64,25 +64,38 @@ class ExerciseModel extends Equatable {
 
   /// JSON'dan model oluşturma (GitHub repo / Supabase response uyumlu).
   factory ExerciseModel.fromJson(Map<String, dynamic> json) {
-    // instructions: Map<String, dynamic> veya eski String formatı desteği
+    // instructions: Supabase text[] kolonları VEYA eski Map formatı desteği
     Map<String, List<String>> parsedInstructions = {};
-    final rawInstructions = json['instructions'];
-    if (rawInstructions is Map) {
-      parsedInstructions = rawInstructions.map((key, value) {
-        if (value is List) {
-          return MapEntry(
-              key as String, value.map((e) => e as String).toList());
-        } else if (value is String) {
-          // Repo formatı: tek string → tek elemanlı listeye çevir
-          return MapEntry(key as String, [value]);
-        }
-        return MapEntry(key as String, <String>[]);
-      });
-    } else if (rawInstructions is String && rawInstructions.isNotEmpty) {
-      // Eski format uyumluluğu: düz string → Türkçe olarak al
-      parsedInstructions = {
-        'tr': [rawInstructions]
-      };
+
+    // ── 1) Supabase ayrı kolon formatı: instructions_tr text[], instructions_en text[] ──
+    final rawTr = json['instructions_tr'];
+    final rawEn = json['instructions_en'];
+
+    if (rawTr != null && rawTr is List && rawTr.isNotEmpty) {
+      parsedInstructions['tr'] = List<String>.from(rawTr);
+    }
+    if (rawEn != null && rawEn is List && rawEn.isNotEmpty) {
+      parsedInstructions['en'] = List<String>.from(rawEn);
+    }
+
+    // ── 2) Fallback: eski Map formatı { 'en': [...], 'tr': [...] } ──
+    if (parsedInstructions.isEmpty) {
+      final rawInstructions = json['instructions'];
+      if (rawInstructions is Map) {
+        parsedInstructions = rawInstructions.map((key, value) {
+          if (value is List) {
+            return MapEntry(
+                key as String, value.map((e) => e as String).toList());
+          } else if (value is String) {
+            return MapEntry(key as String, [value]);
+          }
+          return MapEntry(key as String, <String>[]);
+        });
+      } else if (rawInstructions is String && rawInstructions.isNotEmpty) {
+        parsedInstructions = {
+          'tr': [rawInstructions]
+        };
+      }
     }
 
     return ExerciseModel(
