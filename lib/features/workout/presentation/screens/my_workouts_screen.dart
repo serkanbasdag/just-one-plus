@@ -1,11 +1,12 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Benim Oluşturduklarım (My Workouts)
 // SegmentedControl ile Antrenman/Programlar sekmeleri.
-// Empty State + In-memory antrenman listesi.
+// Supabase user_workouts entegrasyonu — Riverpod AsyncValue.
 // Pure Black/White/Silver premium tasarım dili.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,18 +15,18 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
 import '../../../../shared/widgets/workout_routine_card.dart';
+import '../../data/models/user_workout_model.dart';
 import '../../data/repositories/workout_repository.dart';
-import 'create_workout_screen.dart';
 import 'workout_detail_screen.dart';
 
-class MyWorkoutsScreen extends StatefulWidget {
+class MyWorkoutsScreen extends ConsumerStatefulWidget {
   const MyWorkoutsScreen({super.key});
 
   @override
-  State<MyWorkoutsScreen> createState() => _MyWorkoutsScreenState();
+  ConsumerState<MyWorkoutsScreen> createState() => _MyWorkoutsScreenState();
 }
 
-class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
+class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
   int _selectedTab = 0; // 0 = Antrenman, 1 = Programlar
 
   // ── Arama (Live Search) ──
@@ -60,12 +61,6 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
               child: _buildSegmentedControl(),
             ),
             const SizedBox(height: 16),
-            // ── Arama Çubuğu (Sadece Antrenman sekmesinde göster) ──
-            if (_selectedTab == 0 && false) // Supabase entegrasyonu bekliyor
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: _buildSearchBar(),
-              ),
             Expanded(
               child: _selectedTab == 0
                   ? _buildAntrenmanTab()
@@ -145,33 +140,81 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ANTRENMAN SEKMESİ — Empty State / Liste
+  // ANTRENMAN SEKMESİ — AsyncValue (Loading/Error/Data)
   // ═══════════════════════════════════════════════════
 
   Widget _buildAntrenmanTab() {
-    final workouts = <Map<String, dynamic>>[]; // Supabase entegrasyonu bekliyor
+    final workoutsAsync = ref.watch(myWorkoutsProvider);
 
-    if (workouts.isEmpty) {
-      return _buildEmptyState();
-    }
+    return workoutsAsync.when(
+      loading: () => const Center(
+        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+      ),
+      error: (error, _) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 56,
+                color: AppColors.primary.withOpacity(0.2)),
+            const SizedBox(height: 16),
+            Text('Antrenmanlar yüklenemedi.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(fontSize: 15,
+                    color: AppColors.primary.withOpacity(0.4),
+                    fontWeight: FontWeight.w400)),
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: () => ref.invalidate(myWorkoutsProvider),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceHigh,
+                  borderRadius: BorderRadius.circular(10)),
+                child: Text('TEKRAR DENE',
+                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600,
+                        color: Colors.white, letterSpacing: 1)),
+              ),
+            ),
+          ],
+        ),
+      ),
+      data: (workouts) {
+        if (workouts.isEmpty) {
+          return _buildEmptyState();
+        }
+        return _buildWorkoutList(workouts);
+      },
+    );
+  }
 
+  // ═══════════════════════════════════════════════════
+  // ANTRENMAN LİSTESİ — Veri varken
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildWorkoutList(List<UserWorkoutModel> workouts) {
     // ── Filtreleme (case-insensitive) ──
     final query = _searchQuery.toLowerCase();
     final filteredList = query.isEmpty
-        ? workouts.reversed.toList()
-        : workouts.reversed
-            .where((w) => (w['name'] as String? ?? '').toLowerCase().contains(query))
+        ? workouts
+        : workouts
+            .where((w) => w.name.toLowerCase().contains(query))
             .toList();
 
     return Column(
       children: [
+        // ── Arama Çubuğu (göster: 3+ antrenman varsa) ──
+        if (workouts.length >= 3)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: _buildSearchBar(),
+          ),
         // Üst kısımda yeni oluştur butonu
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: GestureDetector(
             onTap: () async {
               await context.push(AppRoutes.createWorkout);
-              if (mounted) setState(() {}); // Listeyi yenile
+              // Provider invalidate CreateWorkoutScreen'de yapılıyor
             },
             child: Container(
               width: double.infinity, height: 48,
@@ -200,71 +243,56 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
                   itemCount: filteredList.length,
                   itemBuilder: (context, index) {
                     final workout = filteredList[index];
-                    final name = workout['name'] as String? ?? 'İsimsiz Antrenman';
-                    final workoutType = workout['workoutType'];
-                    final exercises = workout['exercises'] as List<dynamic>?;
-                    final exerciseCount = exercises?.where((e) => e['type'] == 'exercise').length ?? 0;
 
                     final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
                     final bgImage = bgImages[index % bgImages.length];
 
-                    String typeLabel;
-                    IconData typeIcon;
-                    if (workoutType == 1 || workoutType == 'Sıralı (Klasik)') {
-                      typeLabel = 'SIRALI';
-                      typeIcon = Icons.format_list_numbered;
-                    } else {
-                      typeLabel = 'LİSTE';
-                      typeIcon = Icons.format_list_bulleted;
-                    }
-
                     return Slidable(
                       endActionPane: ActionPane(
                         motion: const BehindMotion(),
-                        extentRatio: 0.4,
+                        extentRatio: 0.25,
                         children: [
                           SlidableAction(
-                            onPressed: (_) => _editWorkout(workout),
-                            backgroundColor: AppColors.surfaceHighest,
-                            foregroundColor: Colors.white,
-                            icon: Icons.edit_rounded,
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(12),
-                              bottomLeft: Radius.circular(12),
-                            ),
-                          ),
-                          SlidableAction(
-                            onPressed: (_) => _confirmDelete(workout, name),
+                            onPressed: (_) => _confirmDelete(workout),
                             backgroundColor: Colors.red[800]!,
                             foregroundColor: Colors.white,
                             icon: Icons.delete_outline_rounded,
-                            borderRadius: const BorderRadius.only(
-                              topRight: Radius.circular(12),
-                              bottomRight: Radius.circular(12),
-                            ),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ],
                       ),
                       child: WorkoutRoutineCard(
-                      title: name,
-                      backgroundImage: bgImage,
-                      durationMinutes: workout['sure'] as int?,
-                      difficulty: workout['seviye'] as String?,
-                      exerciseCount: exerciseCount > 0 ? exerciseCount : null,
-                      typeLabel: typeLabel,
-                      typeIcon: typeIcon,
-                      isFavorited: false, // Supabase entegrasyonu bekliyor
-                      showFavoriteButton: true,
-                      onFavoriteTap: () => _toggleWorkoutFavorite(name),
-                      onTap: () {
-                        workout['coverImage'] = bgImage;
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => WorkoutDetailScreen(workout: workout),
-                          ),
-                        );
-                      },
-                    ),
+                        title: workout.name,
+                        backgroundImage: bgImage,
+                        durationMinutes: workout.durationMinutes,
+                        difficulty: workout.level,
+                        typeLabel: workout.typeLabel,
+                        typeIcon: workout.workoutType == 1
+                            ? Icons.format_list_numbered
+                            : Icons.format_list_bulleted,
+                        isFavorited: false, // Supabase favori entegrasyonu bekliyor
+                        showFavoriteButton: false,
+                        onTap: () {
+                          // Detay ekranına git — UserWorkoutModel → Map dönüşümü
+                          final workoutMap = <String, dynamic>{
+                            'id': workout.id,
+                            'name': workout.name,
+                            'description': workout.description,
+                            'workoutType': workout.workoutType,
+                            'seviye': workout.level,
+                            'odakBolge': workout.targetArea,
+                            'hedef': workout.goal,
+                            'kategori': workout.category,
+                            'sure': workout.durationMinutes,
+                            'coverImage': bgImage,
+                          };
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => WorkoutDetailScreen(workout: workoutMap),
+                            ),
+                          );
+                        },
+                      ),
                     );
                   },
                 ),
@@ -327,7 +355,7 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
           GestureDetector(
             onTap: () async {
               await context.push(AppRoutes.createWorkout);
-              if (mounted) setState(() {}); // Geri dönünce listeyi yenile
+              // Provider invalidate CreateWorkoutScreen'de yapılıyor
             },
             child: Container(
               width: double.infinity, height: 54,
@@ -369,81 +397,44 @@ class _MyWorkoutsScreenState extends State<MyWorkoutsScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // ANTRENMAN KARTI — Premium beyaz kart
-  // ═══════════════════════════════════════════════════
-
-
-  // ═══════════════════════════════════════════════════
-  // FAVORİ TOGGLE — Kalp ikonu tıklama
-  // ═══════════════════════════════════════════════════
-
-  void _toggleWorkoutFavorite(String workoutName) {
-    setState(() {
-      // Supabase entegrasyonu bekliyor — şimdilik toggle UI
-      if (false) {
-        _showFavSnackBar('Favorilerden çıkarıldı', Icons.heart_broken_rounded);
-      } else {
-        _showFavSnackBar('Favorilere eklendi', Icons.favorite_rounded);
-      }
-    });
-  }
-
-  void _showFavSnackBar(String message, IconData icon) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 10),
-            Text(message, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500)),
-          ],
-        ),
-        backgroundColor: AppColors.surfaceHighest,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════
-  // DÜZENLE — Edit Mode ile CreateWorkoutScreen'e git
-  // ═══════════════════════════════════════════════════
-
-  void _editWorkout(Map<String, dynamic> workout) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CreateWorkoutScreen(
-          isEditMode: true,
-          existingWorkout: workout,
-        ),
-      ),
-    ).then((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  // ═══════════════════════════════════════════════════
   // SİL — Onay Modalı
   // ═══════════════════════════════════════════════════
 
-  Future<void> _confirmDelete(Map<String, dynamic> workout, String name) async {
+  Future<void> _confirmDelete(UserWorkoutModel workout) async {
     await showCustomConfirmDialog(
       context: context,
       title: 'Antrenmanı Sil',
-      subtitle: '"$name" antrenmanını silmek\nistediğine emin misin?',
+      subtitle: '"${workout.name}" antrenmanını silmek\nistediğine emin misin?',
       primaryButtonText: 'SİL',
-      onPrimaryPressed: () {
-        setState(() {
-          // Supabase entegrasyonu bekliyor
-        });
-        _showFavSnackBar('$name silindi', Icons.delete_outline_rounded);
+      onPrimaryPressed: () async {
+        final repository = ref.read(workoutRepositoryProvider);
+        final success = await repository.deleteUserWorkout(workout.id);
+
+        if (success) {
+          ref.invalidate(myWorkoutsProvider);
+          if (mounted) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 18),
+                    const SizedBox(width: 10),
+                    Text('${workout.name} silindi',
+                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500)),
+                  ],
+                ),
+                backgroundColor: AppColors.surfaceHighest,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                duration: const Duration(seconds: 2),
+              ),
+            );
+          }
+        }
       },
     );
   }
-
-
 
   // ═══════════════════════════════════════════════════
   // PROGRAMLAR SEKMESİ — Placeholder

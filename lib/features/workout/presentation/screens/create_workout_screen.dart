@@ -10,13 +10,14 @@
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
-// Mock data kaldırıldı — Supabase entegrasyonu bekliyor
+import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/exercise_model.dart';
 import '../widgets/data_entry_drawer.dart';
 import '../widgets/rest_entry_drawer.dart';
@@ -75,16 +76,16 @@ class RestItem extends WorkoutBuilderItem {
   String get uniqueKey => _key;
 }
 
-class CreateWorkoutScreen extends StatefulWidget {
+class CreateWorkoutScreen extends ConsumerStatefulWidget {
   final bool isEditMode;
   final Map<String, dynamic>? existingWorkout;
   const CreateWorkoutScreen({super.key, this.isEditMode = false, this.existingWorkout});
 
   @override
-  State<CreateWorkoutScreen> createState() => _CreateWorkoutScreenState();
+  ConsumerState<CreateWorkoutScreen> createState() => _CreateWorkoutScreenState();
 }
 
-class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
+class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
   // ── Wizard adımı ──
   int _currentStep = 1;
   bool _isDirty = false;
@@ -279,65 +280,116 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
     _markDirty();
   }
 
-  void _save() {
-    if (_items.isEmpty) return;
+  bool _isSaving = false;
+
+  Future<void> _save() async {
+    if (_items.isEmpty || _isSaving) return;
+
+    setState(() => _isSaving = true);
 
     final name = _nameController.text.trim();
+    final description = _descController.text.trim();
 
-    final workoutData = {
-      'name': name,
-      'description': _descController.text.trim(),
-      'workoutType': _workoutType,
-      'seviye': _selectedSeviye,
-      'odakBolge': _selectedOdakBolge.toList(),
-      'hedef': _selectedHedef,
-      'kategori': _selectedKategori,
-      'sure': _selectedSure,
-      'exercises': _items.map((item) {
-        if (item is ExerciseItem) {
-          return {
-            'type': 'exercise',
-            'exerciseName': item.exercise.name,
-            'exerciseId': item.exercise.id,
-            'thumbnailUrl': item.exercise.safeImageUrl ?? '',
-            'target': item.exercise.target,
-            'equipment': item.exercise.equipment,
-            'summary': item.summary,
-            'entryType': item.entryData.type.index,
-            'sets': item.entryData.sets,
-            'primaryValue': item.entryData.primaryValue,
-            'weight': item.entryData.weight,
-          };
-        } else if (item is RestItem) {
-          return {'type': 'rest', 'duration': item.seconds};
+    // Egzersiz dizilimini Supabase formatına dönüştür
+    final exercises = _items.map((item) {
+      if (item is ExerciseItem) {
+        return {
+          'exerciseId': item.exercise.id,
+          'itemType': 'exercise',
+          'sets': item.entryData.sets,
+          'reps': item.entryData.primaryValue,
+          'weightKg': item.entryData.weight,
+          'restSeconds': 0,
+          'entryType': item.entryData.type.index,
+          'primaryValue': item.entryData.primaryValue,
+        };
+      } else if (item is RestItem) {
+        return {
+          'exerciseId': null,
+          'itemType': 'rest',
+          'sets': 0,
+          'reps': 0,
+          'weightKg': 0.0,
+          'restSeconds': item.seconds,
+          'entryType': 0,
+          'primaryValue': item.seconds,
+        };
+      }
+      return null;
+    }).whereType<Map<String, dynamic>>().toList();
+
+    try {
+      final repository = ref.read(workoutRepositoryProvider);
+
+      if (widget.isEditMode && widget.existingWorkout != null) {
+        // TODO: Supabase update — edit modu (ileride eklenecek)
+        debugPrint('[CreateWorkout] Edit mode — update henüz implementasyonda');
+      } else {
+        // Supabase INSERT — yeni antrenman
+        final workoutId = await repository.createUserWorkout(
+          name: name,
+          description: description.isNotEmpty ? description : null,
+          workoutType: _workoutType,
+          level: _selectedSeviye,
+          targetArea: _selectedOdakBolge.toList(),
+          goal: _selectedHedef,
+          category: _selectedKategori,
+          durationMinutes: _selectedSure,
+          exercises: exercises,
+        );
+
+        if (workoutId == null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Antrenman kaydedilemedi. Lütfen tekrar dene.',
+                    style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
+                backgroundColor: Colors.red[800],
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                duration: const Duration(seconds: 3),
+              ),
+            );
+            setState(() => _isSaving = false);
+          }
+          return;
         }
-        return null;
-      }).whereType<Map<String, dynamic>>().toList(),
-      'createdAt': DateTime.now().toIso8601String(),
-    };
+      }
 
-    if (widget.isEditMode && widget.existingWorkout != null) {
-      // Edit modunda mevcut veriyi güncelle
-      // TODO: Supabase update — edit modu
-      debugPrint('[CreateWorkout] Edit mode — Supabase entegrasyonu bekliyor');
-    } else {
-      // TODO: Supabase insert — yeni antrenman
-      debugPrint('[CreateWorkout] Insert — Supabase entegrasyonu bekliyor');
+      // Başarı — myWorkoutsProvider'ı invalidate et (listeyi yenile)
+      ref.invalidate(myWorkoutsProvider);
+
+      // Başarı bildirimi
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(widget.isEditMode ? '$name güncellendi!' : '$name oluşturuldu!',
+                style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
+            backgroundColor: Colors.black,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      debugPrint('[CreateWorkout] Save error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Hata: $e',
+                style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
+            backgroundColor: Colors.red[800],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        setState(() => _isSaving = false);
+      }
     }
-
-    // Başarı bildirimi
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(widget.isEditMode ? '$name güncellendi!' : '$name oluşturuldu!',
-            style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
-        backgroundColor: Colors.black,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-
-    Navigator.of(context).pop();
   }
 
   // ═══════════════════════════════════════════════════
@@ -867,7 +919,7 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
   }
 
   Widget _buildSaveButton() {
-    final active = _items.isNotEmpty;
+    final active = _items.isNotEmpty && !_isSaving;
     return SafeArea(top: false, child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
@@ -878,8 +930,10 @@ class _CreateWorkoutScreenState extends State<CreateWorkoutScreen> {
           disabledBackgroundColor: AppColors.surfaceHigh,
           disabledForegroundColor: Colors.grey.shade600,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
-        child: Text(widget.isEditMode ? 'GÜNCELLE' : 'KAYDET',
-            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+        child: _isSaving
+            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            : Text(widget.isEditMode ? 'GÜNCELLE' : 'KAYDET',
+                style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
       )),
     ));
   }

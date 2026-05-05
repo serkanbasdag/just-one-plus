@@ -10,6 +10,8 @@ import '../../domain/models/exercise_model.dart';
 import '../../domain/models/equipment_model.dart';
 import '../models/workout_model.dart';
 import '../models/workout_exercise_model.dart';
+import '../models/user_workout_model.dart';
+import '../models/user_workout_exercise_model.dart';
 
 /// Workout servis sınıfı — Supabase SDK sorguları.
 class WorkoutRepository {
@@ -189,6 +191,119 @@ class WorkoutRepository {
       return [];
     }
   }
+
+  // ═══════════════════════════════════════════════════
+  // KENDİ RUTİNİM — User Custom Workouts (CRUD)
+  // ═══════════════════════════════════════════════════
+
+  /// Kullanıcının kendi antrenmanlarını getirir (en yeniler üstte).
+  Future<List<UserWorkoutModel>> getUserWorkouts() async {
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) return [];
+
+      final List<dynamic> response = await _client
+          .from('user_workouts')
+          .select()
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+
+      return response
+          .map((json) =>
+              UserWorkoutModel.fromMap(json as Map<String, dynamic>))
+          .toList();
+    } on TypeError catch (e) {
+      debugPrint('[UserWorkouts] DDC TypeError: $e');
+      return [];
+    } catch (e) {
+      debugPrint('[UserWorkouts] error: $e');
+      return [];
+    }
+  }
+
+  /// Yeni kullanıcı antrenmanı oluşturur.
+  /// Antrenman + egzersiz dizilimini tek seferde INSERT eder.
+  /// Başarılı olursa oluşturulan antrenmanın ID'sini döner.
+  Future<String?> createUserWorkout({
+    required String name,
+    String? description,
+    int workoutType = 0,
+    String level = 'Başlangıç',
+    List<String> targetArea = const [],
+    String goal = 'Kilo Vermek',
+    String category = 'Kuvvet',
+    int durationMinutes = 10,
+    required List<Map<String, dynamic>> exercises,
+  }) async {
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) {
+        debugPrint('[UserWorkouts] createUserWorkout: No authenticated user');
+        return null;
+      }
+
+      // 1) Ana antrenman kaydını oluştur
+      final workoutInsert = {
+        'user_id': userId,
+        'name': name,
+        'description': description,
+        'workout_type': workoutType,
+        'level': level,
+        'target_area': targetArea,
+        'goal': goal,
+        'category': category,
+        'duration_minutes': durationMinutes,
+      };
+
+      final workoutResponse = await _client
+          .from('user_workouts')
+          .insert(workoutInsert)
+          .select('id')
+          .single();
+
+      final workoutId = workoutResponse['id'] as String;
+
+      // 2) Egzersiz dizilimini batch INSERT et
+      if (exercises.isNotEmpty) {
+        final exerciseRows = exercises.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final item = entry.value;
+          return {
+            'workout_id': workoutId,
+            'exercise_id': item['exerciseId'],
+            'item_type': item['itemType'] ?? 'exercise',
+            'sets': item['sets'] ?? 3,
+            'reps': item['reps'] ?? 12,
+            'weight_kg': item['weightKg'] ?? 0.0,
+            'rest_seconds': item['restSeconds'] ?? 30,
+            'order_index': idx,
+            'entry_type': item['entryType'] ?? 0,
+            'primary_value': item['primaryValue'] ?? 12,
+          };
+        }).toList();
+
+        await _client.from('user_workout_exercises').insert(exerciseRows);
+      }
+
+      debugPrint('[UserWorkouts] Created workout: $workoutId ($name)');
+      return workoutId;
+    } catch (e) {
+      debugPrint('[UserWorkouts] createUserWorkout error: $e');
+      return null;
+    }
+  }
+
+  /// Kullanıcı antrenmanını siler (CASCADE ile egzersizler de silinir).
+  Future<bool> deleteUserWorkout(String workoutId) async {
+    try {
+      await _client.from('user_workouts').delete().eq('id', workoutId);
+      debugPrint('[UserWorkouts] Deleted workout: $workoutId');
+      return true;
+    } catch (e) {
+      debugPrint('[UserWorkouts] deleteUserWorkout error: $e');
+      return false;
+    }
+  }
 }
 
 // ─── Riverpod Providers ─────────────────────────────────────────────────
@@ -270,6 +385,12 @@ final equipmentListProvider = Provider<List<EquipmentModel>>((ref) {
   }
   result.sort((a, b) => a.name.compareTo(b.name));
   return result;
+});
+
+/// ── Kendi Rutinim — Kullanıcı Antrenmanları Provider ────────
+final myWorkoutsProvider = FutureProvider<List<UserWorkoutModel>>((ref) {
+  final repository = ref.read(workoutRepositoryProvider);
+  return repository.getUserWorkouts();
 });
 
 /// ── Favori Egzersiz ID'leri (In-memory geçici) ────────────
