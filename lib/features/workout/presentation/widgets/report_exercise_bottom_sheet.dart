@@ -94,7 +94,9 @@ class _ReportExerciseBottomSheetState
             Icon(
               result.success
                   ? Icons.check_circle_rounded
-                  : Icons.info_outline_rounded,
+                  : result.message.contains('Demo modunda')
+                      ? Icons.warning_amber_rounded
+                      : Icons.info_outline_rounded,
               color: Colors.white,
               size: 18,
             ),
@@ -113,7 +115,9 @@ class _ReportExerciseBottomSheetState
         ),
         backgroundColor: result.success
             ? const Color(0xFF1B5E20) // Koyu yeşil
-            : Colors.grey[850],
+            : result.message.contains('Demo modunda')
+                ? const Color(0xFFF57F17) // Amber uyarı — demo mode
+                : Colors.grey[850],
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),

@@ -37,22 +37,19 @@ class ExerciseReportService {
     try {
       final userId = _client.auth.currentUser?.id;
 
-      // Auth session yoksa (demo mode) → RLS bypass ile gönder
+      // ── Güvenlik Guard: Gerçek Supabase session yoksa işlem yapma ──
       if (userId == null) {
-        // Demo modda: user_id olmadan gönder, RLS anon policy kabul eder
-        await _client.from('exercise_reports').insert({
-          'exercise_id': exerciseId,
-          'message': message,
-          'status': 'pending',
-        });
-      } else {
-        // Gerçek oturum: RLS user_id eşleşmesi sağlanır
-        await _client.from('exercise_reports').insert({
-          'user_id': userId,
-          'exercise_id': exerciseId,
-          'message': message,
-        });
+        return const ReportResult(
+          success: false,
+          message: 'Bu özelliği kullanabilmek için kayıtlı kullanıcı girişi yapmalısınız. (Demo modunda kullanılamaz)',
+        );
       }
+
+      await _client.from('exercise_reports').insert({
+        'user_id': userId,
+        'exercise_id': exerciseId,
+        'message': message,
+      });
 
       return const ReportResult(
         success: true,
