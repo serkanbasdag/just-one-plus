@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Timer Config State Management
 // Riverpod StateNotifier — blok ekleme, silme, güncelleme.
+// intervalSignal, isDeathBy, multi-set desteği.
 // .family ile her mod kendi state'ini taşır.
 // ─────────────────────────────────────────────────────
 
@@ -57,7 +58,7 @@ TimerConfig _defaultConfig(TimerMode mode) {
 class TimerConfigNotifier extends StateNotifier<TimerConfig> {
   TimerConfigNotifier(TimerMode mode) : super(_defaultConfig(mode));
 
-  /// Yeni blok ekle (AMRAP: yeni set, TABATA: yeni set).
+  /// Yeni blok ekle (AMRAP: yeni set, TABATA: yeni set, EMOM: yeni set, FOR TIME: yeni set).
   void addBlock() {
     final newBlock = switch (state.mode) {
       TimerMode.amrap => const TimerBlock(
@@ -69,7 +70,18 @@ class TimerConfigNotifier extends StateNotifier<TimerConfig> {
           restDuration: Duration(seconds: 10),
           rounds: 8,
         ),
-      _ => const TimerBlock(),
+      TimerMode.emom => TimerBlock(
+          workDuration: state.blocks.isNotEmpty
+              ? state.blocks.first.workDuration
+              : const Duration(minutes: 1),
+          rounds: state.blocks.isNotEmpty ? state.blocks.first.rounds : 10,
+        ),
+      TimerMode.forTime => TimerBlock(
+          workDuration: state.blocks.isNotEmpty
+              ? state.blocks.first.workDuration
+              : Duration.zero,
+          rounds: state.blocks.isNotEmpty ? state.blocks.first.rounds : 1,
+        ),
     };
 
     state = state.copyWith(
@@ -98,6 +110,17 @@ class TimerConfigNotifier extends StateNotifier<TimerConfig> {
   /// Bloklar arası dinlenme süresini güncelle.
   void updateRestBetweenBlocks(Duration duration) {
     state = state.copyWith(restBetweenBlocks: duration);
+  }
+
+  /// Aralık sinyali (interval signal) güncelle.
+  /// null geçilirse sinyal kapatılır.
+  void updateIntervalSignal(Duration? duration) {
+    state = state.copyWith(intervalSignal: () => duration);
+  }
+
+  /// Death By modunu aç/kapat (EMOM).
+  void toggleDeathBy(bool value) {
+    state = state.copyWith(isDeathBy: value);
   }
 
   /// Tüm konfigürasyonu varsayılana sıfırla.

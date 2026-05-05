@@ -178,7 +178,7 @@ class TabataSetupScreen extends ConsumerWidget {
               Icon(Icons.add_rounded, color: _accent, size: 22),
               const SizedBox(width: 8),
               Text(
-                'Set Ekle',
+                'Set Ekle (Opsiyonel)',
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

@@ -1,9 +1,11 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — EMOM Setup Ekranı
 // "Her" (Every) aralığı + "Tur" (For) sayısı.
+// Opsiyonel: Set Ekle, Death By (∞ Yapılabildiği Kadar).
 // Toplam = Every × Tur.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,6 +33,9 @@ class EmomSetupScreen extends ConsumerWidget {
         ? config.blocks.first
         : const TimerBlock(workDuration: Duration(minutes: 1), rounds: 10);
 
+    final hasSets = config.blocks.length > 1;
+    final isDeathBy = config.isDeathBy;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -38,7 +43,7 @@ class EmomSetupScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         title: Text(
-          'EMOM',
+          hasSets ? '${config.blocks.length} x EMOM' : 'EMOM',
           style: GoogleFonts.outfit(
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -58,8 +63,9 @@ class EmomSetupScreen extends ConsumerWidget {
       body: Column(
         children: [
           Expanded(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+              physics: const BouncingScrollPhysics(),
               child: Column(
                 children: [
                   // Açıklama
@@ -75,7 +81,9 @@ class EmomSetupScreen extends ConsumerWidget {
                       ),
                     ),
                     child: Text(
-                      'Her periyodun başında hareketi yap,\nkalan süre dinlenme.',
+                      isDeathBy
+                          ? 'Her periyotta artan iş yükü.\nDurana kadar devam et.'
+                          : 'Her periyodun başında hareketi yap,\nkalan süre dinlenme.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.inter(
                         fontSize: 13,
@@ -99,21 +107,46 @@ class EmomSetupScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // "Tur" (For) — toplam tur
-                  NumberPickerTile(
-                    label: 'Tur',
-                    value: block.rounds,
-                    accentColor: _accent,
-                    onChanged: (v) => notifier.updateBlock(
-                      0,
-                      block.copyWith(rounds: v),
+                  // "Tur" (For) — Death By aktifse pasif/gizli
+                  if (!isDeathBy)
+                    NumberPickerTile(
+                      label: 'Tur',
+                      value: block.rounds,
+                      accentColor: _accent,
+                      onChanged: (v) => notifier.updateBlock(
+                        0,
+                        block.copyWith(rounds: v),
+                      ),
+                      maxValue: 60,
                     ),
-                    maxValue: 60,
-                  ),
-                  const SizedBox(height: 24),
+                  if (!isDeathBy) const SizedBox(height: 24),
 
-                  // Toplam süre gösterimi — büyük
+                  // Toplam süre gösterimi
                   _buildTotalPreview(config),
+                  const SizedBox(height: 20),
+
+                  // ── Death By Toggle ──
+                  _buildDeathByToggle(isDeathBy, notifier),
+                  const SizedBox(height: 16),
+
+                  // ── Opsiyonel Set Bölümü ──
+                  if (hasSets) ...[
+                    _buildSetsSection(config, notifier),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // ── Opsiyonel Butonlar ──
+                  if (!hasSets && !isDeathBy)
+                    _buildOptionalButton(
+                      label: 'Set Ekle (Opsiyonel)',
+                      icon: Icons.repeat_rounded,
+                      onTap: () {
+                        notifier.addBlock();
+                        notifier.updateRestBetweenBlocks(
+                            const Duration(minutes: 2));
+                      },
+                    ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -125,8 +158,8 @@ class EmomSetupScreen extends ConsumerWidget {
   }
 
   Widget _buildTotalPreview(TimerConfig config) {
-    final total = config.totalDuration;
-    final totalText = formatDuration(total);
+    final isDeathBy = config.isDeathBy;
+    final totalText = isDeathBy ? '∞' : formatDuration(config.totalDuration);
 
     return Container(
       width: double.infinity,
@@ -164,9 +197,187 @@ class EmomSetupScreen extends ConsumerWidget {
     );
   }
 
+  /// Death By toggle — aktif olunca tur gizlenir, sonsuz döngü.
+  Widget _buildDeathByToggle(bool isDeathBy, TimerConfigNotifier notifier) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: BoxDecoration(
+        color: isDeathBy
+            ? _accent.withOpacity(0.08)
+            : AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDeathBy
+              ? _accent.withOpacity(0.3)
+              : _accent.withOpacity(0.12),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '∞',
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: isDeathBy ? _accent : Colors.white.withOpacity(0.4),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Yapılabildiği Kadar (Death By)',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: isDeathBy
+                            ? Colors.white.withOpacity(0.8)
+                            : Colors.white.withOpacity(0.5),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Durana kadar devam et',
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.white.withOpacity(0.3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          CupertinoSwitch(
+            value: isDeathBy,
+            activeTrackColor: _accent,
+            onChanged: (val) => notifier.toggleDeathBy(val),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Set eklendikten sonra: set sayısı, setler arası dinlenme, set silme
+  Widget _buildSetsSection(TimerConfig config, TimerConfigNotifier notifier) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _accent.withOpacity(0.15), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.repeat_rounded, color: _accent, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Setler',
+                style: GoogleFonts.outfit(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withOpacity(0.8),
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  while (config.blocks.length > 1) {
+                    notifier.removeBlock(config.blocks.length - 1);
+                  }
+                  notifier.updateRestBetweenBlocks(Duration.zero);
+                },
+                child: Icon(
+                  Icons.close_rounded,
+                  color: Colors.white.withOpacity(0.4),
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          NumberPickerTile(
+            label: 'Set Sayısı',
+            value: config.blocks.length,
+            accentColor: _accent,
+            onChanged: (v) {
+              final current = config.blocks.length;
+              if (v > current) {
+                for (int i = 0; i < v - current; i++) {
+                  notifier.addBlock();
+                }
+              } else if (v < current && v >= 1) {
+                for (int i = 0; i < current - v; i++) {
+                  notifier.removeBlock(config.blocks.length - 1);
+                }
+              }
+            },
+            maxValue: 20,
+          ),
+          const SizedBox(height: 12),
+          TimerPickerTile(
+            label: 'Setler Arası Dinlenme',
+            value: config.restBetweenBlocks,
+            accentColor: Colors.white.withOpacity(0.5),
+            onChanged: (d) => notifier.updateRestBetweenBlocks(d),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opsiyonel özellik ekleme butonu.
+  Widget _buildOptionalButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: _accent.withOpacity(0.2),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: _accent.withOpacity(0.7), size: 18),
+            const SizedBox(width: 8),
+            Text(
+              '+ $label',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: _accent.withOpacity(0.7),
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStartButton(BuildContext context, TimerConfig config) {
-    final total = config.totalDuration;
-    final totalText = formatDuration(total);
+    final isDeathBy = config.isDeathBy;
+    final totalText = isDeathBy ? '∞' : formatDuration(config.totalDuration);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),

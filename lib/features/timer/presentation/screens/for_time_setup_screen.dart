@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — FOR TIME Setup Ekranı
 // Zaman Sınırı (Time Cap) + Tur seçimi.
+// Opsiyonel: Set Ekle, Aralık Sinyali.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/cupertino.dart';
@@ -32,6 +33,8 @@ class ForTimeSetupScreen extends ConsumerWidget {
         : const TimerBlock(workDuration: Duration.zero, rounds: 1);
 
     final hasTimeCap = block.workDuration > Duration.zero;
+    final hasSets = config.blocks.length > 1;
+    final hasInterval = config.intervalSignal != null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -40,7 +43,7 @@ class ForTimeSetupScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         title: Text(
-          'FOR TIME',
+          hasSets ? '${config.blocks.length} x FOR TIME' : 'FOR TIME',
           style: GoogleFonts.outfit(
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -60,8 +63,9 @@ class ForTimeSetupScreen extends ConsumerWidget {
       body: Column(
         children: [
           Expanded(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+              physics: const BouncingScrollPhysics(),
               child: Column(
                 children: [
                   // Açıklama
@@ -103,16 +107,11 @@ class ForTimeSetupScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
 
                   // Zaman Sınırı toggle
-                  _buildTimeCapToggle(
-                    context,
-                    hasTimeCap,
-                    block,
-                    notifier,
-                  ),
+                  _buildTimeCapToggle(context, hasTimeCap, block, notifier),
                   const SizedBox(height: 16),
 
                   // Time Cap süresi (aktifse)
-                  if (hasTimeCap)
+                  if (hasTimeCap) ...[
                     TimerPickerTile(
                       label: 'Zaman Sınırı',
                       value: block.workDuration,
@@ -122,11 +121,168 @@ class ForTimeSetupScreen extends ConsumerWidget {
                         block.copyWith(workDuration: d),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // ── Opsiyonel Set Bölümü ──
+                  if (hasSets) ...[
+                    _buildSetsSection(config, notifier),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // ── Opsiyonel Aralık Sinyali Bölümü ──
+                  if (hasInterval) ...[
+                    _buildIntervalSection(config, notifier),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // ── Opsiyonel Butonlar ──
+                  const SizedBox(height: 8),
+                  if (!hasSets) _buildOptionalButton(
+                    label: 'Set Ekle (Opsiyonel)',
+                    icon: Icons.repeat_rounded,
+                    onTap: () {
+                      notifier.addBlock();
+                      notifier.updateRestBetweenBlocks(
+                          const Duration(minutes: 2));
+                    },
+                  ),
+                  if (!hasSets) const SizedBox(height: 12),
+                  if (!hasInterval) _buildOptionalButton(
+                    label: 'Aralık Sinyali (Opsiyonel)',
+                    icon: Icons.notifications_active_rounded,
+                    onTap: () {
+                      notifier.updateIntervalSignal(
+                          const Duration(minutes: 1, seconds: 30));
+                    },
+                  ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
           ),
           _buildStartButton(context, config, hasTimeCap),
+        ],
+      ),
+    );
+  }
+
+  /// Set eklendikten sonra: set sayısı, setler arası dinlenme, set silme
+  Widget _buildSetsSection(TimerConfig config, TimerConfigNotifier notifier) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _accent.withOpacity(0.15), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.repeat_rounded, color: _accent, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Setler',
+                style: GoogleFonts.outfit(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withOpacity(0.8),
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  // Tüm ekstra setleri sil, sadece ilk bloğu bırak
+                  while (config.blocks.length > 1) {
+                    notifier.removeBlock(config.blocks.length - 1);
+                  }
+                  notifier.updateRestBetweenBlocks(Duration.zero);
+                },
+                child: Icon(
+                  Icons.close_rounded,
+                  color: Colors.white.withOpacity(0.4),
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          NumberPickerTile(
+            label: 'Set Sayısı',
+            value: config.blocks.length,
+            accentColor: _accent,
+            onChanged: (v) {
+              final current = config.blocks.length;
+              if (v > current) {
+                for (int i = 0; i < v - current; i++) {
+                  notifier.addBlock();
+                }
+              } else if (v < current && v >= 1) {
+                for (int i = 0; i < current - v; i++) {
+                  notifier.removeBlock(config.blocks.length - 1);
+                }
+              }
+            },
+            maxValue: 20,
+          ),
+          const SizedBox(height: 12),
+          TimerPickerTile(
+            label: 'Setler Arası Dinlenme',
+            value: config.restBetweenBlocks,
+            accentColor: Colors.white.withOpacity(0.5),
+            onChanged: (d) => notifier.updateRestBetweenBlocks(d),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Aralık sinyali bölümü
+  Widget _buildIntervalSection(
+      TimerConfig config, TimerConfigNotifier notifier) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _accent.withOpacity(0.15), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.notifications_active_rounded,
+                  color: _accent, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Aralık Sinyali',
+                style: GoogleFonts.outfit(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withOpacity(0.8),
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => notifier.updateIntervalSignal(null),
+                child: Icon(
+                  Icons.close_rounded,
+                  color: Colors.white.withOpacity(0.4),
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TimerPickerTile(
+            label: 'Her',
+            value: config.intervalSignal ?? Duration.zero,
+            accentColor: _accent,
+            onChanged: (d) => notifier.updateIntervalSignal(d),
+          ),
         ],
       ),
     );
@@ -197,11 +353,53 @@ class ForTimeSetupScreen extends ConsumerWidget {
     );
   }
 
+  /// Opsiyonel özellik ekleme butonu (dashed border stili).
+  Widget _buildOptionalButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: _accent.withOpacity(0.2),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: _accent.withOpacity(0.7), size: 18),
+            const SizedBox(width: 8),
+            Text(
+              '+ $label',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: _accent.withOpacity(0.7),
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStartButton(
       BuildContext context, TimerConfig config, bool hasTimeCap) {
-    final totalText = hasTimeCap
-        ? formatDuration(config.totalDuration)
-        : 'Sınırsız';
+    String totalText;
+    if (!hasTimeCap) {
+      totalText = 'Sınırsız';
+    } else {
+      totalText = formatDuration(config.totalDuration);
+    }
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),

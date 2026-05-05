@@ -2,6 +2,7 @@
 // Just One+ — Timer Configuration Models
 // TimerBlock: tek blok/set bilgisi.
 // TimerConfig: modun tüm konfigürasyonu + toplam süre hesabı.
+// intervalSignal, isDeathBy gibi gelişmiş özellikler.
 // ─────────────────────────────────────────────────────
 
 import 'timer_mode.dart';
@@ -46,27 +47,44 @@ class TimerConfig {
   final List<TimerBlock> blocks;
   final Duration restBetweenBlocks;
 
+  /// Aralık sinyali — örn. her 1:30'da bir bip.
+  /// null = sinyal kapalı.
+  final Duration? intervalSignal;
+
+  /// Death By modu — EMOM'da sonsuz döngü.
+  /// true ise rounds/tur sayısı göz ardı edilir.
+  final bool isDeathBy;
+
   const TimerConfig({
     required this.mode,
     this.blocks = const [],
     this.restBetweenBlocks = Duration.zero,
+    this.intervalSignal,
+    this.isDeathBy = false,
   });
 
   TimerConfig copyWith({
     TimerMode? mode,
     List<TimerBlock>? blocks,
     Duration? restBetweenBlocks,
+    Duration? Function()? intervalSignal,
+    bool? isDeathBy,
   }) {
     return TimerConfig(
       mode: mode ?? this.mode,
       blocks: blocks ?? this.blocks,
       restBetweenBlocks: restBetweenBlocks ?? this.restBetweenBlocks,
+      intervalSignal:
+          intervalSignal != null ? intervalSignal() : this.intervalSignal,
+      isDeathBy: isDeathBy ?? this.isDeathBy,
     );
   }
 
   /// Toplam süre hesabı — her mod için ayrı mantık.
+  /// Death By aktifse Duration.zero döner (sonsuz).
   Duration get totalDuration {
     if (blocks.isEmpty) return Duration.zero;
+    if (isDeathBy) return Duration.zero; // ∞ — sonsuz
 
     switch (mode) {
       case TimerMode.amrap:
@@ -92,7 +110,7 @@ class TimerConfig {
     return total;
   }
 
-  /// TABATA: (Work × Rounds + Rest × (Rounds-1)) × Sets + RestBetweenSets × (Sets-1)
+  /// TABATA: (Work × Rounds + Rest × (Rounds-1)) per set + RestBetweenBlocks × (Sets-1)
   Duration _calculateTabataTotal() {
     var total = Duration.zero;
     for (int i = 0; i < blocks.length; i++) {
@@ -107,20 +125,40 @@ class TimerConfig {
     return total;
   }
 
-  /// EMOM: Every × Rounds (sadece ilk blok).
+  /// EMOM: (Every × Rounds) per set + RestBetweenBlocks × (Sets-1)
   Duration _calculateEmomTotal() {
     if (blocks.isEmpty) return Duration.zero;
-    final b = blocks.first;
-    return b.workDuration * b.rounds;
+    var total = Duration.zero;
+    for (int i = 0; i < blocks.length; i++) {
+      final b = blocks[i];
+      total += b.workDuration * b.rounds;
+      if (i > 0) {
+        total += restBetweenBlocks;
+      }
+    }
+    return total;
   }
 
-  /// FOR TIME: Time cap varsa onu döndür, yoksa Duration.zero (sınırsız).
+  /// FOR TIME: Time cap × sets + RestBetweenBlocks × (Sets-1).
+  /// Time cap yoksa Duration.zero (sınırsız).
   Duration _calculateForTimeTotal() {
     if (blocks.isEmpty) return Duration.zero;
-    return blocks.first.workDuration;
+    final timeCap = blocks.first.workDuration;
+    if (timeCap == Duration.zero) return Duration.zero; // Sınırsız
+
+    var total = Duration.zero;
+    for (int i = 0; i < blocks.length; i++) {
+      total += blocks[i].workDuration;
+      if (i > 0) {
+        total += restBetweenBlocks;
+      }
+    }
+    return total;
   }
 
   @override
   String toString() =>
-      'TimerConfig(mode: ${mode.label}, blocks: $blocks, restBetween: ${restBetweenBlocks.inSeconds}s, total: ${totalDuration.inSeconds}s)';
+      'TimerConfig(mode: ${mode.label}, blocks: $blocks, restBetween: ${restBetweenBlocks.inSeconds}s, '
+      'interval: ${intervalSignal?.inSeconds}s, deathBy: $isDeathBy, '
+      'total: ${isDeathBy ? "∞" : "${totalDuration.inSeconds}s"})';
 }
