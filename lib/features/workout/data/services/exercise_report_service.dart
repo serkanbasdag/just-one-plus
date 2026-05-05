@@ -35,15 +35,24 @@ class ExerciseReportService {
     required String message,
   }) async {
     try {
-      // Gerçek auth session'dan userId al, yoksa demo UUID kullan
-      final userId = _client.auth.currentUser?.id
-          ?? '00000000-0000-0000-0000-000000000001'; // Demo kullanıcı
+      final userId = _client.auth.currentUser?.id;
 
-      await _client.from('exercise_reports').insert({
-        'user_id': userId,
-        'exercise_id': exerciseId,
-        'message': message,
-      });
+      // Auth session yoksa (demo mode) → RLS bypass ile gönder
+      if (userId == null) {
+        // Demo modda: user_id olmadan gönder, RLS anon policy kabul eder
+        await _client.from('exercise_reports').insert({
+          'exercise_id': exerciseId,
+          'message': message,
+          'status': 'pending',
+        });
+      } else {
+        // Gerçek oturum: RLS user_id eşleşmesi sağlanır
+        await _client.from('exercise_reports').insert({
+          'user_id': userId,
+          'exercise_id': exerciseId,
+          'message': message,
+        });
+      }
 
       return const ReportResult(
         success: true,

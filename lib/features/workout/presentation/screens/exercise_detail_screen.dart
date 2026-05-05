@@ -22,7 +22,15 @@ import '../widgets/report_exercise_bottom_sheet.dart';
 class ExerciseDetailScreen extends StatefulWidget {
   final ExerciseModel exercise;
 
-  const ExerciseDetailScreen({super.key, required this.exercise});
+  /// Supabase catalog cache — alternatif egzersizleri zenginleştirmek için.
+  /// Null ise mock veriden fallback yapılır.
+  final List<ExerciseModel>? catalogCache;
+
+  const ExerciseDetailScreen({
+    super.key,
+    required this.exercise,
+    this.catalogCache,
+  });
 
   @override
   State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
@@ -36,6 +44,39 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   String _selectedMetric = '1RM';
 
   ExerciseModel get _ex => widget.exercise;
+
+  /// Catalog cache veya mock'tan tam model bul.
+  /// Supabase verisi öncelikli (gifUrl dahil), yoksa mock fallback.
+  ExerciseModel _enrichExercise(ExerciseModel partial) {
+    // 1) Catalog cache'te ID ile ara
+    if (widget.catalogCache != null) {
+      final match = widget.catalogCache!
+          .where((e) => e.id == partial.id)
+          .toList();
+      if (match.isNotEmpty) return match.first;
+    }
+
+    // 2) Mock kataloğunda ID ile ara
+    final mockMatch = MockWorkoutData.exercises
+        .where((e) => e.id == partial.id)
+        .toList();
+    if (mockMatch.isNotEmpty) {
+      final mock = mockMatch.first;
+      // Partial'daki Supabase verilerini koru, eksikleri mock'tan doldur
+      return partial.copyWith(
+        instructions: partial.instructions.isEmpty ? mock.instructions : null,
+        gifUrl: (partial.gifUrl == null || partial.gifUrl!.isEmpty)
+            ? mock.gifUrl
+            : null,
+        thumbnailUrl: (partial.thumbnailUrl == null || partial.thumbnailUrl!.isEmpty)
+            ? mock.thumbnailUrl
+            : null,
+        synergists: partial.synergists.isEmpty ? mock.synergists : null,
+      );
+    }
+
+    return partial;
+  }
 
   /// Egzersiz geçmiş verisi
   List<ExerciseHistory> get _historyData =>
@@ -783,12 +824,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
               final alt = alternatives[index];
+              final enriched = _enrichExercise(alt);
               return MiniExerciseAtlasCard(
-                exercise: alt,
+                exercise: enriched,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => ExerciseDetailScreen(exercise: alt),
+                      builder: (_) => ExerciseDetailScreen(
+                        exercise: enriched,
+                        catalogCache: widget.catalogCache,
+                      ),
                     ),
                   );
                 },

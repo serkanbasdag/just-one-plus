@@ -734,22 +734,14 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   // ═══════════════════════════════════════════════════
 
   void _startSession() {
+    debugPrint('[WorkoutDetail] _startSession çağrıldı. workoutId=$_workoutId');
+
     // 1) Supabase provider'dan çek
     if (_workoutId != null) {
       final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
+      debugPrint('[WorkoutDetail] exercisesAsync state: isLoading=${exercisesAsync.isLoading}, hasValue=${exercisesAsync.hasValue}, hasError=${exercisesAsync.hasError}');
 
-      // Veri yüklendiyse ve doluysa → Supabase verisini session modeline çevir
-      final supabaseExercises = exercisesAsync.whenOrNull<List<WorkoutExerciseModel>>(
-        data: (exercises) => exercises.isNotEmpty ? exercises : null,
-      );
-
-      if (supabaseExercises != null && supabaseExercises.isNotEmpty) {
-        final session = _buildSessionFromSupabase(supabaseExercises);
-        context.push(AppRoutes.workoutSession, extra: session);
-        return;
-      }
-
-      // Hala yükleniyorsa
+      // Hala yükleniyorsa → SnackBar ile bilgilendir
       if (exercisesAsync.isLoading) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -763,17 +755,38 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
         );
         return;
       }
+
+      // Veri yüklendiyse ve doluysa → Supabase verisini session modeline çevir
+      final supabaseExercises = exercisesAsync.whenOrNull<List<WorkoutExerciseModel>>(
+        data: (exercises) => exercises.isNotEmpty ? exercises : null,
+      );
+
+      debugPrint('[WorkoutDetail] supabaseExercises count: ${supabaseExercises?.length ?? 0}');
+
+      if (supabaseExercises != null && supabaseExercises.isNotEmpty) {
+        final session = _buildSessionFromSupabase(supabaseExercises);
+        debugPrint('[WorkoutDetail] Supabase session oluşturuldu: ${session.exercises.length} egzersiz');
+        context.push(AppRoutes.workoutSession, extra: session);
+        return;
+      }
     }
 
     // 2) Fallback — Local/mock veriden session oluştur
     final session = _buildWorkoutSession();
+    debugPrint('[WorkoutDetail] Local session: ${session.exercises.length} egzersiz');
+
     if (session.exercises.isNotEmpty) {
       context.push(AppRoutes.workoutSession, extra: session);
       return;
     }
 
-    // 3) Hiç veri yok
-    _showNoExerciseWarning();
+    // 3) Hiç veri yok → Egzersiz dizilimine yönlendir
+    debugPrint('[WorkoutDetail] Hiç egzersiz bulunamadı → WorkoutSeriesScreen\'e yönlendiriliyor');
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => WorkoutSeriesScreen(workout: widget.workout),
+      ),
+    );
   }
 
   /// Supabase'den gelen WorkoutExerciseModel listesini
