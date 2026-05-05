@@ -70,6 +70,8 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                   _buildStartNowBanner(),
                   const SizedBox(height: 24),
                   _buildActionGrid(),
+                  const SizedBox(height: 24),
+                  _buildJustTimerCard(),
                 ],
               ),
             ),
@@ -284,6 +286,129 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// JUST TIMER — Serbest Antrenman ile aynı tasarım dilinde full-width kart.
+  Widget _buildJustTimerCard() {
+    return GestureDetector(
+      onTap: () => context.push(AppRoutes.justTimer),
+      child: Container(
+        width: double.infinity,
+        height: 180,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF1A1A2E),
+              Color(0xFF16213E),
+              Color(0xFF0F3460),
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F3460).withOpacity(0.15),
+              blurRadius: 24,
+              spreadRadius: 0,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            // Arka plan timer ikon dekorasyon
+            Positioned(
+              right: 20,
+              top: 20,
+              child: Icon(
+                Icons.timer_rounded,
+                size: 100,
+                color: Colors.white.withOpacity(0.06),
+              ),
+            ),
+            // Alt gradient overlay
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withOpacity(0.3),
+                    Colors.black.withOpacity(0.7),
+                  ],
+                  stops: const [0.2, 0.55, 1.0],
+                ),
+              ),
+            ),
+            // İçerik
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.timer_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'YENİ',
+                          style: GoogleFonts.outfit(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white.withOpacity(0.7),
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    'JUST TIMER',
+                    style: GoogleFonts.outfit(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kronometre ve aralıklı çalışma',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.white.withOpacity(0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

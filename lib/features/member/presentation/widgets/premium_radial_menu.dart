@@ -56,6 +56,11 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
       label: 'Su Ekle',
       onTap: () => context.push('/water'),
     ),
+    _RadialMenuItem(
+      icon: Icons.timer_rounded,
+      label: 'Just Timer',
+      onTap: () => context.push('/just-timer'),
+    ),
   ];
 
   @override
@@ -210,12 +215,13 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
     final centerY = screenSize.height - 56 - bottomPadding - 14;
     const radius = 110.0;
 
-    // Yarım ay açıları: sol üst → orta üst → sağ üst
-    // -150° → -90° → -30° (derece olarak)
+    // Yarım ay açıları: 4 öğe eşit dağılımlı
+    // -160° → -120° → -60° → -20° (derece olarak)
     final angles = [
-      -150.0 * (math.pi / 180), // sol üst
-      -90.0 * (math.pi / 180),  // tam üst
-      -30.0 * (math.pi / 180),  // sağ üst
+      -160.0 * (math.pi / 180), // sol uç
+      -120.0 * (math.pi / 180), // sol üst
+      -60.0 * (math.pi / 180),  // sağ üst
+      -20.0 * (math.pi / 180),  // sağ uç
     ];
 
     return List.generate(_items.length, (index) {

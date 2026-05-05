@@ -37,6 +37,7 @@ import '../features/health/presentation/screens/water_report_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/settings/presentation/screens/privacy_screen.dart';
 import '../features/home/presentation/screens/article_detail_screen.dart';
+import '../features/timer/presentation/screens/just_timer_screen.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
 /// Yeni ekranlar eklendikçe buraya eklenir.
@@ -75,6 +76,7 @@ abstract final class AppRoutes {
   static const String waterReport = '/water/report';
   static const String assignedWorkouts = '/assigned-workouts';
   static const String articleDetail = '/article-detail';
+  static const String justTimer = '/just-timer';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -364,6 +366,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       // ── Auth Route'ları (Placeholder) ──
+      GoRoute(
+        path: AppRoutes.justTimer,
+        name: 'just-timer',
+        builder: (context, state) => const JustTimerScreen(),
+      ),
+
       GoRoute(
         path: AppRoutes.login,
         name: 'login',
