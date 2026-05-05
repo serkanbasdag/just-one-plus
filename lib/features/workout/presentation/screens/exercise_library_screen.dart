@@ -780,8 +780,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ExerciseDetailScreen(
-            exercise: exercise,
-            catalogCache: ref.read(exerciseCatalogProvider).valueOrNull,
+            exerciseId: exercise.id,
+            initialExercise: exercise,
           ),
         ),
       );

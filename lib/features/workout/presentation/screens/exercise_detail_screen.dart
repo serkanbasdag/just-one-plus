@@ -5,78 +5,60 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/presentation/widgets/cached_image.dart';
+import '../../../../shared/widgets/just_plus_loader_widget.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/exercise_history_model.dart';
 import '../../domain/models/muscle_mapper.dart';
 import '../../data/mock_workout_data.dart';
+import '../../data/repositories/workout_repository.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/mini_exercise_atlas_card.dart';
 import '../widgets/report_exercise_bottom_sheet.dart';
 
-class ExerciseDetailScreen extends StatefulWidget {
-  final ExerciseModel exercise;
+class ExerciseDetailScreen extends ConsumerStatefulWidget {
+  /// Sayfaya SADECE id geçilir — tam model provider'dan çekilir.
+  final String exerciseId;
 
-  /// Supabase catalog cache — alternatif egzersizleri zenginleştirmek için.
-  /// Null ise mock veriden fallback yapılır.
-  final List<ExerciseModel>? catalogCache;
+  /// Opsiyonel: zaten yüklü bir model varsa ilk render için kullan.
+  /// Provider cevap verene kadar bu gösterilir (optimistic UI).
+  final ExerciseModel? initialExercise;
 
   const ExerciseDetailScreen({
     super.key,
-    required this.exercise,
-    this.catalogCache,
+    required this.exerciseId,
+    this.initialExercise,
   });
 
   @override
-  State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
+  ConsumerState<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
 }
 
-class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
+class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   bool _isFavorite = false;
   bool _showGif = false;
 
   /// Hangi grafiğin çizileceğini belirler: 'Weight', 'Volume', '1RM'
   String _selectedMetric = '1RM';
 
-  ExerciseModel get _ex => widget.exercise;
-
-  /// Catalog cache veya mock'tan tam model bul.
-  /// Supabase verisi öncelikli (gifUrl dahil), yoksa mock fallback.
-  ExerciseModel _enrichExercise(ExerciseModel partial) {
-    // 1) Catalog cache'te ID ile ara
-    if (widget.catalogCache != null) {
-      final match = widget.catalogCache!
-          .where((e) => e.id == partial.id)
-          .toList();
-      if (match.isNotEmpty) return match.first;
-    }
-
-    // 2) Mock kataloğunda ID ile ara
-    final mockMatch = MockWorkoutData.exercises
-        .where((e) => e.id == partial.id)
-        .toList();
-    if (mockMatch.isNotEmpty) {
-      final mock = mockMatch.first;
-      // Partial'daki Supabase verilerini koru, eksikleri mock'tan doldur
-      return partial.copyWith(
-        instructions: partial.instructions.isEmpty ? mock.instructions : null,
-        gifUrl: (partial.gifUrl == null || partial.gifUrl!.isEmpty)
-            ? mock.gifUrl
-            : null,
-        thumbnailUrl: (partial.thumbnailUrl == null || partial.thumbnailUrl!.isEmpty)
-            ? mock.thumbnailUrl
-            : null,
-        synergists: partial.synergists.isEmpty ? mock.synergists : null,
-      );
-    }
-
-    return partial;
+  /// Tek kaynak (Single Source of Truth): provider'dan veya optimistic initial
+  ExerciseModel? get _resolvedExercise {
+    final providerValue = ref.watch(exerciseByIdProvider(widget.exerciseId));
+    return providerValue.valueOrNull ?? widget.initialExercise;
   }
+
+  ExerciseModel get _ex => _resolvedExercise ?? ExerciseModel(
+    id: widget.exerciseId,
+    name: 'Yükleniyor...',
+    target: '',
+    equipment: '',
+  );
 
   /// Egzersiz geçmiş verisi
   List<ExerciseHistory> get _historyData =>
@@ -124,92 +106,108 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final exerciseAsync = ref.watch(exerciseByIdProvider(widget.exerciseId));
+
     return Scaffold(
       backgroundColor: Colors.white,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          // ── Sabit (Pinned) AppBar — Geri + Favori + Paylaş ──
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0.5,
-            shadowColor: Colors.black12,
-            automaticallyImplyLeading: false,
-            toolbarHeight: 56,
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.black,
-                      size: 18,
-                    ),
+      body: exerciseAsync.when(
+        loading: () => _resolvedExercise != null
+            ? _buildMainContent() // Optimistic: initialExercise varsa göster
+            : const Center(child: JustPlusLoaderWidget(size: 100)),
+        error: (_, __) => _resolvedExercise != null
+            ? _buildMainContent()
+            : Center(
+                child: Text('Egzersiz bulunamadı',
+                  style: GoogleFonts.inter(color: Colors.grey)),
+              ),
+        data: (_) => _buildMainContent(),
+      ),
+    );
+  }
+
+  Widget _buildMainContent() {
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverAppBar(
+          pinned: true,
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0.5,
+          shadowColor: Colors.black12,
+          automaticallyImplyLeading: false,
+          toolbarHeight: 56,
+          title: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.black,
+                    size: 18,
                   ),
                 ),
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => setState(() => _isFavorite = !_isFavorite),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          transitionBuilder: (child, anim) =>
-                              ScaleTransition(scale: anim, child: child),
-                          child: Icon(
-                            _isFavorite
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            key: ValueKey(_isFavorite),
-                            color: _isFavorite ? Colors.red : Colors.black,
-                            size: 20,
-                          ),
-                        ),
+              ),
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => setState(() => _isFavorite = !_isFavorite),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: _share,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.share_rounded,
-                          color: Colors.black,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        transitionBuilder: (child, anim) =>
+                            ScaleTransition(scale: anim, child: child),
+                        child: Icon(
+                          _isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          key: ValueKey(_isFavorite),
+                          color: _isFavorite ? Colors.red : Colors.black,
                           size: 20,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: _share,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.share_rounded,
+                        color: Colors.black,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          SliverToBoxAdapter(child: _buildVideoArea()),
-          SliverToBoxAdapter(child: _buildContent()),
-        ],
-      ),
+        ),
+        SliverToBoxAdapter(child: _buildVideoArea()),
+        SliverToBoxAdapter(child: _buildContent()),
+      ],
     );
   }
 
@@ -217,80 +215,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   // HEADER — Geri + Favori + Paylaş
   // ═══════════════════════════════════════════════════
 
-  Widget _buildHeader() {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: Colors.black,
-                  size: 18,
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _isFavorite = !_isFavorite),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      transitionBuilder: (child, anim) =>
-                          ScaleTransition(scale: anim, child: child),
-                      child: Icon(
-                        _isFavorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        key: ValueKey(_isFavorite),
-                        color: _isFavorite ? Colors.red : Colors.black,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: _share,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.share_rounded,
-                      color: Colors.black,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  
 
   // ═══════════════════════════════════════════════════
   // VİDEO / GÖRSEL ALANI — CMS verisiyle
@@ -307,7 +232,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       margin: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       height: 280,
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: const Color(0xFFF5F5F5), // Nötr arka plan — contain modda kenarlar
         borderRadius: BorderRadius.circular(20),
       ),
       child: ClipRRect(
@@ -321,7 +246,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 _ex.gifUrl!,
                 width: double.infinity,
                 height: 280,
-                fit: BoxFit.cover,
+                fit: BoxFit.contain, // Aspect ratio koru — pikselleşmeyi önle
                 filterQuality: FilterQuality.high,
                 // Yükleme sırasında thumbnail göster
                 loadingBuilder: (context, child, loadingProgress) {
@@ -825,15 +750,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
               final alt = alternatives[index];
-              final enriched = _enrichExercise(alt);
               return MiniExerciseAtlasCard(
-                exercise: enriched,
+                exercise: alt,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => ExerciseDetailScreen(
-                        exercise: enriched,
-                        catalogCache: widget.catalogCache,
+                        exerciseId: alt.id,
+                        initialExercise: alt,
                       ),
                     ),
                   );

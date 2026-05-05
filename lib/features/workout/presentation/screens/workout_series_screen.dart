@@ -280,7 +280,10 @@ class WorkoutSeriesScreen extends ConsumerWidget {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
-                    ExerciseDetailScreen(exercise: matchingExercise.first),
+                    ExerciseDetailScreen(
+                      exerciseId: matchingExercise.first.id,
+                      initialExercise: matchingExercise.first,
+                    ),
               ),
             );
           }

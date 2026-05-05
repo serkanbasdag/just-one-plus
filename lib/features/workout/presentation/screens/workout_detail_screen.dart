@@ -736,57 +736,99 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   void _startSession() {
     debugPrint('[WorkoutDetail] _startSession çağrıldı. workoutId=$_workoutId');
 
-    // 1) Supabase provider'dan çek
-    if (_workoutId != null) {
-      final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
-      debugPrint('[WorkoutDetail] exercisesAsync state: isLoading=${exercisesAsync.isLoading}, hasValue=${exercisesAsync.hasValue}, hasError=${exercisesAsync.hasError}');
+    try {
+      // 1) Supabase provider'dan çek
+      if (_workoutId != null) {
+        final exercisesAsync = ref.read(workoutExercisesProvider(_workoutId!));
+        debugPrint('[WorkoutDetail] exercisesAsync state: '
+            'isLoading=${exercisesAsync.isLoading}, '
+            'hasValue=${exercisesAsync.hasValue}, '
+            'hasError=${exercisesAsync.hasError}');
 
-      // Hala yükleniyorsa → SnackBar ile bilgilendir
-      if (exercisesAsync.isLoading) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Egzersiz verileri yükleniyor...',
-                style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
-            backgroundColor: const Color(0xFF1C1C1E),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            duration: const Duration(seconds: 2),
+        // Hala yükleniyorsa → SnackBar ile bilgilendir ve tekrar dene
+        if (exercisesAsync.isLoading) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Egzersiz verileri yükleniyor...',
+                  style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
+              backgroundColor: const Color(0xFF1C1C1E),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+          return;
+        }
+
+        // Hata durumu → log + fallback'e geç
+        if (exercisesAsync.hasError) {
+          debugPrint('[WorkoutDetail] Provider error: ${exercisesAsync.error}');
+        }
+
+        // Veri yüklendiyse ve doluysa → Supabase verisini session modeline çevir
+        final supabaseExercises = exercisesAsync.valueOrNull;
+
+        if (supabaseExercises != null && supabaseExercises.isNotEmpty) {
+          final exercisesOnly = supabaseExercises.where((e) => e.isExercise && e.exercise != null).toList();
+          debugPrint('[WorkoutDetail] Supabase exercises: ${exercisesOnly.length} egzersiz');
+
+          if (exercisesOnly.isNotEmpty) {
+            final session = _buildSessionFromSupabase(exercisesOnly);
+            debugPrint('[WorkoutDetail] Session oluşturuldu: ${session.exercises.length} egzersiz → navigasyon');
+            if (context.mounted) {
+              context.push(AppRoutes.workoutSession, extra: session);
+            }
+            return;
+          }
+        }
+      }
+
+      // 2) Fallback — Local/mock veriden session oluştur
+      final session = _buildWorkoutSession();
+      debugPrint('[WorkoutDetail] Local session: ${session.exercises.length} egzersiz');
+
+      if (session.exercises.isNotEmpty) {
+        if (context.mounted) {
+          context.push(AppRoutes.workoutSession, extra: session);
+        }
+        return;
+      }
+
+      // 3) Hiç veri yok → Egzersiz dizilimine yönlendir
+      debugPrint('[WorkoutDetail] Hiç egzersiz bulunamadı → WorkoutSeriesScreen\'e yönlendiriliyor');
+      if (context.mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => WorkoutSeriesScreen(workout: widget.workout),
           ),
         );
-        return;
       }
-
-      // Veri yüklendiyse ve doluysa → Supabase verisini session modeline çevir
-      final supabaseExercises = exercisesAsync.whenOrNull<List<WorkoutExerciseModel>>(
-        data: (exercises) => exercises.isNotEmpty ? exercises : null,
-      );
-
-      debugPrint('[WorkoutDetail] supabaseExercises count: ${supabaseExercises?.length ?? 0}');
-
-      if (supabaseExercises != null && supabaseExercises.isNotEmpty) {
-        final session = _buildSessionFromSupabase(supabaseExercises);
-        debugPrint('[WorkoutDetail] Supabase session oluşturuldu: ${session.exercises.length} egzersiz');
-        context.push(AppRoutes.workoutSession, extra: session);
-        return;
+    } catch (e, stack) {
+      debugPrint('[WorkoutDetail] ⚠️ _startSession HATA: $e');
+      debugPrint('[WorkoutDetail] Stack: $stack');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.white, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Antrenman başlatılamadı. Lütfen tekrar deneyin.',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFFD32F2F),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
     }
-
-    // 2) Fallback — Local/mock veriden session oluştur
-    final session = _buildWorkoutSession();
-    debugPrint('[WorkoutDetail] Local session: ${session.exercises.length} egzersiz');
-
-    if (session.exercises.isNotEmpty) {
-      context.push(AppRoutes.workoutSession, extra: session);
-      return;
-    }
-
-    // 3) Hiç veri yok → Egzersiz dizilimine yönlendir
-    debugPrint('[WorkoutDetail] Hiç egzersiz bulunamadı → WorkoutSeriesScreen\'e yönlendiriliyor');
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => WorkoutSeriesScreen(workout: widget.workout),
-      ),
-    );
   }
 
   /// Supabase'den gelen WorkoutExerciseModel listesini

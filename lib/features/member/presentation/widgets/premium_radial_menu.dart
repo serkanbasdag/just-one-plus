@@ -123,49 +123,53 @@ class _PremiumRadialMenuState extends State<PremiumRadialMenu>
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
+    // FAB boyutunu SafeArea dışına taşmayacak şekilde sabitle
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    // FAB'ın BottomAppBar notch'una oturacağı pozisyonu hesapla
+    final fabSize = bottomInset > 20 ? 64.0 : 72.0; // Çentikli cihazlarda küçült
+
     return SizedBox(
-      width: 72,
-      height: 72,
-      child: FloatingActionButton(
-        onPressed: _toggle,
-        elevation: 4,
-        highlightElevation: 6,
-        backgroundColor: Colors.black,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        // ── Logo ↔ X geçişi (AnimatedSwitcher) ──
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          switchInCurve: Curves.easeInOut,
-          switchOutCurve: Curves.easeInOut,
-          transitionBuilder: (child, animation) {
-            return FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: animation, child: child),
-            );
-          },
-          child: _isOpen
-              ? const Icon(
-                  Icons.close_rounded,
-                  key: ValueKey('close'),
-                  color: Colors.white,
-                  size: 26,
-                )
-              : ClipOval(
-                  key: const ValueKey('logo'),
-                  child: SizedBox(
-                    width: 72,
-                    height: 72,
+      width: fabSize,
+      height: fabSize,
+      child: FittedBox(
+        child: FloatingActionButton(
+          onPressed: _toggle,
+          elevation: 4,
+          highlightElevation: 6,
+          backgroundColor: Colors.black,
+          shape: const CircleBorder(
+            side: BorderSide(color: Color(0xFF333333), width: 0.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          // ── Logo ↔ X geçişi (AnimatedSwitcher) ──
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeInOut,
+            switchOutCurve: Curves.easeInOut,
+            transitionBuilder: (child, animation) {
+              return FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(scale: animation, child: child),
+              );
+            },
+            child: _isOpen
+                ? const Icon(
+                    Icons.close_rounded,
+                    key: ValueKey('close'),
+                    color: Colors.white,
+                    size: 26,
+                  )
+                : Padding(
+                    key: const ValueKey('logo'),
+                    padding: const EdgeInsets.all(6),
                     child: Image.asset(
                       'assets/images/logo.png',
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
                       filterQuality: FilterQuality.high,
                     ),
                   ),
-                ),
+          ),
         ),
       ),
     );

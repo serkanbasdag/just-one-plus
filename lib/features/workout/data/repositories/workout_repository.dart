@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/models/exercise_model.dart';
+import '../mock_workout_data.dart';
 import '../models/workout_model.dart';
 import '../models/workout_exercise_model.dart';
 
@@ -165,6 +166,26 @@ class WorkoutRepository {
       return [];
     }
   }
+
+  /// Tek bir egzersizi ID ile Supabase'den çeker.
+  Future<ExerciseModel?> getExerciseById(String exerciseId) async {
+    try {
+      final response = await _client
+          .from('exercises')
+          .select()
+          .eq('id', exerciseId)
+          .maybeSingle();
+
+      if (response == null) return null;
+      return ExerciseModel.fromJson(response);
+    } on TypeError catch (e) {
+      debugPrint('[ExerciseCatalog] getExerciseById TypeError: $e');
+      return null;
+    } catch (e) {
+      debugPrint('[ExerciseCatalog] getExerciseById error: $e');
+      return null;
+    }
+  }
 }
 
 // ─── Riverpod Providers ─────────────────────────────────────────────────
@@ -204,4 +225,31 @@ final workoutExercisesProvider =
 final exerciseCatalogProvider = FutureProvider<List<ExerciseModel>>((ref) {
   final repository = ref.read(workoutRepositoryProvider);
   return repository.getAllExercises();
+});
+
+/// ── Tek Egzersiz Detayı (ID bazlı) ─────────────────────────
+/// ExerciseDetailScreen bu provider'ı kullanır.
+/// Supabase → Mock fallback zinciri ile TAM model döner.
+final exerciseByIdProvider =
+    FutureProvider.family<ExerciseModel?, String>((ref, exerciseId) async {
+  // 1) Supabase catalog cache'ten bul (önce cache'e bak)
+  final catalogAsync = ref.read(exerciseCatalogProvider);
+  final catalog = catalogAsync.valueOrNull;
+  if (catalog != null) {
+    final match = catalog.where((e) => e.id == exerciseId).toList();
+    if (match.isNotEmpty) return match.first;
+  }
+
+  // 2) Supabase'den tekil çek
+  final repository = ref.read(workoutRepositoryProvider);
+  final fromSupabase = await repository.getExerciseById(exerciseId);
+  if (fromSupabase != null) return fromSupabase;
+
+  // 3) Mock fallback
+  final mockMatch = MockWorkoutData.exercises
+      .where((e) => e.id == exerciseId)
+      .toList();
+  if (mockMatch.isNotEmpty) return mockMatch.first;
+
+  return null;
 });

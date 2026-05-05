@@ -512,7 +512,10 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) =>
-                      ExerciseDetailScreen(exercise: ews.exercise),
+                      ExerciseDetailScreen(
+                        exerciseId: ews.exercise.id,
+                        initialExercise: ews.exercise,
+                      ),
                 ),
               );
             },
