@@ -323,17 +323,20 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
   void incrementRoundCounter() {
     final newRound = state.roundCounter + 1;
 
-    // Son turun split süresini hesapla
     final now = DateTime.now();
     final splitTime = _lastRoundEndTime != null
         ? now.difference(_lastRoundEndTime!)
         : state.totalElapsed;
     _lastRoundEndTime = now;
 
-    // Log kaydet
+    // Mevcut adımın blok etiketini al
+    final step = state.currentStep;
+    final blockLabel = step?.label;
+
     final log = RoundLog(
       roundIndex: state.roundLogs.length + 1,
       label: 'Tur $newRound',
+      blockLabel: blockLabel,
       timestamp: state.totalElapsed,
       splitTime: splitTime,
       wasSkipped: false,
@@ -361,7 +364,7 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
   }
 
   /// Tur logu kaydet (otomatik geçişlerde).
-  void _logRound(String label, {bool wasSkipped = false}) {
+  void _logRound(String label, {bool wasSkipped = false, String? blockLabel}) {
     final now = DateTime.now();
     final totalElapsed = state.totalElapsed;
     final splitTime = _lastRoundEndTime != null
@@ -369,9 +372,14 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
         : totalElapsed;
     _lastRoundEndTime = now;
 
+    // blockLabel verilmemişse mevcut adımdan çıkar
+    final step = state.currentStep;
+    final resolvedBlock = blockLabel ?? step?.label;
+
     final log = RoundLog(
       roundIndex: state.roundLogs.length + 1,
       label: label,
+      blockLabel: resolvedBlock,
       timestamp: totalElapsed,
       splitTime: splitTime,
       wasSkipped: wasSkipped,
@@ -421,7 +429,9 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
         totalElapsed: totalElapsed,
       );
       if (step.type == StepType.work) {
-        _logRound(step.label);
+        _logRound(step.label, blockLabel: step.label);
+        // Set bitişinde uzun tok bip çal (00:00 anı)
+        _audio.playFinishBeep();
       }
       _advanceToNextStep();
     } else {

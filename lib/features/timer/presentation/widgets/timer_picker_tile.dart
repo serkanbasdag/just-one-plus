@@ -30,6 +30,7 @@ class TimerPickerTile extends StatelessWidget {
   final Color accentColor;
   final ValueChanged<Duration> onChanged;
   final CupertinoTimerPickerMode pickerMode;
+  final Duration? minimumDuration;
 
   const TimerPickerTile({
     super.key,
@@ -38,6 +39,7 @@ class TimerPickerTile extends StatelessWidget {
     required this.accentColor,
     required this.onChanged,
     this.pickerMode = CupertinoTimerPickerMode.ms,
+    this.minimumDuration,
   });
 
   @override
@@ -93,6 +95,7 @@ class TimerPickerTile extends StatelessWidget {
 
   void _showPicker(BuildContext context) {
     Duration tempValue = value;
+    final minDur = minimumDuration;
 
     showModalBottomSheet(
       context: context,
@@ -131,6 +134,24 @@ class TimerPickerTile extends StatelessWidget {
                   ),
                   GestureDetector(
                     onTap: () {
+                      // Minimum süre validasyonu
+                      if (minDur != null && tempValue < minDur) {
+                        tempValue = minDur;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Minimum süre: ${formatDuration(minDur)}',
+                              style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+                            ),
+                            backgroundColor: accentColor,
+                            duration: const Duration(seconds: 2),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        );
+                      }
                       onChanged(tempValue);
                       Navigator.of(ctx).pop();
                     },

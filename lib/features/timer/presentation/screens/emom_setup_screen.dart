@@ -100,6 +100,7 @@ class EmomSetupScreen extends ConsumerWidget {
                     label: 'Her',
                     value: block.workDuration,
                     accentColor: _accent,
+                    minimumDuration: const Duration(seconds: 10),
                     onChanged: (d) => notifier.updateBlock(
                       0,
                       block.copyWith(workDuration: d),

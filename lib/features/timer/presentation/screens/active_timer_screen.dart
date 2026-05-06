@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Active Timer Screen (Elite Performance)
-// Phase-specific UI, round counter, delta panel,
-// vocal coaching, quiet strength aesthetic.
+// Just One+ — Active Timer Screen
+// Phase-specific UI, dynamic round counter,
+// tree-structured summary, vocal coaching.
 // ─────────────────────────────────────────────────────
 
 import 'dart:math' as math;
@@ -112,7 +112,7 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
             _topBar(es, sc, notifier),
             Expanded(child: Center(
               child: es.status == EngineStatus.finished
-                  ? _finishedView(es) : _clockSection(es, sc),
+                  ? _finishedView(es) : _clockSection(es, sc, notifier),
             )),
             // Phase-specific: hide controls during prepare
             AnimatedOpacity(
@@ -186,7 +186,7 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
 
   // ── Clock Section ────────────────────────────────────
 
-  Widget _clockSection(TimerEngineState es, Color sc) {
+  Widget _clockSection(TimerEngineState es, Color sc, TimerEngineNotifier n) {
     final step = es.currentStep;
     if (step == null) return const SizedBox.shrink();
     final isUp = step.isCountUp;
@@ -197,7 +197,7 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
         fontSize: 18, fontWeight: FontWeight.w700, color: sc, letterSpacing: 3.0,
       )),
 
-      // Son tur bilgisi (AMRAP & FOR TIME)
+      // Son tur bilgisi
       if (_hasRoundCounter && es.lastRoundSplit != null) ...[
         const SizedBox(height: 6),
         Text('Son Tur: ${_fmt(es.lastRoundSplit!)}', style: GoogleFonts.inter(
@@ -248,24 +248,40 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
           )),
       ])),
 
-      const SizedBox(height: 20),
+      const SizedBox(height: 16),
 
-      // Round counter badge
-      if (_hasRoundCounter && es.roundCounter > 0)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: sc.withOpacity(0.1), borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: sc.withOpacity(0.2), width: 1),
-          ),
-          child: Text('Tur: ${es.roundCounter}', style: GoogleFonts.outfit(
-            fontSize: 16, fontWeight: FontWeight.w700, color: sc,
-          )),
-        ),
+      // Dynamic round counter — timer dairesinin hemen altında
+      if (_hasRoundCounter && step.type == StepType.work)
+        _dynamicRoundCounter(es, sc, n),
     ]);
   }
 
-  // ── Controls ─────────────────────────────────────────
+  /// Başlangıçta sadece "+" ikonu, tıklandıkça rakam gösteren sayaç.
+  Widget _dynamicRoundCounter(TimerEngineState es, Color sc, TimerEngineNotifier n) {
+    final count = es.roundCounter;
+    return GestureDetector(
+      onTap: () => n.incrementRoundCounter(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        width: count == 0 ? 52 : 72,
+        height: count == 0 ? 52 : 44,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(count == 0 ? 26 : 22),
+          color: sc.withOpacity(count == 0 ? 0.1 : 0.15),
+          border: Border.all(color: sc.withOpacity(0.35), width: 1.5),
+        ),
+        child: Center(
+          child: count == 0
+              ? Icon(Icons.add_rounded, color: sc, size: 28)
+              : Text('$count', style: GoogleFonts.outfit(
+                  fontSize: 22, fontWeight: FontWeight.w800, color: sc)),
+        ),
+      ),
+    );
+  }
+
+  // ── Controls (Bitir | Duraklat | Geç) ────────────────
 
   Widget _controls(TimerEngineState es, Color sc, TimerEngineNotifier n) {
     if (es.status == EngineStatus.finished) return const SizedBox.shrink();
@@ -277,12 +293,8 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
         _ctrlBtn(Icons.stop_rounded, 'Bitir',
           Colors.white.withOpacity(0.3), () => _exitDialog(n)),
         _playPause(isRunning, sc, n),
-        // Sağ: eğer AMRAP/FOR TIME ise "Geç" yerine "+" tur sayacı
-        if (_hasRoundCounter)
-          _roundBtn(sc, n)
-        else
-          _ctrlBtn(Icons.skip_next_rounded, 'Geç',
-            Colors.white.withOpacity(0.3), () => n.skipStep()),
+        _ctrlBtn(Icons.skip_next_rounded, 'Geç',
+          Colors.white.withOpacity(0.3), () => n.skipStep()),
       ]),
     );
   }
@@ -295,22 +307,6 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
         boxShadow: [BoxShadow(color: sc.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 4))],
       ), child: Icon(running ? Icons.pause_rounded : Icons.play_arrow_rounded,
         color: Colors.white, size: 40)),
-    );
-  }
-
-  Widget _roundBtn(Color sc, TimerEngineNotifier n) {
-    return GestureDetector(
-      onTap: () => n.incrementRoundCounter(),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 56, height: 56, decoration: BoxDecoration(
-          shape: BoxShape.circle, color: sc.withOpacity(0.15),
-          border: Border.all(color: sc.withOpacity(0.4), width: 2),
-        ), child: Icon(Icons.add_rounded, color: sc, size: 32)),
-        const SizedBox(height: 4),
-        Text('Tur Sayacı', style: GoogleFonts.inter(
-          fontSize: 10, fontWeight: FontWeight.w600, color: sc.withOpacity(0.7),
-        )),
-      ]),
     );
   }
 
@@ -350,7 +346,7 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
 
         if (logs.isNotEmpty) ...[
           const SizedBox(height: 20),
-          _summaryTable(logs, accent, es),
+          _treeSummary(logs, accent, es),
         ],
 
         const SizedBox(height: 24),
@@ -369,14 +365,24 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
     );
   }
 
-  Widget _summaryTable(List<RoundLog> logs, Color accent, TimerEngineState es) {
+  // ── Tree-Structured Summary ──────────────────────────
+
+  Widget _treeSummary(List<RoundLog> logs, Color accent, TimerEngineState es) {
+    // Logları blockLabel'a göre grupla
+    final groups = <String, List<RoundLog>>{};
+    for (final log in logs) {
+      final key = log.blockLabel ?? 'Genel';
+      groups.putIfAbsent(key, () => []);
+      groups[key]!.add(log);
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface, borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withOpacity(0.06)),
       ),
       child: Column(children: [
-        // Header
+        // Başlık
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
@@ -391,28 +397,17 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
               color: Colors.white.withOpacity(0.8))),
           ]),
         ),
-        // Column headers
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          color: Colors.white.withOpacity(0.03),
-          child: Row(children: [
-            SizedBox(width: 32, child: Text('#', style: _hdr(), textAlign: TextAlign.center)),
-            Expanded(flex: 3, child: Text('Tur', style: _hdr())),
-            SizedBox(width: 56, child: Text('Süre', style: _hdr(), textAlign: TextAlign.right)),
-            SizedBox(width: 56, child: Text('Δ', style: _hdr(), textAlign: TextAlign.right)),
-          ]),
-        ),
-        const Divider(color: AppColors.divider, height: 1),
-        // Rows
-        ...List.generate(logs.length, (i) => _logRow(logs[i], i > 0 ? logs[i-1] : null, accent, i)),
-        // Average
+        // Grup bazlı tree
+        ...groups.entries.map((entry) =>
+          _buildGroup(entry.key, entry.value, accent, groups.length > 1)),
+        // Genel ortalama
         if (logs.length > 1) ...[
           const Divider(color: AppColors.divider, height: 1),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(children: [
-              const SizedBox(width: 32),
-              Expanded(flex: 3, child: Text('Ortalama', style: GoogleFonts.inter(
+              const SizedBox(width: 24),
+              Expanded(child: Text('Ortalama', style: GoogleFonts.inter(
                 fontSize: 13, fontWeight: FontWeight.w700,
                 color: Colors.white.withOpacity(0.5)))),
               SizedBox(width: 56, child: Text(
@@ -428,6 +423,42 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
     );
   }
 
+  Widget _buildGroup(String title, List<RoundLog> logs, Color accent, bool showHeader) {
+    return Column(children: [
+      // Grup başlık (birden fazla grup varsa göster)
+      if (showHeader) ...[
+        const Divider(color: AppColors.divider, height: 1),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          color: accent.withOpacity(0.04),
+          child: Text(title, style: GoogleFonts.outfit(
+            fontSize: 13, fontWeight: FontWeight.w700,
+            color: accent, letterSpacing: 0.5)),
+        ),
+      ],
+      // Sütun başlıkları
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        color: Colors.white.withOpacity(0.02),
+        child: Row(children: [
+          SizedBox(width: 24, child: Text('#', style: _hdr(), textAlign: TextAlign.center)),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Tur', style: _hdr())),
+          SizedBox(width: 56, child: Text('Süre', style: _hdr(), textAlign: TextAlign.right)),
+          SizedBox(width: 56, child: Text('Δ', style: _hdr(), textAlign: TextAlign.right)),
+        ]),
+      ),
+      const Divider(color: AppColors.divider, height: 1),
+      // Satırlar — delta aynı grup içinde hesaplanır
+      ...List.generate(logs.length, (i) {
+        final log = logs[i];
+        final prev = i > 0 ? logs[i - 1] : null;
+        return _logRow(log, prev, accent, i);
+      }),
+    ]);
+  }
+
   Widget _logRow(RoundLog log, RoundLog? prev, Color accent, int i) {
     String dt = '';
     Color dc = Colors.white.withOpacity(0.3);
@@ -437,14 +468,17 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
       else if (d < 0) { dt = '${d}s'; dc = const Color(0xFF66BB6A); }
       else { dt = '0s'; }
     }
+    // Tur numarasını label'dan çıkar (1-based within group)
+    final displayIndex = i + 1;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       color: i.isEven ? Colors.transparent : Colors.white.withOpacity(0.015),
       child: Row(children: [
-        SizedBox(width: 32, child: Text('${log.roundIndex}', textAlign: TextAlign.center,
+        SizedBox(width: 24, child: Text('$displayIndex', textAlign: TextAlign.center,
           style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600,
             color: Colors.white.withOpacity(0.4)))),
-        Expanded(flex: 3, child: Row(children: [
+        const SizedBox(width: 8),
+        Expanded(child: Row(children: [
           Flexible(child: Text(log.label, overflow: TextOverflow.ellipsis,
             style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500,
               color: log.wasSkipped ? Colors.white.withOpacity(0.3) : Colors.white.withOpacity(0.7),

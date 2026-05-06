@@ -125,6 +125,7 @@ class AmrapSetupScreen extends ConsumerWidget {
           label: 'AMRAP Süresi',
           value: block.workDuration,
           accentColor: _accent,
+          minimumDuration: const Duration(seconds: 10),
           onChanged: (d) => notifier.updateBlock(
             index,
             block.copyWith(workDuration: d),

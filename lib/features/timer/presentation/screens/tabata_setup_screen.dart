@@ -125,6 +125,7 @@ class TabataSetupScreen extends ConsumerWidget {
           label: 'Çalışma',
           value: block.workDuration,
           accentColor: _accent,
+          minimumDuration: const Duration(seconds: 10),
           onChanged: (d) => notifier.updateBlock(
             index,
             block.copyWith(workDuration: d),
