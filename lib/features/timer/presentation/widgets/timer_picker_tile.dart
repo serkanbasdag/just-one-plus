@@ -2,6 +2,7 @@
 // Just One+ — Timer Picker Tile
 // CupertinoTimerPicker / ListWheelScrollView sarmalayıcı.
 // Tıklanınca modal açar — klavye ASLA açılmaz.
+// "Diğer" seçeneği ile custom sayı girişi.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/cupertino.dart';
@@ -182,6 +183,7 @@ class TimerPickerTile extends StatelessWidget {
 }
 
 /// Sayı (Rounds/Tur) seçmek için wheel picker tile.
+/// Gelişmiş merkez vizör + "Diğer" custom giriş.
 class NumberPickerTile extends StatelessWidget {
   final String label;
   final int value;
@@ -253,100 +255,256 @@ class NumberPickerTile extends StatelessWidget {
 
   void _showPicker(BuildContext context) {
     int tempValue = value;
+    // +1 for "Diğer" entry at the end
+    final totalItems = maxValue - minValue + 1 + 1;
+    final initialItem = value - minValue;
     final controller =
-        FixedExtentScrollController(initialItem: value - minValue);
+        FixedExtentScrollController(initialItem: initialItem);
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        height: 320,
-        decoration: const BoxDecoration(
-          color: AppColors.surfaceHighest,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    label,
-                    style: GoogleFonts.outfit(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      onChanged(tempValue);
-                      Navigator.of(ctx).pop();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: accentColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        'Tamam',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(color: AppColors.divider, height: 1),
-            Expanded(
-              child: ListWheelScrollView.useDelegate(
-                controller: controller,
-                itemExtent: 50,
-                diameterRatio: 1.5,
-                physics: const FixedExtentScrollPhysics(),
-                onSelectedItemChanged: (index) =>
-                    tempValue = index + minValue,
-                childDelegate: ListWheelChildBuilderDelegate(
-                  childCount: maxValue - minValue + 1,
-                  builder: (context, index) {
-                    final num = index + minValue;
-                    final isSelected = num == tempValue;
-                    return Center(
-                      child: Text(
-                        '$num',
-                        style: GoogleFonts.outfit(
-                          fontSize: isSelected ? 26 : 20,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w400,
-                          color: isSelected
-                              ? accentColor
-                              : Colors.white.withOpacity(0.3),
-                        ),
-                      ),
-                    );
-                  },
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          height: 340,
+          decoration: const BoxDecoration(
+            color: AppColors.surfaceHighest,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      label,
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        onChanged(tempValue);
+                        Navigator.of(ctx).pop();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: accentColor,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'Tamam',
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(color: AppColors.divider, height: 1),
+              // Enhanced wheel picker
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Vizör — merkezdeki seçili alanı belirten kutu
+                    Container(
+                      height: 52,
+                      margin: const EdgeInsets.symmetric(horizontal: 60),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: accentColor.withOpacity(0.35),
+                          width: 1.5,
+                        ),
+                        color: accentColor.withOpacity(0.06),
+                      ),
+                    ),
+                    // Wheel
+                    ListWheelScrollView.useDelegate(
+                      controller: controller,
+                      itemExtent: 52,
+                      diameterRatio: 1.3,
+                      perspective: 0.003,
+                      physics: const FixedExtentScrollPhysics(),
+                      onSelectedItemChanged: (index) {
+                        if (index < maxValue - minValue + 1) {
+                          tempValue = index + minValue;
+                        } else {
+                          // "Diğer" seçildi — custom input aç
+                          _showCustomInput(ctx, tempValue, (val) {
+                            setModalState(() => tempValue = val);
+                            onChanged(val);
+                            Navigator.of(ctx).pop();
+                          });
+                        }
+                      },
+                      childDelegate: ListWheelChildBuilderDelegate(
+                        childCount: totalItems,
+                        builder: (context, index) {
+                          if (index == totalItems - 1) {
+                            // "Diğer" seçeneği
+                            return Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.edit_rounded,
+                                    size: 16,
+                                    color: accentColor.withOpacity(0.6),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Diğer',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w500,
+                                      color: accentColor.withOpacity(0.6),
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+
+                          final num = index + minValue;
+                          final isSelected = num == tempValue;
+                          // Scale + opacity efekti
+                          return Center(
+                            child: AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 150),
+                              style: GoogleFonts.outfit(
+                                fontSize: isSelected ? 28 : 20,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w400,
+                                color: isSelected
+                                    ? accentColor
+                                    : Colors.white.withOpacity(0.2),
+                                letterSpacing: isSelected ? 1.0 : 0,
+                              ),
+                              child: Text('$num'),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  /// "Diğer" seçilince açılan minimalist custom input dialog.
+  void _showCustomInput(
+      BuildContext context, int currentVal, ValueChanged<int> onSubmit) {
+    final textController = TextEditingController(text: '$currentVal');
+
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceHighest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          'Özel Değer',
+          style: GoogleFonts.outfit(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        content: TextField(
+          controller: textController,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.outfit(
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            color: accentColor,
+          ),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: accentColor.withOpacity(0.3),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: accentColor.withOpacity(0.2),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: accentColor,
+                width: 2,
+              ),
+            ),
+            filled: true,
+            fillColor: accentColor.withOpacity(0.05),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'İptal',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.white.withOpacity(0.5),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final parsed = int.tryParse(textController.text);
+              if (parsed != null && parsed >= 1) {
+                Navigator.of(ctx).pop();
+                onSubmit(parsed);
+              }
+            },
+            child: Text(
+              'Tamam',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: accentColor,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
