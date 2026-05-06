@@ -94,111 +94,225 @@ class TimerPickerTile extends StatelessWidget {
   }
 
   void _showPicker(BuildContext context) {
-    Duration tempValue = value;
-    final minDur = minimumDuration;
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        height: 320,
-        decoration: const BoxDecoration(
-          color: AppColors.surfaceHighest,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          children: [
-            // Handle bar
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            // Başlık
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    label,
-                    style: GoogleFonts.outfit(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      // Minimum süre validasyonu
-                      if (minDur != null && tempValue < minDur) {
-                        tempValue = minDur;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Minimum süre: ${formatDuration(minDur)}',
-                              style: GoogleFonts.inter(fontWeight: FontWeight.w500),
-                            ),
-                            backgroundColor: accentColor,
-                            duration: const Duration(seconds: 2),
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        );
-                      }
-                      onChanged(tempValue);
-                      Navigator.of(ctx).pop();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: accentColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        'Tamam',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(color: AppColors.divider, height: 1),
-            // Picker
-            Expanded(
-              child: CupertinoTheme(
-                data: CupertinoThemeData(
-                  textTheme: CupertinoTextThemeData(
-                    pickerTextStyle: GoogleFonts.outfit(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                child: CupertinoTimerPicker(
-                  mode: pickerMode,
-                  initialTimerDuration: value,
-                  backgroundColor: Colors.transparent,
-                  onTimerDurationChanged: (d) => tempValue = d,
-                ),
-              ),
-            ),
-          ],
-        ),
+      builder: (ctx) => _SmartDurationPicker(
+        label: label,
+        initialValue: value,
+        accentColor: accentColor,
+        minimumDuration: minimumDuration,
+        pickerMode: pickerMode,
+        onConfirm: (d) {
+          onChanged(d);
+          Navigator.of(ctx).pop();
+        },
       ),
+    );
+  }
+}
+
+/// Custom duration picker with visual snap-back validation.
+/// Kullanıcı minimum sürenin altına inerse tekerlek otomatik
+/// olarak kayarak (animate) minimum değere geri çekilir.
+class _SmartDurationPicker extends StatefulWidget {
+  final String label;
+  final Duration initialValue;
+  final Color accentColor;
+  final Duration? minimumDuration;
+  final CupertinoTimerPickerMode pickerMode;
+  final ValueChanged<Duration> onConfirm;
+
+  const _SmartDurationPicker({
+    required this.label,
+    required this.initialValue,
+    required this.accentColor,
+    required this.onConfirm,
+    this.minimumDuration,
+    this.pickerMode = CupertinoTimerPickerMode.ms,
+  });
+
+  @override
+  State<_SmartDurationPicker> createState() => _SmartDurationPickerState();
+}
+
+class _SmartDurationPickerState extends State<_SmartDurationPicker> {
+  late FixedExtentScrollController _minCtrl;
+  late FixedExtentScrollController _secCtrl;
+  late int _minutes;
+  late int _seconds;
+  bool _isSnapping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _minutes = widget.initialValue.inMinutes.remainder(60);
+    _seconds = widget.initialValue.inSeconds.remainder(60);
+    _minCtrl = FixedExtentScrollController(initialItem: _minutes);
+    _secCtrl = FixedExtentScrollController(initialItem: _seconds);
+  }
+
+  @override
+  void dispose() {
+    _minCtrl.dispose();
+    _secCtrl.dispose();
+    super.dispose();
+  }
+
+  Duration get _currentDuration =>
+      Duration(minutes: _minutes, seconds: _seconds);
+
+  void _checkAndSnap() {
+    final min = widget.minimumDuration;
+    if (min == null || _isSnapping) return;
+
+    if (_currentDuration < min) {
+      _isSnapping = true;
+      final targetMin = min.inMinutes.remainder(60);
+      final targetSec = min.inSeconds.remainder(60);
+
+      // Animate back
+      Future.delayed(const Duration(milliseconds: 200), () {
+        if (!mounted) return;
+        _minCtrl.animateToItem(
+          targetMin,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutBack,
+        );
+        _secCtrl.animateToItem(
+          targetSec,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutBack,
+        );
+        setState(() {
+          _minutes = targetMin;
+          _seconds = targetSec;
+        });
+        Future.delayed(const Duration(milliseconds: 400), () {
+          _isSnapping = false;
+        });
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 320,
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceHighest,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(children: [
+        const SizedBox(height: 12),
+        Container(
+          width: 40, height: 4,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.2),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        // Header
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(widget.label, style: GoogleFonts.outfit(
+                fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white,
+              )),
+              GestureDetector(
+                onTap: () => widget.onConfirm(_currentDuration),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: widget.accentColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text('Tamam', style: GoogleFonts.inter(
+                    fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white,
+                  )),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(color: AppColors.divider, height: 1),
+        // Dual wheel picker
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Minutes wheel
+              SizedBox(
+                width: 80,
+                child: ListWheelScrollView.useDelegate(
+                  controller: _minCtrl,
+                  itemExtent: 44,
+                  diameterRatio: 1.3,
+                  perspective: 0.003,
+                  physics: const FixedExtentScrollPhysics(),
+                  onSelectedItemChanged: (i) {
+                    _minutes = i;
+                    _checkAndSnap();
+                  },
+                  childDelegate: ListWheelChildBuilderDelegate(
+                    childCount: 60,
+                    builder: (ctx, i) => Center(child: Text(
+                      '$i',
+                      style: GoogleFonts.outfit(
+                        fontSize: i == _minutes ? 28 : 20,
+                        fontWeight: i == _minutes ? FontWeight.w800 : FontWeight.w400,
+                        color: i == _minutes
+                            ? widget.accentColor
+                            : Colors.white.withOpacity(0.25),
+                      ),
+                    )),
+                  ),
+                ),
+              ),
+              // "dk." label
+              Text('dk.', style: GoogleFonts.inter(
+                fontSize: 14, fontWeight: FontWeight.w600,
+                color: Colors.white.withOpacity(0.4),
+              )),
+              const SizedBox(width: 24),
+              // Seconds wheel
+              SizedBox(
+                width: 80,
+                child: ListWheelScrollView.useDelegate(
+                  controller: _secCtrl,
+                  itemExtent: 44,
+                  diameterRatio: 1.3,
+                  perspective: 0.003,
+                  physics: const FixedExtentScrollPhysics(),
+                  onSelectedItemChanged: (i) {
+                    _seconds = i;
+                    _checkAndSnap();
+                  },
+                  childDelegate: ListWheelChildBuilderDelegate(
+                    childCount: 60,
+                    builder: (ctx, i) => Center(child: Text(
+                      '$i',
+                      style: GoogleFonts.outfit(
+                        fontSize: i == _seconds ? 28 : 20,
+                        fontWeight: i == _seconds ? FontWeight.w800 : FontWeight.w400,
+                        color: i == _seconds
+                            ? widget.accentColor
+                            : Colors.white.withOpacity(0.25),
+                      ),
+                    )),
+                  ),
+                ),
+              ),
+              Text('sn.', style: GoogleFonts.inter(
+                fontSize: 14, fontWeight: FontWeight.w600,
+                color: Colors.white.withOpacity(0.4),
+              )),
+            ],
+          ),
+        ),
+      ]),
     );
   }
 }

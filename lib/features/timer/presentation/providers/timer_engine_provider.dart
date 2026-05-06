@@ -355,8 +355,7 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
   void finish() {
     _ticker?.cancel();
     _ticker = null;
-    _audio.playFinishBeep();
-    _audio.voiceFinish();
+    _audio.epicTransitionFinish();
     state = state.copyWith(
       status: EngineStatus.finished,
       currentStepIndex: state.queue.length - 1,
@@ -430,8 +429,6 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
       );
       if (step.type == StepType.work) {
         _logRound(step.label, blockLabel: step.label);
-        // Set bitişinde uzun tok bip çal (00:00 anı)
-        _audio.playFinishBeep();
       }
       _advanceToNextStep();
     } else {
@@ -468,13 +465,11 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
 
     final nextStep = state.queue[nextIndex];
 
-    // Geçiş ses + vocal coaching
+    // Epic Transition: siren → gap → vocal coaching
     if (nextStep.type == StepType.work) {
-      _audio.playStartSignal();
-      _audio.voiceStart();
+      _audio.epicTransitionToWork();
     } else if (nextStep.type == StepType.rest) {
-      _audio.playRestBeep();
-      _audio.voiceRest();
+      _audio.epicTransitionToRest();
     }
 
     state = state.copyWith(
@@ -485,8 +480,7 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
     if (nextStep.type == StepType.finish) {
       _ticker?.cancel();
       _ticker = null;
-      _audio.playFinishBeep();
-      _audio.voiceFinish();
+      _audio.epicTransitionFinish();
       state = state.copyWith(status: EngineStatus.finished);
     }
   }
