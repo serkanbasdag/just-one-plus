@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Timer Engine Provider
 // Queue-based state machine + drift-free ticker.
-// TimerConfig → List<TimerStep> → tick → UI state.
-// Round logging + audio/haptic triggers entegreli.
+// Round counter (AMRAP & FOR TIME), round logging,
+// audio/haptic + vocal coaching entegreli.
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
@@ -24,11 +24,12 @@ class TimerEngineState {
   final EngineStatus status;
   final List<TimerStep> queue;
   final int currentStepIndex;
-  final Duration elapsed; // Mevcut adımda geçen süre
-  final Duration totalElapsed; // Tüm antrenman boyunca geçen süre
-  final int forTimeRound; // FOR TIME tur sayacı
+  final Duration elapsed;
+  final Duration totalElapsed;
+  final int roundCounter; // Genel tur sayacı (AMRAP & FOR TIME)
+  final Duration? lastRoundSplit; // Son tamamlanan turun süresi
   final TimerConfig config;
-  final List<RoundLog> roundLogs; // Tur kayıtları
+  final List<RoundLog> roundLogs;
 
   const TimerEngineState({
     this.status = EngineStatus.idle,
@@ -36,7 +37,8 @@ class TimerEngineState {
     this.currentStepIndex = 0,
     this.elapsed = Duration.zero,
     this.totalElapsed = Duration.zero,
-    this.forTimeRound = 0,
+    this.roundCounter = 0,
+    this.lastRoundSplit,
     required this.config,
     this.roundLogs = const [],
   });
@@ -46,7 +48,6 @@ class TimerEngineState {
 
   bool get isLastStep => currentStepIndex >= queue.length - 1;
 
-  /// Mevcut adımda kalan süre (count-down modunda).
   Duration get remaining {
     final step = currentStep;
     if (step == null || step.isCountUp) return Duration.zero;
@@ -54,7 +55,6 @@ class TimerEngineState {
     return r.isNegative ? Duration.zero : r;
   }
 
-  /// Mevcut adımın ilerleme oranı [0.0 – 1.0].
   double get progress {
     final step = currentStep;
     if (step == null || step.isCountUp || step.targetDuration == Duration.zero) {
@@ -64,13 +64,22 @@ class TimerEngineState {
     return p.clamp(0.0, 1.0);
   }
 
+  /// Ortalama tur süresi (saniye).
+  double get averageRoundSeconds {
+    if (roundLogs.isEmpty) return 0;
+    final total = roundLogs.fold<int>(
+        0, (sum, log) => sum + log.splitTime.inSeconds);
+    return total / roundLogs.length;
+  }
+
   TimerEngineState copyWith({
     EngineStatus? status,
     List<TimerStep>? queue,
     int? currentStepIndex,
     Duration? elapsed,
     Duration? totalElapsed,
-    int? forTimeRound,
+    int? roundCounter,
+    Duration? Function()? lastRoundSplit,
     TimerConfig? config,
     List<RoundLog>? roundLogs,
   }) {
@@ -80,7 +89,10 @@ class TimerEngineState {
       currentStepIndex: currentStepIndex ?? this.currentStepIndex,
       elapsed: elapsed ?? this.elapsed,
       totalElapsed: totalElapsed ?? this.totalElapsed,
-      forTimeRound: forTimeRound ?? this.forTimeRound,
+      roundCounter: roundCounter ?? this.roundCounter,
+      lastRoundSplit: lastRoundSplit != null
+          ? lastRoundSplit()
+          : this.lastRoundSplit,
       config: config ?? this.config,
       roundLogs: roundLogs ?? this.roundLogs,
     );
@@ -89,11 +101,9 @@ class TimerEngineState {
 
 // ─── Queue Builder ───────────────────────────────────
 
-/// TimerConfig → düz List<TimerStep> dönüştürücü.
 List<TimerStep> buildQueue(TimerConfig config) {
   final steps = <TimerStep>[];
 
-  // 1. Her zaman 10s hazırlık
   steps.add(const TimerStep(
     type: StepType.prepare,
     targetDuration: Duration(seconds: 10),
@@ -115,7 +125,6 @@ List<TimerStep> buildQueue(TimerConfig config) {
       break;
   }
 
-  // Son adım: Bitiş
   steps.add(const TimerStep(
     type: StepType.finish,
     targetDuration: Duration.zero,
@@ -128,7 +137,6 @@ List<TimerStep> buildQueue(TimerConfig config) {
 void _buildAmrapQueue(TimerConfig config, List<TimerStep> steps) {
   for (int b = 0; b < config.blocks.length; b++) {
     final block = config.blocks[b];
-
     if (b > 0 && block.restDuration > Duration.zero) {
       steps.add(TimerStep(
         type: StepType.rest,
@@ -138,7 +146,6 @@ void _buildAmrapQueue(TimerConfig config, List<TimerStep> steps) {
         totalBlocks: config.blocks.length,
       ));
     }
-
     steps.add(TimerStep(
       type: StepType.work,
       targetDuration: block.workDuration,
@@ -154,7 +161,6 @@ void _buildAmrapQueue(TimerConfig config, List<TimerStep> steps) {
 void _buildTabataQueue(TimerConfig config, List<TimerStep> steps) {
   for (int b = 0; b < config.blocks.length; b++) {
     final block = config.blocks[b];
-
     if (b > 0 && config.restBetweenBlocks > Duration.zero) {
       steps.add(TimerStep(
         type: StepType.rest,
@@ -164,7 +170,6 @@ void _buildTabataQueue(TimerConfig config, List<TimerStep> steps) {
         totalBlocks: config.blocks.length,
       ));
     }
-
     for (int r = 0; r < block.rounds; r++) {
       steps.add(TimerStep(
         type: StepType.work,
@@ -177,7 +182,6 @@ void _buildTabataQueue(TimerConfig config, List<TimerStep> steps) {
         blockNumber: b + 1,
         totalBlocks: config.blocks.length,
       ));
-
       if (r < block.rounds - 1 && block.restDuration > Duration.zero) {
         steps.add(TimerStep(
           type: StepType.rest,
@@ -202,10 +206,8 @@ void _buildEmomQueue(TimerConfig config, List<TimerStep> steps) {
     ));
     return;
   }
-
   for (int b = 0; b < config.blocks.length; b++) {
     final block = config.blocks[b];
-
     if (b > 0 && config.restBetweenBlocks > Duration.zero) {
       steps.add(TimerStep(
         type: StepType.rest,
@@ -215,7 +217,6 @@ void _buildEmomQueue(TimerConfig config, List<TimerStep> steps) {
         totalBlocks: config.blocks.length,
       ));
     }
-
     for (int r = 0; r < block.rounds; r++) {
       steps.add(TimerStep(
         type: StepType.work,
@@ -235,10 +236,8 @@ void _buildEmomQueue(TimerConfig config, List<TimerStep> steps) {
 void _buildForTimeQueue(TimerConfig config, List<TimerStep> steps) {
   final hasTimeCap = config.blocks.isNotEmpty &&
       config.blocks.first.workDuration > Duration.zero;
-
   for (int b = 0; b < config.blocks.length; b++) {
     final block = config.blocks[b];
-
     if (b > 0 && config.restBetweenBlocks > Duration.zero) {
       steps.add(TimerStep(
         type: StepType.rest,
@@ -248,7 +247,6 @@ void _buildForTimeQueue(TimerConfig config, List<TimerStep> steps) {
         totalBlocks: config.blocks.length,
       ));
     }
-
     steps.add(TimerStep(
       type: StepType.work,
       targetDuration: hasTimeCap ? block.workDuration : Duration.zero,
@@ -270,13 +268,8 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
   DateTime? _totalStartTime;
   Duration _totalPausedElapsed = Duration.zero;
 
-  // Audio
   final TimerAudioService _audio = TimerAudioService.instance;
-
-  // Geri sayım bip takibi (3-2-1 için)
   int _lastCountdownSecond = -1;
-
-  // Tur geçişi zamanlama
   DateTime? _lastRoundEndTime;
 
   TimerEngineNotifier(TimerConfig config)
@@ -308,52 +301,66 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
   /// Duraklat.
   void pause() {
     if (state.status != EngineStatus.running) return;
-
     _ticker?.cancel();
     _ticker = null;
     _pausedElapsed = state.elapsed;
     _totalPausedElapsed = state.totalElapsed;
-
     state = state.copyWith(status: EngineStatus.paused);
   }
 
   /// Mevcut adımı atla → sonraki adıma geç.
   void skipStep() {
     if (state.status == EngineStatus.finished) return;
-
-    // Atlanma logla
     final step = state.currentStep;
     if (step != null && step.type == StepType.work) {
       _logRound(step.label, wasSkipped: true);
     }
-
     _audio.hapticSkip();
     _advanceToNextStep();
   }
 
-  /// FOR TIME: tur sayacını artır (süre devam eder).
-  void incrementForTimeRound() {
-    final newRound = state.forTimeRound + 1;
+  /// Tur sayacını artır (AMRAP & FOR TIME) — süre devam eder.
+  void incrementRoundCounter() {
+    final newRound = state.roundCounter + 1;
 
-    // Tur logu
-    _logRound('Tur $newRound');
-    _audio.hapticSkip();
+    // Son turun split süresini hesapla
+    final now = DateTime.now();
+    final splitTime = _lastRoundEndTime != null
+        ? now.difference(_lastRoundEndTime!)
+        : state.totalElapsed;
+    _lastRoundEndTime = now;
 
-    state = state.copyWith(forTimeRound: newRound);
+    // Log kaydet
+    final log = RoundLog(
+      roundIndex: state.roundLogs.length + 1,
+      label: 'Tur $newRound',
+      timestamp: state.totalElapsed,
+      splitTime: splitTime,
+      wasSkipped: false,
+    );
+
+    _audio.hapticRoundTap();
+
+    state = state.copyWith(
+      roundCounter: newRound,
+      lastRoundSplit: () => splitTime,
+      roundLogs: [...state.roundLogs, log],
+    );
   }
 
   /// Antrenmanı tamamen bitir.
   void finish() {
     _ticker?.cancel();
     _ticker = null;
-    _audio.playFinishSignal();
+    _audio.playFinishBeep();
+    _audio.voiceFinish();
     state = state.copyWith(
       status: EngineStatus.finished,
       currentStepIndex: state.queue.length - 1,
     );
   }
 
-  /// Tur logu kaydet.
+  /// Tur logu kaydet (otomatik geçişlerde).
   void _logRound(String label, {bool wasSkipped = false}) {
     final now = DateTime.now();
     final totalElapsed = state.totalElapsed;
@@ -372,10 +379,10 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
 
     state = state.copyWith(
       roundLogs: [...state.roundLogs, log],
+      lastRoundSplit: () => splitTime,
     );
   }
 
-  /// 50ms aralıklarla drift-free tick.
   void _startTicker() {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
@@ -387,8 +394,6 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
     if (state.status != EngineStatus.running) return;
 
     final now = DateTime.now();
-
-    // Drift-free elapsed hesabı
     final stepElapsed =
         _pausedElapsed + now.difference(_stepStartTime ?? now);
     final totalElapsed =
@@ -400,10 +405,8 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
       return;
     }
 
-    // 3-2-1 geri sayım bip kontrolleri
     _checkCountdownBeeps(step, stepElapsed);
 
-    // Count-up modunda (FOR TIME sınırsız, Death By) süresiz devam
     if (step.isCountUp) {
       state = state.copyWith(
         elapsed: stepElapsed,
@@ -412,18 +415,14 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
       return;
     }
 
-    // Count-down: süre doldu mu?
     if (stepElapsed >= step.targetDuration) {
       state = state.copyWith(
         elapsed: step.targetDuration,
         totalElapsed: totalElapsed,
       );
-
-      // Work bitince logla
       if (step.type == StepType.work) {
         _logRound(step.label);
       }
-
       _advanceToNextStep();
     } else {
       state = state.copyWith(
@@ -433,20 +432,14 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
     }
   }
 
-  /// Son 3 saniyede bip sesi çal.
   void _checkCountdownBeeps(TimerStep step, Duration elapsed) {
     if (step.isCountUp) return;
-
     final remaining = step.targetDuration - elapsed;
     final remainSec = remaining.inSeconds;
-
-    // 3, 2, 1 saniyede bip
     if (remainSec <= 3 && remainSec >= 1 && remainSec != _lastCountdownSecond) {
       _lastCountdownSecond = remainSec;
       _audio.playCountdownBeep();
     }
-
-    // 0 anında — sıfırla
     if (remainSec <= 0) {
       _lastCountdownSecond = -1;
     }
@@ -454,24 +447,24 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
 
   void _advanceToNextStep() {
     final nextIndex = state.currentStepIndex + 1;
-
     if (nextIndex >= state.queue.length) {
       finish();
       return;
     }
 
-    // Yeni adıma geç — elapsed sıfırla
     _pausedElapsed = Duration.zero;
     _stepStartTime = DateTime.now();
     _lastCountdownSecond = -1;
 
     final nextStep = state.queue[nextIndex];
 
-    // Geçiş ses efektleri
+    // Geçiş ses + vocal coaching
     if (nextStep.type == StepType.work) {
       _audio.playStartSignal();
+      _audio.voiceStart();
     } else if (nextStep.type == StepType.rest) {
-      _audio.playRestSignal();
+      _audio.playRestBeep();
+      _audio.voiceRest();
     }
 
     state = state.copyWith(
@@ -479,11 +472,11 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
       elapsed: Duration.zero,
     );
 
-    // Finish adımına ulaştıysa motoru durdur
     if (nextStep.type == StepType.finish) {
       _ticker?.cancel();
       _ticker = null;
-      _audio.playFinishSignal();
+      _audio.playFinishBeep();
+      _audio.voiceFinish();
       state = state.copyWith(status: EngineStatus.finished);
     }
   }
@@ -496,7 +489,6 @@ class TimerEngineNotifier extends StateNotifier<TimerEngineState> {
 }
 
 /// Her aktif timer oturumu için provider.
-/// `autoDispose` — ekrandan çıkınca otomatik temizlenir.
 final timerEngineProvider = StateNotifierProvider.autoDispose
     .family<TimerEngineNotifier, TimerEngineState, TimerConfig>(
   (ref, config) => TimerEngineNotifier(config),
