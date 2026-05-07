@@ -18,6 +18,7 @@ import '../../domain/models/timer_step.dart';
 import '../../domain/models/round_log.dart';
 import '../providers/timer_engine_provider.dart';
 import '../services/timer_audio_service.dart';
+import '../../data/repositories/timer_history_repository.dart';
 
 class ActiveTimerScreen extends ConsumerStatefulWidget {
   final TimerConfig config;
@@ -351,7 +352,13 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
 
         const SizedBox(height: 24),
         GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
+          onTap: () {
+            // Otomatik Supabase kayıt
+            ref.read(timerHistoryRepositoryProvider).saveSession(
+              engineState: es,
+            );
+            Navigator.of(context).pop();
+          },
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 16),

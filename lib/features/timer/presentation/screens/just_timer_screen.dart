@@ -170,7 +170,7 @@ class JustTimerScreen extends StatelessWidget {
   Widget _buildHistoryButton(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        // TODO: Faz 2 — Antrenman Geçmişi sayfası
+        context.push(AppRoutes.timerHistory);
       },
       child: Container(
         width: double.infinity,

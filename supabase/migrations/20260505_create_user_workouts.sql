@@ -27,7 +27,8 @@ CREATE INDEX IF NOT EXISTS idx_user_workouts_user_id ON public.user_workouts(use
 
 -- ═══════════════════════════════════════════════════
 -- 2) user_workout_exercises — Antrenman içindeki egzersizler/dinlenmeler
--- ═══════════════════════════════════════════════════
+-- 
+═══════════════════════════════════════════════════
 
 CREATE TABLE IF NOT EXISTS public.user_workout_exercises (
   id            UUID DEFAULT gen_random_uuid() PRIMARY KEY,

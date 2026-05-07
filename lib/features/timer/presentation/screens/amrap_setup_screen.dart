@@ -5,6 +5,7 @@
 // Dinamik başlık: "AMRAP" → "2 x AMRAP" → ...
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,6 +59,13 @@ class AmrapSetupScreen extends ConsumerWidget {
             Navigator.of(context).pop();
           },
         ),
+        actions: [
+          IconButton(
+            icon: Icon(CupertinoIcons.chart_bar,
+                color: _accent.withOpacity(0.6), size: 22),
+            onPressed: () => context.push('${AppRoutes.timerHistory}?mode=amrap'),
+          ),
+        ],
       ),
       body: Column(
         children: [

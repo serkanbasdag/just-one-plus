@@ -43,6 +43,7 @@ import '../features/timer/presentation/screens/tabata_setup_screen.dart';
 import '../features/timer/presentation/screens/emom_setup_screen.dart';
 import '../features/timer/presentation/screens/for_time_setup_screen.dart';
 import '../features/timer/presentation/screens/active_timer_screen.dart';
+import '../features/timer/presentation/screens/timer_history_screen.dart';
 import '../features/timer/domain/models/timer_config.dart';
 
 /// Route sabitleri — Sihirli string kullanımını önler.
@@ -88,6 +89,7 @@ abstract final class AppRoutes {
   static const String timerSetupEmom = '/timer-setup-emom';
   static const String timerSetupForTime = '/timer-setup-for-time';
   static const String activeTimer = '/active-timer';
+  static const String timerHistory = '/timer-history';
 }
 
 // ── Auth State → ChangeNotifier köprüsü ──
@@ -408,6 +410,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final config = state.extra as TimerConfig;
           return ActiveTimerScreen(config: config);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.timerHistory,
+        name: 'timer-history',
+        builder: (context, state) {
+          final modeStr = state.uri.queryParameters['mode'];
+          return TimerHistoryScreen(initialMode: modeStr);
         },
       ),
 

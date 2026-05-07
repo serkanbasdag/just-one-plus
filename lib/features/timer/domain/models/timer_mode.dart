@@ -25,17 +25,17 @@ extension TimerModeExtension on TimerMode {
     }
   }
 
-  /// Mod ikonu (CupertinoIcons).
+  /// Mod ikonu (CupertinoIcons — outlined/lineal).
   IconData get icon {
     switch (this) {
       case TimerMode.amrap:
-        return CupertinoIcons.flame_fill;
+        return CupertinoIcons.loop_thick;      // Sonsuz döngü
       case TimerMode.forTime:
-        return CupertinoIcons.stopwatch_fill;
+        return CupertinoIcons.timer;           // Outlined kronometre
       case TimerMode.emom:
-        return CupertinoIcons.repeat;
+        return CupertinoIcons.metronome;       // Ritmik saat
       case TimerMode.tabata:
-        return CupertinoIcons.bolt_fill;
+        return CupertinoIcons.bolt;            // Outlined şimşek
     }
   }
 

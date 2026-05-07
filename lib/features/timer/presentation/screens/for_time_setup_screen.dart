@@ -59,6 +59,13 @@ class ForTimeSetupScreen extends ConsumerWidget {
             Navigator.of(context).pop();
           },
         ),
+        actions: [
+          IconButton(
+            icon: Icon(CupertinoIcons.chart_bar,
+                color: _accent.withOpacity(0.6), size: 22),
+            onPressed: () => context.push('${AppRoutes.timerHistory}?mode=forTime'),
+          ),
+        ],
       ),
       body: Column(
         children: [
