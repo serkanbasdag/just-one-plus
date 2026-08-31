@@ -1,0 +1,80 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "just-one-plus",
+          "appId": "1:920695153364:android:399508f3e38bf3d5265141",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "just-one-plus",
+          "appId": "1:920695153364:ios:0832df486c4a125a265141",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "just-one-plus",
+          "configurations": {
+            "android": "1:920695153364:android:399508f3e38bf3d5265141",
+            "ios": "1:920695153364:ios:0832df486c4a125a265141"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "web",
+    "ignore": [
+      "firebase.json",
+      ".git/**",
+      ".env",
+      ".DS_Store",
+      ".flutter-plugins",
+      ".flutter-plugins-dependencies",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "/.well-known/apple-app-site-association",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/.well-known/**",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/workout/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/events/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

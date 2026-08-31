@@ -2,15 +2,18 @@
 // Just One+ — Exercise List Item (Session Kartı)
 // Beyaz kart tasarımlı tekil egzersiz öğesi.
 // Check/Uncheck anında — onay modalı YOKTUR.
+// ─── Title Case + Ağırlık Subtitle + Info Navigation ───
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/extensions/string_extensions.dart';
 import '../../../../core/presentation/widgets/cached_image.dart';
 
 import '../../domain/models/workout_session_model.dart';
 import '../widgets/data_entry_drawer.dart';
+import '../../presentation/screens/exercise_detail_screen.dart';
 
 /// Antrenman oturumundaki tekil egzersiz kartı.
 ///
@@ -47,16 +50,23 @@ class ExerciseListItem extends StatelessWidget {
     final sets = exerciseWithSets.sets;
     final hasImage = exercise.safeImageUrl != null;
 
-    // Özet metni: girilen veri varsa onu, yoksa planlanan set bilgisini göster
+    // ── Subtitle: Girilen veri varsa onu, yoksa planlanan set bilgisini göster ──
+    // entryData.summaryText zaten tip-aware: reps→"set×tekrar|kg", duration→"set×süre", distance→"set×km"
     String summaryText;
     if (entryData != null) {
       summaryText = entryData!.summaryText;
     } else {
+      // Planlanan veriden subtitle oluştur
+      // exercise_results'ta type bilgisi yoksa varsayılan olarak reps kabul et
       final plannedReps = sets.isNotEmpty ? sets.first.reps ?? 10 : 10;
       final plannedWeight = sets.isNotEmpty ? sets.first.weight : null;
-      summaryText = '${sets.length} set × $plannedReps tekrar';
       if (plannedWeight != null && plannedWeight > 0) {
-        summaryText += ' | ${plannedWeight.toStringAsFixed(0)} kg';
+        final weightStr = plannedWeight % 1 == 0
+            ? plannedWeight.toInt().toString()
+            : plannedWeight.toStringAsFixed(1);
+        summaryText = '${sets.length} set × $plannedReps tekrar | $weightStr kg';
+      } else {
+        summaryText = '${sets.length} set × $plannedReps tekrar | Vücut Ağırlığı';
       }
     }
 
@@ -66,18 +76,18 @@ class ExerciseListItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
           color: isCompleted
-              ? Colors.white.withOpacity(0.95)
+              ? const Color(0xFFC8E6C9)
               : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isCompleted
-                ? Colors.green.withOpacity(0.3)
+                ? const Color(0xFF66BB6A).withValues(alpha: 0.4)
                 : Colors.transparent,
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.white.withOpacity(0.04),
+              color: Colors.white.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -91,7 +101,7 @@ class ExerciseListItem extends StatelessWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 child: hasImage
                     ? CachedImage(
                         imageUrl: exercise.safeImageUrl!,
@@ -105,13 +115,13 @@ class ExerciseListItem extends StatelessWidget {
             ),
             const SizedBox(width: 10),
 
-            // ── Orta: İsim + Özet ──
+            // ── Orta: İsim (Title Case) + Özet (Ağırlıklı) ──
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    exercise.name,
+                    exercise.name.toTitleCase,
                     style: GoogleFonts.outfit(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
@@ -135,8 +145,8 @@ class ExerciseListItem extends StatelessWidget {
                           ? FontWeight.w600
                           : FontWeight.w400,
                       color: entryData != null
-                          ? Colors.black.withOpacity(0.7)
-                          : Colors.black.withOpacity(0.35),
+                          ? Colors.black.withValues(alpha: 0.7)
+                          : Colors.black.withValues(alpha: 0.35),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -144,6 +154,30 @@ class ExerciseListItem extends StatelessWidget {
                 ],
               ),
             ),
+
+            // ── Info İkonu — Egzersiz Detay Navigasyonu ──
+            GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ExerciseDetailScreen(
+                      exerciseId: exercise.id,
+                      initialExercise: exercise,
+                    ),
+                  ),
+                );
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.info_outline_rounded,
+                  color: Colors.grey.shade400,
+                  size: 20,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
 
             // ── Sağ: Check/Uncheck Toggle ──
             GestureDetector(
@@ -177,7 +211,7 @@ class ExerciseListItem extends StatelessWidget {
   Widget _buildPlaceholderIcon() {
     return Icon(
       Icons.fitness_center_rounded,
-      color: Colors.black.withOpacity(0.25),
+      color: Colors.black.withValues(alpha: 0.25),
       size: 18,
     );
   }
@@ -206,7 +240,7 @@ class RestDivider extends StatelessWidget {
         children: [
           Expanded(
             child: Divider(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
               thickness: 1,
             ),
           ),
@@ -218,7 +252,7 @@ class RestDivider extends StatelessWidget {
                 Icon(
                   Icons.timer_outlined,
                   size: 14,
-                  color: Colors.white.withOpacity(0.25),
+                  color: Colors.white.withValues(alpha: 0.25),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -226,7 +260,7 @@ class RestDivider extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withOpacity(0.3),
+                    color: Colors.white.withValues(alpha: 0.3),
                   ),
                 ),
               ],
@@ -234,7 +268,7 @@ class RestDivider extends StatelessWidget {
           ),
           Expanded(
             child: Divider(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
               thickness: 1,
             ),
           ),

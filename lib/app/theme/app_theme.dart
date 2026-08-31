@@ -13,8 +13,10 @@ import 'app_colors.dart';
 /// Uygulama genelinde kullanılan ThemeData.
 /// Sadece karanlık tema desteklenir — premium lüks hissiyle tasarlanmıştır.
 abstract final class AppTheme {
-  /// Karanlık tema — Tek ve varsayılan tema
-  static ThemeData get darkTheme {
+  /// Karanlık tema — Tek ve varsayılan tema (lazy cache'li)
+  static final ThemeData darkTheme = _buildDarkTheme();
+
+  static ThemeData _buildDarkTheme() {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -67,8 +69,8 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,       // Midnight Blue
           foregroundColor: AppColors.onPrimary,      // Pure White
-          disabledBackgroundColor: AppColors.primary.withOpacity(0.4),
-          disabledForegroundColor: AppColors.onPrimary.withOpacity(0.4),
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
+          disabledForegroundColor: AppColors.onPrimary.withValues(alpha: 0.4),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           minimumSize: const Size(double.infinity, 52),
@@ -230,8 +232,8 @@ abstract final class AppTheme {
       ),
 
       // ── Splash & Highlight ──
-      splashColor: AppColors.primary.withOpacity(0.1),
-      highlightColor: AppColors.primary.withOpacity(0.05),
+      splashColor: AppColors.primary.withValues(alpha: 0.1),
+      highlightColor: AppColors.primary.withValues(alpha: 0.05),
     );
   }
 }

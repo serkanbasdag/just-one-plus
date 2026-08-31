@@ -7,11 +7,13 @@
 // iOS App Store tarzı premium filtre barı.
 // ─────────────────────────────────────────────────────
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 import '../../../../shared/widgets/just_plus_loader_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../../app/theme/app_text_styles.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/string_extensions.dart';
@@ -23,6 +25,7 @@ import '../../domain/models/muscle_mapper.dart';
 import '../widgets/anatomy_atlas_widget.dart';
 import '../widgets/data_entry_drawer.dart';
 import 'exercise_detail_screen.dart';
+import '../../../../core/providers/unit_preference_provider.dart';
 
 // _toTitleCase kaldırıldı — StringExtensions.toTitleCase kullanılıyor
 
@@ -78,14 +81,23 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
   // ── Kategori Verileri (evrensel İngilizce anahtarlar) ──
   static const List<_MuscleCategory> _categories = [
-    _MuscleCategory(name: 'pectorals', cmsKeys: ['chest', 'pectorals']),
+    _MuscleCategory(name: 'pectorals', cmsKeys: ['chest', 'pectorals', 'upper_chest', 'lower_chest']),
     _MuscleCategory(
-        name: 'lats', cmsKeys: ['back', 'lats'], showBackView: true),
-    _MuscleCategory(
-        name: 'quadriceps', cmsKeys: ['quadriceps', 'glutes', 'hamstrings', 'calves', 'adductors']),
+        name: 'lats', cmsKeys: ['back', 'lats', 'upper_back', 'lower_back', 'rhomboids'], showBackView: true),
+    _MuscleCategory(name: 'quadriceps', cmsKeys: ['quadriceps', 'quads']),
+    _MuscleCategory(name: 'hamstrings', cmsKeys: ['hamstrings'], showBackView: true),
+    _MuscleCategory(name: 'glutes', cmsKeys: ['glutes', 'hip_flexors'], showBackView: true),
+    _MuscleCategory(name: 'calves', cmsKeys: ['calves'], showBackView: true),
     _MuscleCategory(name: 'delts', cmsKeys: ['shoulders', 'delts', 'front_delts', 'side_delts', 'rear_delts']),
-    _MuscleCategory(name: 'biceps', cmsKeys: ['biceps', 'triceps', 'forearms', 'brachialis']),
-    _MuscleCategory(name: 'abs', cmsKeys: ['core', 'abs', 'obliques']),
+    _MuscleCategory(name: 'biceps', cmsKeys: ['biceps']),
+    _MuscleCategory(
+        name: 'triceps', cmsKeys: ['triceps'], showBackView: true),
+    _MuscleCategory(name: 'forearms', cmsKeys: ['forearms', 'brachialis']),
+    _MuscleCategory(name: 'abs', cmsKeys: ['core', 'abs', 'obliques', 'transverse_abs', 'serratus_anterior']),
+    _MuscleCategory(
+        name: 'traps', cmsKeys: ['traps'], showBackView: true),
+    _MuscleCategory(name: 'adductors', cmsKeys: ['adductors']),
+    _MuscleCategory(name: 'abductors', cmsKeys: ['abductors']),
   ];
 
   /// Filtre çubuğu key'leri — MuscleMapper üzerinden Türkçe label alır.
@@ -95,26 +107,18 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     'pectorals',
     'lats',
     'quadriceps',
-    'delts',
-    'biceps',
-    'abs',
-  ];
-
-  // ── Arka görünüm gerektiren kas grupları ──
-  static const Set<String> _backViewMuscles = {
-    'back',
-    'lats',
-    'upper_back',
-    'lower_back',
-    'rhomboids',
-    'traps',
-    'rear_delts',
-    'triceps',
     'hamstrings',
     'glutes',
     'calves',
-    'rotator_cuff',
-  };
+    'delts',
+    'biceps',
+    'triceps',
+    'forearms',
+    'abs',
+    'traps',
+    'adductors',
+    'abductors',
+  ];
 
   /// Seviye 1 (ana sayfa) mı gösterilecek?
   bool get _showHome =>
@@ -146,12 +150,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     }
 
     if (_isEquipmentFilter && _equipmentFilterName.isNotEmpty) {
-      final eqList = ref.read(equipmentListProvider);
+      final eqList = ref.read(equipmentListProvider).valueOrNull ?? [];
       final eq = eqList
           .where((e) => e.name == _equipmentFilterName)
           .firstOrNull;
       if (eq != null) {
-        list = list.where((e) => e.equipment == eq.filterKey).toList();
+        list = list.where((e) => e.equipment.toLowerCase() == eq.filterKey.toLowerCase()).toList();
       }
     } else if (_selectedFilters.isNotEmpty) {
       // Multi-select: seçili kategorilerin cmsKeys'lerinden herhangi birine uymalı
@@ -169,9 +173,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     }
 
     if (_showFavorites) {
+      final favIds = ref.read(favoriteExerciseIdsProvider).valueOrNull ?? {};
       list = list
-          .where(
-              (e) => ref.read(favoriteExerciseIdsProvider).contains(e.id))
+          .where((e) => favIds.contains(e.id))
           .toList();
     }
 
@@ -280,17 +284,16 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   }
 
   void _toggleFavorite(ExerciseModel exercise) {
-    setState(() {
-      if (ref.read(favoriteExerciseIdsProvider).contains(exercise.id)) {
-        ref.read(favoriteExerciseIdsProvider.notifier).update((s) => {...s}..remove(exercise.id));
-        _showSnackBar(
-            '${exercise.name.toTitleCase} favorilerden çıkarıldı', Icons.heart_broken_rounded);
-      } else {
-        ref.read(favoriteExerciseIdsProvider.notifier).update((s) => {...s, exercise.id});
-        _showSnackBar(
-            '${exercise.name.toTitleCase} favorilere eklendi', Icons.favorite_rounded);
-      }
-    });
+    final favIds = ref.read(favoriteExerciseIdsProvider).valueOrNull ?? {};
+    final isFav = favIds.contains(exercise.id);
+    ref.read(favoriteExerciseIdsProvider.notifier).toggle(exercise.id);
+    setState(() {});
+    _showSnackBar(
+      isFav
+          ? '${exercise.name.toTitleCase} favorilerden çıkarıldı'
+          : '${exercise.name.toTitleCase} favorilere eklendi',
+      isFav ? Icons.heart_broken_rounded : Icons.favorite_rounded,
+    );
   }
 
   void _showSnackBar(String message, IconData icon) {
@@ -304,11 +307,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             Expanded(
               child: Text(
                 message,
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
+                style: AppTextStyles.inter14w500,
               ),
             ),
           ],
@@ -322,12 +321,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     );
   }
 
-  bool _shouldShowBack(List<String> muscles) {
-    if (muscles.isEmpty) return false;
-    final backCount =
-        muscles.where((m) => _backViewMuscles.contains(m)).length;
-    return backCount > muscles.length / 2;
-  }
+
 
   // ═══════════════════════════════════════════════════
   // BUILD
@@ -335,6 +329,21 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ── Favori toggle hata dinleyicisi ──
+    ref.listen<AsyncValue<Set<String>>>(favoriteExerciseIdsProvider, (prev, next) {
+      if (next is AsyncError && mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Favori güncellenemedi, tekrar deneyin'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    });
+
     // Supabase verisi geldiğinde ekranı yeniden çiz
     final catalogAsync = ref.watch(exerciseCatalogProvider);
 
@@ -432,11 +441,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
               children: [
                 Text(
                   'Egzersiz Kütüphanesi',
-                  style: GoogleFonts.outfit(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
+                  style: AppTextStyles.outfit22w700,
                 ),
               ],
             ),
@@ -458,7 +463,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         decoration: BoxDecoration(
           color: Colors.grey[900],
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.06)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         ),
         child: TextField(
           controller: _searchController,
@@ -471,13 +476,10 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
               _resetAndReload();
             }
           },
-          style: GoogleFonts.inter(color: Colors.white, fontSize: 14),
+          style: AppTextStyles.inter14w400,
           decoration: InputDecoration(
             hintText: 'Egzersiz ara...',
-            hintStyle: GoogleFonts.inter(
-              color: Colors.white30,
-              fontSize: 14,
-            ),
+            hintStyle: AppTextStyles.inter14w400.copyWith(color: Colors.white30),
             prefixIcon: const Icon(
               Icons.search_rounded,
               color: Colors.white54,
@@ -497,7 +499,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                     },
                     child: Icon(
                       Icons.close_rounded,
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withValues(alpha: 0.4),
                       size: 18,
                     ),
                   )
@@ -562,19 +564,19 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? Colors.white.withOpacity(0.08)
+                    ? Colors.white.withValues(alpha: 0.08)
                     : Colors.grey[900],
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: isSelected
-                      ? Colors.white.withOpacity(0.6)
-                      : Colors.white.withOpacity(0.06),
+                      ? Colors.white.withValues(alpha: 0.6)
+                      : Colors.white.withValues(alpha: 0.06),
                   width: isSelected ? 0.8 : 0.5,
                 ),
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: Colors.white.withOpacity(0.04),
+                          color: Colors.white.withValues(alpha: 0.04),
                           blurRadius: 12,
                           spreadRadius: 0,
                         ),
@@ -584,13 +586,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
               child: Center(
                 child: Text(
                   label,
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isSelected ? Colors.white : Colors.grey[500],
-                    letterSpacing: 0.2,
-                  ),
+                  style: isSelected
+                      ? AppTextStyles.inter13w600.copyWith(letterSpacing: 0.2)
+                      : AppTextStyles.inter13w500.copyWith(fontWeight: FontWeight.w400, color: Colors.grey[500], letterSpacing: 0.2),
                 ),
               ),
             ),
@@ -610,21 +608,22 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         child: Text(
           title,
-          style: GoogleFonts.outfit(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withOpacity(0.5),
-            letterSpacing: 2.0,
-          ),
+          style: AppTextStyles.outfit14w700.copyWith(color: Colors.white.withValues(alpha: 0.5), letterSpacing: 2.0),
         ),
       ),
     );
   }
 
   Widget _buildHomeView() {
+    final equipmentAsync = ref.watch(equipmentListProvider);
+
     return CustomScrollView(
       key: const ValueKey('home-view'),
       physics: const BouncingScrollPhysics(),
+      // OOM Fix: BodyAtlasView SVG'leri çok ağır (~100MB/adet).
+      // cacheExtent: 0 → off-screen atlas'ları pre-render etme.
+      // ignore: deprecated_member_use
+      cacheExtent: 0.0,
       slivers: [
         // ── Bölüm 1: Kas Grupları ──
         _buildSectionHeader('KAS GRUPLARI'),
@@ -647,6 +646,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                 );
               },
               childCount: _categories.length,
+              addAutomaticKeepAlives: false, // Dispose off-screen atlas hemen
+              addRepaintBoundaries: true,
             ),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
@@ -659,30 +660,74 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
         // ── Bölüm 2: Teçhizatlar ──
         _buildSectionHeader('TEÇHİZATLAR'),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-          sliver: SliverGrid(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final eq = ref.read(equipmentListProvider)[index];
-                final count = _exerciseSource
-                    .where((e) => e.equipment == eq.filterKey)
-                    .length;
-                return _EquipmentCard(
-                  equipment: eq,
-                  exerciseCount: count,
-                  onTap: () => _selectEquipment(eq),
-                );
-              },
-              childCount: ref.read(equipmentListProvider).length,
+        ...equipmentAsync.when(
+          data: (rawEquipments) {
+            // Frontend safety net: boş teçhizatları (count = 0) filtrele
+            final equipments = rawEquipments.where((eq) {
+              final count = _exerciseSource
+                  .where((e) => e.equipment.toLowerCase() == eq.filterKey.toLowerCase())
+                  .length;
+              return count > 0;
+            }).toList();
+            if (equipments.isEmpty) return <Widget>[];
+            return [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              sliver: SliverGrid(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final eq = equipments[index];
+                    final count = _exerciseSource
+                        .where((e) => e.equipment.toLowerCase() == eq.filterKey.toLowerCase())
+                        .length;
+                    return _EquipmentCard(
+                      equipment: eq,
+                      exerciseCount: count,
+                      onTap: () => _selectEquipment(eq),
+                    );
+                  },
+                  childCount: equipments.length,
+                ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 14,
+                  childAspectRatio: 0.72,
+                ),
+              ),
             ),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 18,
-              childAspectRatio: 0.78,
+          ];
+          },
+          loading: () => [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              sliver: SliverGrid(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _buildEquipmentSkeleton(),
+                  childCount: 6,
+                ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 14,
+                  childAspectRatio: 0.72,
+                ),
+              ),
             ),
-          ),
+          ],
+          error: (_, __) => [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+              sliver: SliverToBoxAdapter(
+                child: Center(
+                  child: Text(
+                    'Teçhizatlar yüklenemedi',
+                    style: AppTextStyles.inter12w500.copyWith(fontWeight: FontWeight.w400, color: Colors.grey[600]),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -702,16 +747,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             Icon(
               Icons.search_off_rounded,
               size: 64,
-              color: AppColors.primary.withOpacity(0.2),
+              color: AppColors.primary.withValues(alpha: 0.2),
             ),
             const SizedBox(height: 16),
             Text(
               'Sonuç bulunamadı',
-              style: GoogleFonts.outfit(
-                fontSize: 18,
-                color: AppColors.primary.withOpacity(0.4),
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTextStyles.outfit18w700.copyWith(color: AppColors.primary.withValues(alpha: 0.4), fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -741,13 +782,23 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
         final exercise = _displayedExercises[index];
         final isFav =
-            ref.read(favoriteExerciseIdsProvider).contains(exercise.id);
+            (ref.read(favoriteExerciseIdsProvider).valueOrNull ?? {}).contains(exercise.id);
 
         return _ExerciseAtlasCard(
           exercise: exercise,
           isFavorite: isFav,
           onTap: () => _onExerciseTap(exercise),
           onFavoriteTap: () => _toggleFavorite(exercise),
+          onInfoTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ExerciseDetailScreen(
+                  exerciseId: exercise.id,
+                  initialExercise: exercise,
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -758,6 +809,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       final entryResult = await showDataEntryDrawer(
         context,
         exerciseName: exercise.name,
+        weightUnit: ref.read(weightUnitProvider),
+        distanceUnit: ref.read(distanceUnitProvider),
       );
       if (entryResult != null && mounted) {
         Navigator.of(context).pop({
@@ -819,7 +872,7 @@ class _CategoryAtlasCardState extends State<_CategoryAtlasCard> {
           color: const Color(0xFF1A1A1A),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.white.withOpacity(0.06),
+            color: Colors.white.withValues(alpha: 0.06),
             width: 0.3,
           ),
         ),
@@ -861,11 +914,7 @@ class _CategoryAtlasCardState extends State<_CategoryAtlasCard> {
                   Flexible(
                     child: Text(
                       MuscleMapper.getLocalizedName(widget.category.name),
-                      style: GoogleFonts.outfit(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+                      style: AppTextStyles.outfit14w700,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -875,10 +924,7 @@ class _CategoryAtlasCardState extends State<_CategoryAtlasCard> {
                     children: [
                       Text(
                         '${widget.exerciseCount} egzersiz',
-                        style: GoogleFonts.inter(
-                          fontSize: 10,
-                          color: Colors.grey[500],
-                        ),
+                        style: AppTextStyles.inter10w500.copyWith(fontWeight: FontWeight.w400, color: Colors.grey[500]),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -909,12 +955,14 @@ class _ExerciseAtlasCard extends StatefulWidget {
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback onFavoriteTap;
+  final VoidCallback? onInfoTap;
 
   const _ExerciseAtlasCard({
     required this.exercise,
     required this.isFavorite,
     required this.onTap,
     required this.onFavoriteTap,
+    this.onInfoTap,
   });
 
   @override
@@ -931,7 +979,7 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
           color: const Color(0xFF1A1A1A),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.white.withOpacity(0.06),
+            color: Colors.white.withValues(alpha: 0.06),
             width: 0.3,
           ),
         ),
@@ -961,7 +1009,7 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.5),
+                          color: Colors.black.withValues(alpha: 0.5),
                           shape: BoxShape.circle,
                         ),
                         child: AnimatedSwitcher(
@@ -982,6 +1030,29 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
                       ),
                     ),
                   ),
+
+                  // Info İkonu — Sağ Üst (Favori'nin solunda)
+                  if (widget.onInfoTap != null)
+                    Positioned(
+                      top: 8,
+                      right: 44,
+                      child: GestureDetector(
+                        onTap: widget.onInfoTap,
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.info_outline_rounded,
+                            color: Colors.white70,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -995,25 +1066,14 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
                 children: [
                   Text(
                     widget.exercise.name.toTitleCase,
-                    style: GoogleFonts.outfit(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1.1,
-                    ),
+                    style: AppTextStyles.outfit13w700.copyWith(fontWeight: FontWeight.w800, height: 1.1),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${MuscleMapper.getLocalizedName(widget.exercise.target).toUpperCase()} • ${widget.exercise.equipment.toUpperCase()}',
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey[400],
-                      letterSpacing: 1.2,
-                      height: 1.1,
-                    ),
+                    style: AppTextStyles.inter10w600.copyWith(color: Colors.grey[400], letterSpacing: 1.2, height: 1.1),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1072,12 +1132,12 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
           width: 64,
           height: 64,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.04),
+            color: Colors.white.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Icon(
             Icons.fitness_center_rounded,
-            color: Colors.white.withOpacity(0.12),
+            color: Colors.white.withValues(alpha: 0.12),
             size: 32,
           ),
         ),
@@ -1090,74 +1150,123 @@ class _ExerciseAtlasCardState extends State<_ExerciseAtlasCard> {
 // TEÇHİZAT KARTI (Dairesel Premium UI)
 // ═══════════════════════════════════════════════════
 
+// ── Teçhizat Skeleton — Loading State ──
+Widget _buildEquipmentSkeleton() {
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Expanded(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.grey[900],
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.04),
+                width: 0.5,
+              ),
+            ),
+            child: const Center(
+              child: CupertinoActivityIndicator(
+                radius: 8,
+                color: Colors.white24,
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Container(
+        height: 10,
+        width: 48,
+        decoration: BoxDecoration(
+          color: Colors.grey[850] ?? Colors.grey[900],
+          borderRadius: BorderRadius.circular(4),
+        ),
+      ),
+    ],
+  );
+}
+
 class _EquipmentCard extends StatelessWidget {
   final EquipmentModel equipment;
-  final int exerciseCount;
   final VoidCallback onTap;
+  final int? exerciseCount;
 
   const _EquipmentCard({
     required this.equipment,
-    required this.exerciseCount,
     required this.onTap,
+    this.exerciseCount,
   });
 
   @override
   Widget build(BuildContext context) {
+    final count = exerciseCount ?? equipment.exerciseCount;
     return GestureDetector(
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── Dairesel Görsel Alanı ──
-          Expanded(
-            child: AspectRatio(
-              aspectRatio: 1,
+          // ── Dairesel Görsel Alanı (sabit 100×100) ──
+          SizedBox(
+            width: 100,
+            height: 100,
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.grey[900],
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     width: 0.5,
                   ),
                 ),
-                child: Center(
-                  child: equipment.imageUrl != null
-                      ? ClipOval(
-                          child: Image.network(
-                            equipment.imageUrl!,
+                child: ClipOval(
+                  child: equipment.imageUrl != null &&
+                          equipment.imageUrl!.isNotEmpty
+                      ? ColorFiltered(
+                          colorFilter: ColorFilter.mode(
+                            Colors.black.withValues(alpha: 0.4),
+                            BlendMode.darken,
+                          ),
+                          child: CachedNetworkImage(
+                            memCacheWidth: 600, fadeInDuration: Duration.zero, fadeOutDuration: Duration.zero, placeholderFadeInDuration: Duration.zero,
+                            imageUrl: equipment.imageUrl!,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
+                            width: 100,
+                            height: 100,
+                            placeholder: (_, __) => Container(
+                              color: Colors.grey[900],
+                              child: const Center(
+                                child: CupertinoActivityIndicator(
+                                  radius: 8,
+                                  color: Colors.white24,
+                                ),
+                              ),
+                            ),
+                            errorWidget: (_, __, ___) =>
                                 _buildPlaceholderIcon(),
                           ),
                         )
                       : _buildPlaceholderIcon(),
                 ),
               ),
-            ),
           ),
           const SizedBox(height: 8),
           // ── Teçhizat Adı ──
           Text(
-            equipment.name,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: Colors.white.withOpacity(0.85),
-            ),
+            equipment.displayName.toTitleCase,
+            style: AppTextStyles.inter11w500.copyWith(color: Colors.white.withValues(alpha: 0.85)),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          if (exerciseCount > 0)
+          if (count > 0)
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
-                '$exerciseCount',
-                style: GoogleFonts.inter(
-                  fontSize: 10,
-                  color: Colors.grey[600],
-                ),
+                '$count',
+                style: AppTextStyles.inter10w500.copyWith(fontWeight: FontWeight.w400, color: Colors.grey[600]),
               ),
             ),
         ],
@@ -1166,10 +1275,12 @@ class _EquipmentCard extends StatelessWidget {
   }
 
   Widget _buildPlaceholderIcon() {
-    return Icon(
-      Icons.fitness_center_rounded,
-      color: Colors.white.withOpacity(0.15),
-      size: 28,
+    return Center(
+      child: Icon(
+        Icons.fitness_center_rounded,
+        color: Colors.white.withValues(alpha: 0.15),
+        size: 28,
+      ),
     );
   }
 }

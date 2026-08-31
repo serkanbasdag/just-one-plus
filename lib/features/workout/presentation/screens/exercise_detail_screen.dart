@@ -41,7 +41,13 @@ class ExerciseDetailScreen extends ConsumerStatefulWidget {
 class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   bool _isFavorite = false;
   bool _showGif = false;
+  final _shareButtonKey = GlobalKey();
 
+  // ── Alternatif Egzersizler Sayfalama State ──
+  final List<ExerciseModel> _alternatives = [];
+  bool _hasMoreAlternatives = true;
+  bool _loadingMore = false;
+  bool _initialAlternativesLoaded = false;
   /// Hangi grafiğin çizileceğini belirler: 'Weight', 'Volume', '1RM'
   // _selectedMetric kaldırıldı — geçmiş modülü Supabase entegrasyonu bekliyor
 
@@ -89,12 +95,30 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   }
 
   void _share() {
+    final RenderBox? box =
+        _shareButtonKey.currentContext?.findRenderObject() as RenderBox?;
+    final Rect? origin = box != null
+        ? (box.localToGlobal(Offset.zero) & box.size)
+        : null;
     Share.share(
       'Just One+ Egzersiz: ${_ex.name}\n'
       'Hedef: ${MuscleMapper.getLocalizedName(_ex.target)}\n'
       'Ekipman: ${_ex.equipment}\n'
       'Tip: ${_ex.exerciseType}',
+      sharePositionOrigin: origin,
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Provider'dan favori durumunu oku
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final favIds = ref.read(favoriteExerciseIdsProvider).valueOrNull ?? {};
+      if (favIds.contains(widget.exerciseId) && mounted) {
+        setState(() => _isFavorite = true);
+      }
+    });
   }
 
   // ═══════════════════════════════════════════════════
@@ -103,6 +127,22 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ── Favori toggle hata dinleyicisi ──
+    ref.listen<AsyncValue<Set<String>>>(favoriteExerciseIdsProvider, (prev, next) {
+      if (next is AsyncError && mounted) {
+        setState(() => _isFavorite = !_isFavorite); // Geri al
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Favori güncellenemedi, tekrar deneyin'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    });
+
     final exerciseAsync = ref.watch(exerciseByIdProvider(widget.exerciseId));
 
     return Scaffold(
@@ -157,7 +197,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
               Row(
                 children: [
                   GestureDetector(
-                    onTap: () => setState(() => _isFavorite = !_isFavorite),
+                    onTap: () {
+                      setState(() => _isFavorite = !_isFavorite);
+                      ref.read(favoriteExerciseIdsProvider.notifier)
+                          .toggle(widget.exerciseId);
+                    },
                     child: Container(
                       width: 40,
                       height: 40,
@@ -184,6 +228,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   GestureDetector(
                     onTap: _share,
                     child: Container(
+                      key: _shareButtonKey,
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
@@ -243,8 +288,9 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                 _ex.gifUrl!,
                 width: double.infinity,
                 height: 280,
-                fit: BoxFit.contain, // Aspect ratio koru — pikselleşmeyi önle
-                filterQuality: FilterQuality.high,
+                fit: BoxFit.contain,
+                cacheWidth: 600,
+                filterQuality: FilterQuality.medium,
                 // Yükleme sırasında thumbnail göster
                 loadingBuilder: (context, child, loadingProgress) {
                   if (loadingProgress == null) return child;
@@ -293,11 +339,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.7),
+                    color: Colors.black.withValues(alpha: 0.7),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.15),
+                        color: Colors.black.withValues(alpha: 0.15),
                         blurRadius: 16,
                         offset: const Offset(0, 4),
                       ),
@@ -324,7 +370,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.6),
+                      color: Colors.black.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -548,8 +594,6 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
 
     if (!hasMuscleData) {
       // Fallback: basit etiket
-      final color = MuscleMapper.primaryColor;
-
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -563,8 +607,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             Container(
               width: 10,
               height: 10,
-              decoration: BoxDecoration(
-                color: color,
+              decoration: const BoxDecoration(
+                color: MuscleMapper.primaryColor,
                 shape: BoxShape.circle,
               ),
             ),
@@ -618,60 +662,181 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   Widget _buildAlternativesSection() {
     if (_ex.target.isEmpty) return const SizedBox.shrink();
 
-    final alternativesAsync = ref.watch(
-      alternativeExercisesProvider(
-        (target: _ex.target, excludeId: _ex.id),
-      ),
-    );
+    // İlk yükleme: provider'dan ilk 6'yı çek
+    if (!_initialAlternativesLoaded) {
+      final alternativesAsync = ref.watch(
+        alternativeExercisesProvider(
+          (target: _ex.target, excludeId: _ex.id),
+        ),
+      );
 
-    return alternativesAsync.when(
-      loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
-      data: (alternatives) {
-        if (alternatives.isEmpty) return const SizedBox.shrink();
+      return alternativesAsync.when(
+        loading: () => const SizedBox.shrink(),
+        error: (_, __) => const SizedBox.shrink(),
+        data: (initialList) {
+          // Provider verisi geldiğinde state'e ata (bir kere)
+          if (!_initialAlternativesLoaded) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _alternatives
+                    ..clear()
+                    ..addAll(initialList);
+                  _hasMoreAlternatives = initialList.length >= 6;
+                  _initialAlternativesLoaded = true;
+                });
+              }
+            });
+          }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ALTERNATİF EGZERSİZLER',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Colors.grey.shade400,
-                letterSpacing: 1.5,
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 190,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                itemCount: alternatives.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final alt = alternatives[index];
-                  return MiniExerciseAtlasCard(
-                    exercise: alt,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ExerciseDetailScreen(
-                            exerciseId: alt.id,
-                            initialExercise: alt,
-                          ),
-                        ),
-                      );
-                    },
+          if (initialList.isEmpty) return const SizedBox.shrink();
+          return _buildAlternativesList(initialList);
+        },
+      );
+    }
+
+    // Sonraki yüklemelerde local state'ten göster
+    if (_alternatives.isEmpty) return const SizedBox.shrink();
+    return _buildAlternativesList(_alternatives);
+  }
+
+  Widget _buildAlternativesList(List<ExerciseModel> list) {
+    // "Daha Fazla" kartı dahil toplam item sayısı
+    final itemCount = list.length + (_hasMoreAlternatives ? 1 : 0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'ALTERNATİF EGZERSİZLER',
+          style: GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Colors.grey.shade400,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: itemCount,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              // Son eleman: "Daha Fazla" kartı
+              if (index == list.length && _hasMoreAlternatives) {
+                return _buildLoadMoreCard();
+              }
+
+              final alt = list[index];
+              return MiniExerciseAtlasCard(
+                exercise: alt,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ExerciseDetailScreen(
+                        exerciseId: alt.id,
+                        initialExercise: alt,
+                      ),
+                    ),
                   );
                 },
-              ),
-            ),
-          ],
-        );
-      },
+              );
+            },
+          ),
+        ),
+      ],
     );
+  }
+
+  /// "Daha Fazla" yükleme kartı — premium dark tasarım
+  Widget _buildLoadMoreCard() {
+    return GestureDetector(
+      onTap: _loadingMore ? null : _loadMoreAlternatives,
+      child: Container(
+        width: 100,
+        height: 185,
+        decoration: BoxDecoration(
+          color: const Color(0xFF111111),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
+          ),
+        ),
+        child: Center(
+          child: _loadingMore
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white38,
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.white.withValues(alpha: 0.5),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Daha\nFazla',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.4),
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Offset-based pagination ile sonraki 6 alternatifi yükler.
+  Future<void> _loadMoreAlternatives() async {
+    if (_loadingMore || !_hasMoreAlternatives) return;
+
+    setState(() => _loadingMore = true);
+
+    try {
+      final repository = ref.read(workoutRepositoryProvider);
+      final nextPage = await repository.getAlternativeExercises(
+        _ex.target,
+        _ex.id,
+        offset: _alternatives.length,
+      );
+
+      if (mounted) {
+        setState(() {
+          _alternatives.addAll(nextPage);
+          _hasMoreAlternatives = nextPage.length >= 6;
+          _loadingMore = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('[Alternatives] loadMore error: $e');
+      if (mounted) {
+        setState(() => _loadingMore = false);
+      }
+    }
   }
 
   // ═══════════════════════════════════════════════════
@@ -735,105 +900,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
 
   
 
-  // ═══════════════════════════════════════════════════
-  // BİLGİLENDİRME ALT EKRANI (BottomSheet)
-  // ═══════════════════════════════════════════════════
 
-  void _showHelpBottomSheet(String title, String description) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Tutamak çizgisi
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Başlık
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.info_outline_rounded,
-                      color: Colors.black87,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    title,
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Açıklama
-              Text(
-                description,
-                style: GoogleFonts.inter(
-                  fontSize: 15,
-                  color: Colors.grey.shade600,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Kapat butonu
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.black,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    'Anladım',
-                    style: GoogleFonts.inter(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // DİNAMİK ÇİZGİ GRAFİK (fl_chart)
@@ -841,14 +908,5 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
 
   
 
-  /// Y ekseni aralığını dinamik hesapla
-  double _calculateInterval(double minY, double maxY) {
-    final range = maxY - minY;
-    if (range <= 0) return 1;
-    if (range <= 20) return 5;
-    if (range <= 50) return 10;
-    if (range <= 100) return 20;
-    if (range <= 500) return 50;
-    return 100;
-  }
+
 }

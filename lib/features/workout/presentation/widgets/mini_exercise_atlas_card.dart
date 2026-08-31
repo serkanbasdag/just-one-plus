@@ -12,6 +12,7 @@ import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/extensions/string_extensions.dart';
+import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
 import 'anatomy_atlas_widget.dart';
@@ -83,32 +84,39 @@ class _MiniExerciseAtlasCardState extends State<MiniExerciseAtlasCard> {
           color: const Color(0xFF111111),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.white.withOpacity(0.06),
+            color: Colors.white.withValues(alpha: 0.06),
             width: 0.5,
           ),
         ),
         child: Column(
           children: [
-            // ── Atlas Görseli (%65) ──
+            // ── Egzersiz Görseli (%65) — Thumbnail / Atlas fallback ──
             Expanded(
               flex: 65,
               child: ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Container(
-                  width: double.infinity,
-                  color: const Color(0xFF0A0A0A),
-                  padding: const EdgeInsets.all(6),
-                  child: RepaintBoundary(
-                    child: IgnorePointer(
-                      child: BodyAtlasView<MuscleInfo>(
-                        view: AtlasAsset.musclesFront,
-                        resolver: const MuscleResolver(),
-                        colorMapping: _colorMapping,
-                      ),
-                    ),
-                  ),
-                ),
+                child: widget.exercise.safeImageUrl != null
+                    ? CachedImage(
+                        imageUrl: widget.exercise.safeImageUrl!,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        placeholder: Container(
+                          color: const Color(0xFF0A0A0A),
+                          child: const Center(
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white24,
+                              ),
+                            ),
+                          ),
+                        ),
+                        errorWidget: _buildAtlasFallback(),
+                      )
+                    : _buildAtlasFallback(),
               ),
             ),
 
@@ -150,6 +158,24 @@ class _MiniExerciseAtlasCardState extends State<MiniExerciseAtlasCard> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Thumbnail/GIF yoksa veya yüklenemezse anatomi atlas görselini gösterir.
+  Widget _buildAtlasFallback() {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFF0A0A0A),
+      padding: const EdgeInsets.all(6),
+      child: RepaintBoundary(
+        child: IgnorePointer(
+          child: BodyAtlasView<MuscleInfo>(
+            view: AtlasAsset.musclesFront,
+            resolver: const MuscleResolver(),
+            colorMapping: _colorMapping,
+          ),
         ),
       ),
     );

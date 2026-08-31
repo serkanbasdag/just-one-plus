@@ -43,7 +43,7 @@ class FeaturedCarousel extends ConsumerWidget {
           style: GoogleFonts.inter(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: Colors.white.withOpacity(0.5),
+            color: Colors.white.withValues(alpha: 0.5),
             letterSpacing: 2.0,
           ),
         ),
@@ -73,7 +73,7 @@ class FeaturedCarousel extends ConsumerWidget {
           width: 180,
           height: 12,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: Colors.white.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(6),
           ),
         ),
@@ -88,7 +88,7 @@ class FeaturedCarousel extends ConsumerWidget {
             itemBuilder: (_, __) => Container(
               width: 280,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.04),
+                color: Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
@@ -114,12 +114,12 @@ class _FeaturedCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.white.withOpacity(0.06),
+            color: Colors.white.withValues(alpha: 0.06),
             width: 0.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.white.withOpacity(0.02),
+              color: Colors.white.withValues(alpha: 0.02),
               blurRadius: 20,
               spreadRadius: 0,
               offset: const Offset(0, 6),
@@ -143,9 +143,9 @@ class _FeaturedCard extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        Colors.black.withOpacity(0.15),
-                        Colors.black.withOpacity(0.75),
-                        Colors.black.withOpacity(0.92),
+                        Colors.black.withValues(alpha: 0.15),
+                        Colors.black.withValues(alpha: 0.75),
+                        Colors.black.withValues(alpha: 0.92),
                       ],
                       stops: const [0.2, 0.45, 0.7, 1.0],
                     ),
@@ -186,7 +186,7 @@ class _FeaturedCard extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: Colors.white.withOpacity(0.55),
+                        color: Colors.white.withValues(alpha: 0.55),
                       ),
                     ),
                   ],
@@ -203,13 +203,14 @@ class _FeaturedCard extends StatelessWidget {
   Widget _buildThumbnail() {
     if (item.thumbnailUrl.startsWith('http')) {
       return CachedNetworkImage(
+        memCacheWidth: 600, fadeInDuration: Duration.zero, fadeOutDuration: Duration.zero, placeholderFadeInDuration: Duration.zero,
         imageUrl: item.thumbnailUrl,
         fit: BoxFit.cover,
         placeholder: (_, __) => Container(
-          color: Colors.white.withOpacity(0.04),
+          color: Colors.white.withValues(alpha: 0.04),
         ),
         errorWidget: (_, __, ___) => Container(
-          color: Colors.white.withOpacity(0.06),
+          color: Colors.white.withValues(alpha: 0.06),
           child: const Icon(
             Icons.image_not_supported_outlined,
             color: Colors.white24,
@@ -239,10 +240,10 @@ class _FeaturedCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.55),
+        color: Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: Colors.white.withOpacity(0.08),
+          color: Colors.white.withValues(alpha: 0.08),
           width: 0.5,
         ),
       ),
@@ -272,14 +273,8 @@ class _FeaturedCard extends StatelessWidget {
   void _handleTap(BuildContext context) {
     switch (item.contentType) {
       case FeaturedContentType.article:
-        // Makale okuma sayfasına yönlendir
-        context.push(
-          AppRoutes.articleDetail,
-          extra: {
-            'id': item.targetId ?? item.id,
-            'title': item.title,
-          },
-        );
+        // Makale okuma sayfasına yönlendir — tüm FeaturedContent objesi geçirilir (Zero-Loading UX)
+        context.push(AppRoutes.articleDetail, extra: item);
         break;
 
       case FeaturedContentType.workout:

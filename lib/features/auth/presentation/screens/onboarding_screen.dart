@@ -1,23 +1,28 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Premium Onboarding Ekranı
+// Just One+ — Premium Onboarding Ekranı (Dinamik)
+// Supabase `app_settings` tablosundan gelen slaytları
+// CachedNetworkImage ile render eder.
+// Ağ/veri hatalarında statik fallback kullanılır.
 // B&W minimalist lüks tasarım — Pure Black + Pure White
-// Midnight Blue sadece accent (focus border) olarak kullanılır.
 // ─────────────────────────────────────────────────────
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../../../core/constants/onboarding_constants.dart';
 import '../../../../shared/widgets/just_plus_loader_widget.dart';
 import '../providers/auth_provider.dart';
+import '../providers/onboarding_slides_provider.dart';
 import '../widgets/auth_bottom_sheet.dart';
 
-/// Premium onboarding ekranı.
-/// 3 sayfalık tam ekran görsel + gradient overlay + logo + CTA.
-/// Login sırasında Glassmorphism loader gösterir.
+/// Premium onboarding ekranı — Dinamik slaytlar.
+///
+/// Supabase'den çekilen slaytları tam ekran CachedNetworkImage ile
+/// gösterir. Veri yüklenirken premium shimmer/pulse animasyonu,
+/// hata durumunda statik fallback slaytları kullanılır.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -35,21 +40,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
-  // ── Pre-caching: Tüm görselleri ekran açılırken belleğe yükle ──
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    for (final item in OnboardingConstants.onboardingItems) {
-      precacheImage(AssetImage(item.imageUrl), context);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // Auth state'i dinle — loading sırasında loader göster
     final authState = ref.watch(authControllerProvider);
-    const items = OnboardingConstants.onboardingItems;
-    final size = MediaQuery.of(context).size;
 
     // ── Login sırasında (AuthStatus.loading) → Premium loader göster ──
     if (authState.status == AuthStatus.loading) {
@@ -59,6 +53,73 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       );
     }
 
+    // ── Onboarding slaytlarını dinle ──
+    final slidesAsync = ref.watch(onboardingSlidesProvider);
+
+    return slidesAsync.when(
+      loading: () => _buildLoadingScreen(),
+      error: (_, __) => const SizedBox.shrink(), // Provider zaten fallback döner, buraya düşmez
+      data: (slides) => _buildOnboardingView(slides),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // LOADING EKRANI — Premium shimmer/pulse animasyonu
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildLoadingScreen() {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Pulsing logo
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.6, end: 1.0),
+              duration: const Duration(milliseconds: 1200),
+              curve: Curves.easeInOut,
+              builder: (context, value, child) {
+                return Opacity(
+                  opacity: value,
+                  child: Transform.scale(
+                    scale: value,
+                    child: child,
+                  ),
+                );
+              },
+              child: Image.asset(
+                'assets/images/logo.png',
+                width: MediaQuery.of(context).size.width * 0.45,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(height: 40),
+            // Subtle loading indicator
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  Colors.white.withValues(alpha: 0.4),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ANA ONBOARDING VIEW — Dinamik slaytlar
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildOnboardingView(List slides) {
+    final size = MediaQuery.of(context).size;
+    final isLastPage = _currentPage == slides.length - 1;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
@@ -66,34 +127,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           // ── Tam Ekran PageView ──
           PageView.builder(
             controller: _pageController,
-            itemCount: items.length,
-            allowImplicitScrolling: true, // Komşu sayfaları önceden renderla
+            itemCount: slides.length,
+            allowImplicitScrolling: true,
             onPageChanged: (index) {
               setState(() => _currentPage = index);
             },
             itemBuilder: (context, index) {
-              final item = items[index];
+              final item = slides[index];
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Arka plan görseli
-                  Image.asset(
-                    item.imageUrl,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                  ),
+                  // ── Arka plan görseli (Network veya Asset fallback) ──
+                  _buildSlideImage(item.imageUrl),
 
-                  // Siyah gradient overlay (aşağıdan yukarı koyulaşan)
+                  // ── Siyah gradient overlay (aşağıdan yukarı koyulaşan) ──
                   Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.3),
-                          Colors.black.withOpacity(0.5),
-                          Colors.black.withOpacity(0.85),
+                          Colors.black.withValues(alpha: 0.3),
+                          Colors.black.withValues(alpha: 0.5),
+                          Colors.black.withValues(alpha: 0.85),
                           Colors.black,
                         ],
                         stops: const [0.0, 0.4, 0.7, 1.0],
@@ -101,7 +157,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                   ),
 
-                  // Sayfa içeriği — başlık + açıklama (alt kısımda)
+                  // ── Sayfa içeriği — başlık + alt metin (alt kısımda) ──
                   Positioned(
                     bottom: size.height * 0.22,
                     left: 32,
@@ -128,7 +184,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             style: GoogleFonts.inter(
                               fontSize: 16,
                               fontWeight: FontWeight.w400,
-                              color: Colors.white.withOpacity(0.75),
+                              color: Colors.white.withValues(alpha: 0.75),
                               height: 1.55,
                             ),
                           ),
@@ -157,7 +213,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
 
-          // ── Alt kısım: Indicator + CTA Butonu ──
+          // ── Alt kısım: Indicator + CTA Butonu (Gradient üzerinde, Z-index en üstte) ──
           Positioned(
             bottom: 0,
             left: 0,
@@ -168,10 +224,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Sayfa göstergesi
+                    // Sayfa göstergesi (dot indicator)
                     SmoothPageIndicator(
                       controller: _pageController,
-                      count: items.length,
+                      count: slides.length,
                       effect: const ExpandingDotsEffect(
                         dotHeight: 8,
                         dotWidth: 8,
@@ -183,12 +239,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                     const SizedBox(height: 32),
 
-                    // "Hemen Başla" butonu — Pure White bg, Pure Black text
+                    // CTA Butonu — Son sayfa: "Hemen Başla", diğerleri: "Devam Et"
                     SizedBox(
                       width: double.infinity,
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: () => showAuthBottomSheet(context),
+                        onPressed: () {
+                          if (isLastPage) {
+                            showAuthBottomSheet(context);
+                          } else {
+                            _pageController.nextPage(
+                              duration: const Duration(milliseconds: 400),
+                              curve: Curves.easeInOut,
+                            );
+                          }
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: Colors.black,
@@ -198,7 +263,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                         ),
                         child: Text(
-                          'Hemen Başla',
+                          isLastPage ? 'Hemen Başla' : 'Devam Et',
                           style: GoogleFonts.outfit(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -214,6 +279,64 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SLAYT GÖRSELİ — Network veya Asset fallback
+  // ═══════════════════════════════════════════════════
+
+  /// Görsel URL'si http/https ile başlıyorsa [CachedNetworkImage] kullanır,
+  /// aksi halde yerel asset olarak yükler (fallback senaryosu).
+  Widget _buildSlideImage(String imageUrl) {
+    if (imageUrl.startsWith('http')) {
+      return CachedNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        fadeInDuration: const Duration(milliseconds: 300),
+        fadeOutDuration: Duration.zero,
+        placeholder: (_, __) => Container(
+          color: AppColors.surface,
+          child: Center(
+            child: SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  Colors.white.withValues(alpha: 0.3),
+                ),
+              ),
+            ),
+          ),
+        ),
+        errorWidget: (_, __, ___) => Container(
+          color: AppColors.surface,
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            color: Colors.white.withValues(alpha: 0.2),
+            size: 48,
+          ),
+        ),
+      );
+    }
+
+    // Fallback — yerel asset görseli (eksik asset koruması ile)
+    return Image.asset(
+      imageUrl,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, __, ___) => Container(
+        color: AppColors.surface,
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: Colors.white.withValues(alpha: 0.2),
+          size: 48,
+        ),
       ),
     );
   }

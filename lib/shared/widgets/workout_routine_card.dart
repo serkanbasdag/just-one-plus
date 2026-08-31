@@ -5,6 +5,7 @@
 // DRY prensibiyle tek kaynak, çift kullanım.
 // ─────────────────────────────────────────────────────
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -14,7 +15,7 @@ import '../../app/theme/app_colors.dart';
 /// başlık, bilgi chip'leri ve opsiyonel favori/subtitle desteği.
 class WorkoutRoutineCard extends StatelessWidget {
   final String title;
-  final String backgroundImage;
+  final String? imageUrl;
   final int? durationMinutes;
   final String? difficulty;
   final int? exerciseCount;
@@ -31,7 +32,7 @@ class WorkoutRoutineCard extends StatelessWidget {
   const WorkoutRoutineCard({
     super.key,
     required this.title,
-    required this.backgroundImage,
+    this.imageUrl,
     this.durationMinutes,
     this.difficulty,
     this.exerciseCount,
@@ -61,17 +62,31 @@ class WorkoutRoutineCard extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 // ── 1. Katman: Arka Plan Görseli ──
-                Image.asset(
-                  backgroundImage,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+                if (imageUrl != null && imageUrl!.isNotEmpty)
+                  CachedNetworkImage(
+                    imageUrl: imageUrl!,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 600,
+                    fadeInDuration: Duration.zero,
+                    fadeOutDuration: Duration.zero,
+                    placeholderFadeInDuration: Duration.zero,
+                    placeholder: (_, __) => Container(color: AppColors.surfaceHigh),
+                    errorWidget: (_, __, ___) => Container(
+                      color: AppColors.surfaceHigh,
+                      child: const Center(
+                        child: Icon(Icons.fitness_center_rounded,
+                            color: Colors.white24, size: 48),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
                     color: AppColors.surfaceHigh,
                     child: const Center(
                       child: Icon(Icons.fitness_center_rounded,
                           color: Colors.white24, size: 48),
                     ),
                   ),
-                ),
 
                 // ── 2. Katman: Gradient Karartma ──
                 Container(
@@ -80,8 +95,8 @@ class WorkoutRoutineCard extends StatelessWidget {
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
                       colors: [
-                        Colors.black.withOpacity(0.92),
-                        Colors.black.withOpacity(0.4),
+                        Colors.black.withValues(alpha: 0.92),
+                        Colors.black.withValues(alpha: 0.4),
                         Colors.transparent,
                       ],
                       stops: const [0.0, 0.55, 1.0],
@@ -100,7 +115,7 @@ class WorkoutRoutineCard extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.35),
+                          color: Colors.black.withValues(alpha: 0.35),
                           shape: BoxShape.circle,
                         ),
                         child: Center(
@@ -138,7 +153,7 @@ class WorkoutRoutineCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF00E5FF).withOpacity(0.45),
+                            color: const Color(0xFF00E5FF).withValues(alpha: 0.45),
                             blurRadius: 10,
                             spreadRadius: 1,
                           ),
@@ -185,7 +200,7 @@ class WorkoutRoutineCard extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
-                            color: Colors.white.withOpacity(0.55),
+                            color: Colors.white.withValues(alpha: 0.55),
                             letterSpacing: 0.2,
                           ),
                           maxLines: 1,
@@ -235,14 +250,14 @@ class WorkoutRoutineCard extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: Colors.white.withOpacity(0.7)),
+        Icon(icon, size: 15, color: Colors.white.withValues(alpha: 0.7)),
         const SizedBox(width: 4),
         Text(
           label,
           style: GoogleFonts.inter(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: Colors.white.withOpacity(0.75),
+            color: Colors.white.withValues(alpha: 0.75),
             letterSpacing: 0.3,
           ),
         ),

@@ -15,8 +15,11 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
 import '../../../../shared/widgets/workout_routine_card.dart';
+import '../../../../features/profile/presentation/providers/reports_provider.dart';
+import '../../../../features/home/presentation/providers/daily_metrics_provider.dart';
 import '../../data/models/user_workout_model.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../providers/showcase_images_provider.dart';
 import 'workout_detail_screen.dart';
 
 class MyWorkoutsScreen extends ConsumerStatefulWidget {
@@ -132,7 +135,7 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
             child: Text(label,
                 style: GoogleFonts.inter(fontSize: 14,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isSelected ? Colors.white : AppColors.primary.withOpacity(0.5))),
+                    color: isSelected ? Colors.white : AppColors.primary.withValues(alpha: 0.5))),
           ),
         ),
       ),
@@ -155,12 +158,12 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.error_outline_rounded, size: 56,
-                color: AppColors.primary.withOpacity(0.2)),
+                color: AppColors.primary.withValues(alpha: 0.2)),
             const SizedBox(height: 16),
             Text('Antrenmanlar yüklenemedi.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(fontSize: 15,
-                    color: AppColors.primary.withOpacity(0.4),
+                    color: AppColors.primary.withValues(alpha: 0.4),
                     fontWeight: FontWeight.w400)),
             const SizedBox(height: 16),
             GestureDetector(
@@ -244,8 +247,9 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
                   itemBuilder: (context, index) {
                     final workout = filteredList[index];
 
-                    final bgImages = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
-                    final bgImage = bgImages[index % bgImages.length];
+                    // Showcase varsayılan antrenman kartı görseli
+                    final showcase = ref.watch(showcaseImagesProvider).valueOrNull;
+                    final cardImageUrl = showcase?.defaultWorkoutCardUrl;
 
                     return Slidable(
                       endActionPane: ActionPane(
@@ -263,15 +267,21 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
                       ),
                       child: WorkoutRoutineCard(
                         title: workout.name,
-                        backgroundImage: bgImage,
+                        imageUrl: cardImageUrl,
                         durationMinutes: workout.durationMinutes,
                         difficulty: workout.level,
-                        typeLabel: workout.typeLabel,
-                        typeIcon: workout.workoutType == 1
-                            ? Icons.format_list_numbered
-                            : Icons.format_list_bulleted,
-                        isFavorited: false, // Supabase favori entegrasyonu bekliyor
-                        showFavoriteButton: false,
+                        typeLabel: workout.category.toUpperCase(),
+                        typeIcon: _categoryIcon(workout.category),
+                        isFavorited: ref.watch(favoriteWorkoutIdsProvider.select(
+                          (asyncIds) => asyncIds.valueOrNull?.contains(workout.id) ?? false,
+                        )),
+                        showFavoriteButton: true,
+                        onFavoriteTap: () {
+                          ref.read(favoriteWorkoutIdsProvider.notifier).toggle(
+                            workout.id,
+                            source: 'user_workout',
+                          );
+                        },
                         onTap: () {
                           // Detay ekranına git — UserWorkoutModel → Map dönüşümü
                           final workoutMap = <String, dynamic>{
@@ -284,7 +294,7 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
                             'hedef': workout.goal,
                             'kategori': workout.category,
                             'sure': workout.durationMinutes,
-                            'coverImage': bgImage,
+                            'isUserWorkout': true,
                           };
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -318,12 +328,12 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
         cursorColor: AppColors.primary,
         decoration: InputDecoration(
           hintText: 'Antrenman Ara...',
-          hintStyle: GoogleFonts.inter(fontSize: 14, color: AppColors.primary.withOpacity(0.35)),
-          prefixIcon: Icon(Icons.search_rounded, color: AppColors.primary.withOpacity(0.4), size: 22),
+          hintStyle: GoogleFonts.inter(fontSize: 14, color: AppColors.primary.withValues(alpha: 0.35)),
+          prefixIcon: Icon(Icons.search_rounded, color: AppColors.primary.withValues(alpha: 0.4), size: 22),
           suffixIcon: _searchQuery.isNotEmpty
               ? GestureDetector(
                   onTap: () => _searchController.clear(),
-                  child: Icon(Icons.close_rounded, color: AppColors.primary.withOpacity(0.5), size: 20),
+                  child: Icon(Icons.close_rounded, color: AppColors.primary.withValues(alpha: 0.5), size: 20),
                 )
               : null,
           border: InputBorder.none,
@@ -344,12 +354,12 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
         children: [
           const Spacer(),
           Icon(Icons.fitness_center_rounded, size: 64,
-              color: AppColors.primary.withOpacity(0.12)),
+              color: AppColors.primary.withValues(alpha: 0.12)),
           const SizedBox(height: 20),
           Text('Henüz kendi rutinini\noluşturmadın.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(fontSize: 15,
-                  color: AppColors.primary.withOpacity(0.4),
+                  color: AppColors.primary.withValues(alpha: 0.4),
                   fontWeight: FontWeight.w400, height: 1.5)),
           const SizedBox(height: 28),
           GestureDetector(
@@ -384,12 +394,12 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.search_off_rounded, size: 56,
-              color: AppColors.primary.withOpacity(0.15)),
+              color: AppColors.primary.withValues(alpha: 0.15)),
           const SizedBox(height: 16),
           Text('Aranan antrenman bulunamadı.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(fontSize: 15,
-                  color: AppColors.primary.withOpacity(0.4),
+                  color: AppColors.primary.withValues(alpha: 0.4),
                   fontWeight: FontWeight.w400)),
         ],
       ),
@@ -412,6 +422,12 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
 
         if (success) {
           ref.invalidate(myWorkoutsProvider);
+          ref.invalidate(activityReportProvider);
+          ref.invalidate(muscleDistributionProvider);
+          ref.invalidate(volumeTrendProvider);
+          ref.invalidate(personalRecordsProvider);
+          ref.invalidate(insightsProvider);
+          ref.invalidate(weeklyMetricsProvider);
           if (mounted) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -440,6 +456,24 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
   // PROGRAMLAR SEKMESİ — Placeholder
   // ═══════════════════════════════════════════════════
 
+  /// Kategori → İkon eşleştirmesi.
+  static IconData _categoryIcon(String category) {
+    switch (category.toLowerCase()) {
+      case 'kuvvet':
+        return Icons.fitness_center_rounded;
+      case 'kardiyo':
+        return Icons.directions_run_rounded;
+      case 'esneklik':
+        return Icons.self_improvement_rounded;
+      case 'hiit':
+        return Icons.flash_on_rounded;
+      case 'fonksiyonel':
+        return Icons.sports_gymnastics_rounded;
+      default:
+        return Icons.format_list_bulleted;
+    }
+  }
+
   Widget _buildProgramlarTab() {
     return Center(
       child: Column(
@@ -450,7 +484,7 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
             decoration: BoxDecoration(
               color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(20)),
             child: Icon(Icons.schedule_rounded, size: 40,
-                color: AppColors.primary.withOpacity(0.3)),
+                color: AppColors.primary.withValues(alpha: 0.3)),
           ),
           const SizedBox(height: 20),
           Text('Çok Yakında',
@@ -459,7 +493,7 @@ class _MyWorkoutsScreenState extends ConsumerState<MyWorkoutsScreen> {
           Text('Programlar modülü üzerinde çalışıyoruz.\nKısa sürede burada olacak!',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(fontSize: 14,
-                  color: AppColors.primary.withOpacity(0.4), height: 1.5)),
+                  color: AppColors.primary.withValues(alpha: 0.4), height: 1.5)),
         ],
       ),
     );

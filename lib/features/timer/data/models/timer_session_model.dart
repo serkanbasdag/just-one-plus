@@ -18,6 +18,13 @@ class TimerSession {
   final List<RoundLog> roundLogs;
   final DateTime createdAt;
 
+  // ── Timer Summary Alanları ──
+  final String? workoutName;      // Kullanıcının verdiği antrenman ismi
+  final String? workoutNote;      // Kullanıcının notu
+  final int? estimatedCalories;   // Tahmini veya girilen kalori
+  final String? rpeLevel;         // 'easy','moderate','hard','exhausted'
+  final int? heartRateAvg;        // Ortalama nabız (bpm)
+
   const TimerSession({
     required this.id,
     required this.userId,
@@ -28,6 +35,11 @@ class TimerSession {
     this.avgRoundSeconds = 0,
     this.roundLogs = const [],
     required this.createdAt,
+    this.workoutName,
+    this.workoutNote,
+    this.estimatedCalories,
+    this.rpeLevel,
+    this.heartRateAvg,
   });
 
   /// Supabase JSON → TimerSession
@@ -55,6 +67,11 @@ class TimerSession {
       avgRoundSeconds: (json['avg_round_seconds'] as num?)?.toDouble() ?? 0,
       roundLogs: logs,
       createdAt: DateTime.parse(json['created_at'] as String),
+      workoutName: json['workout_name'] as String?,
+      workoutNote: json['workout_note'] as String?,
+      estimatedCalories: json['estimated_calories'] as int?,
+      rpeLevel: json['rpe_level'] as String?,
+      heartRateAvg: json['heart_rate_avg'] as int?,
     );
   }
 
@@ -75,6 +92,11 @@ class TimerSession {
       'was_skipped': log.wasSkipped,
     }).toList(),
     'created_at': createdAt.toIso8601String(),
+    'workout_name': workoutName,
+    'workout_note': workoutNote,
+    'estimated_calories': estimatedCalories ?? 0,
+    'rpe_level': rpeLevel,
+    'heart_rate_avg': heartRateAvg,
   };
 
   /// Toplam süre Duration olarak

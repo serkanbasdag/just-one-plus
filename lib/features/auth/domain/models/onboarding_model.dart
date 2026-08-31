@@ -17,4 +17,18 @@ class OnboardingModel {
     required this.description,
     required this.imageUrl,
   });
+
+  /// Supabase `metadata->slides` JSON dizisindeki bir elemandan oluşturur.
+  ///
+  /// Beklenen JSON formatı:
+  /// ```json
+  /// { "image_url": "https://...", "title": "...", "subtitle": "..." }
+  /// ```
+  factory OnboardingModel.fromJson(Map<String, dynamic> json) {
+    return OnboardingModel(
+      imageUrl: json['image_url'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      description: json['subtitle'] as String? ?? '',
+    );
+  }
 }

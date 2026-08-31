@@ -56,7 +56,7 @@ class Top10WorkoutCarousel extends ConsumerWidget {
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white.withOpacity(0.7),
+                  color: Colors.white.withValues(alpha: 0.7),
                   letterSpacing: 2.5,
                 ),
               ),
@@ -94,7 +94,7 @@ class Top10WorkoutCarousel extends ConsumerWidget {
             width: 180,
             height: 14,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
+              color: Colors.white.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -109,7 +109,7 @@ class Top10WorkoutCarousel extends ConsumerWidget {
             itemBuilder: (_, __) => Container(
               width: 280,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.04),
+                color: Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
@@ -143,7 +143,7 @@ class _Top10Card extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -165,9 +165,9 @@ class _Top10Card extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      Colors.black.withOpacity(0.15),
-                      Colors.black.withOpacity(0.65),
-                      Colors.black.withOpacity(0.92),
+                      Colors.black.withValues(alpha: 0.15),
+                      Colors.black.withValues(alpha: 0.65),
+                      Colors.black.withValues(alpha: 0.92),
                     ],
                     stops: const [0.1, 0.35, 0.6, 1.0],
                   ),
@@ -183,7 +183,7 @@ class _Top10Card extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 64,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white.withOpacity(0.08),
+                    color: Colors.white.withValues(alpha: 0.08),
                     height: 1.0,
                   ),
                 ),
@@ -203,10 +203,10 @@ class _Top10Card extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.4),
+                        color: Colors.black.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.08),
+                          color: Colors.white.withValues(alpha: 0.08),
                           width: 0.5,
                         ),
                       ),
@@ -250,7 +250,7 @@ class _Top10Card extends StatelessWidget {
                         Icon(
                           Icons.timer_outlined,
                           size: 12,
-                          color: Colors.white.withOpacity(0.5),
+                          color: Colors.white.withValues(alpha: 0.5),
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -258,7 +258,7 @@ class _Top10Card extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
-                            color: Colors.white.withOpacity(0.5),
+                            color: Colors.white.withValues(alpha: 0.5),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -266,7 +266,7 @@ class _Top10Card extends StatelessWidget {
                           width: 3,
                           height: 3,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.3),
+                            color: Colors.white.withValues(alpha: 0.3),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -276,7 +276,7 @@ class _Top10Card extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
-                            color: Colors.white.withOpacity(0.5),
+                            color: Colors.white.withValues(alpha: 0.5),
                           ),
                         ),
                       ],
@@ -294,6 +294,7 @@ class _Top10Card extends StatelessWidget {
   Widget _buildBackground() {
     if (workout.thumbnailUrl != null && workout.thumbnailUrl!.isNotEmpty) {
       return CachedNetworkImage(
+        memCacheWidth: 600, fadeInDuration: Duration.zero, fadeOutDuration: Duration.zero, placeholderFadeInDuration: Duration.zero,
         imageUrl: workout.thumbnailUrl!,
         fit: BoxFit.cover,
         placeholder: (_, __) => Container(
@@ -302,7 +303,7 @@ class _Top10Card extends StatelessWidget {
             child: Icon(
               Icons.fitness_center_rounded,
               size: 32,
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
             ),
           ),
         ),
@@ -325,7 +326,7 @@ class _Top10Card extends StatelessWidget {
         child: Icon(
           Icons.fitness_center_rounded,
           size: 40,
-          color: Colors.white.withOpacity(0.06),
+          color: Colors.white.withValues(alpha: 0.06),
         ),
       ),
     );

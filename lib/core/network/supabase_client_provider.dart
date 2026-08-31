@@ -3,6 +3,7 @@
 // Tek noktadan Supabase istemci yönetimi.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,8 +21,18 @@ final authStateChangesProvider = StreamProvider<AuthState>((ref) {
 
 /// Mevcut oturumdaki kullanıcı bilgisi.
 /// Giriş yapılmamışsa null döner (Misafir modu).
+///
+/// ÖNEMLİ: authStateChangesProvider dinlenerek reaktif hale getirildi.
+/// Login/logout olduğunda bu provider otomatik yeniden değerlendirilir
+/// ve tüm bağımlı provider'lar (currentProfileProvider, profileStatsProvider,
+/// weeklyMetricsProvider vb.) zincirleme olarak güncel veri çeker.
 final currentUserProvider = Provider<User?>((ref) {
-  return Supabase.instance.client.auth.currentUser;
+  // Auth state değişimlerini dinle — login/logout olduğunda
+  // bu provider otomatik yeniden değerlendirilir.
+  ref.watch(authStateChangesProvider);
+  final user = Supabase.instance.client.auth.currentUser;
+  debugPrint('🔑 [currentUserProvider] Auth state değişti → userId: ${user?.id.substring(0, 8) ?? 'null'}');
+  return user;
 });
 
 /// Kullanıcının misafir (guest) olup olmadığını belirleyen provider.

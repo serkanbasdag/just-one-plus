@@ -5,19 +5,23 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../../app/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
-import '../../data/mock_user_data.dart';
-import '../../data/measurement_service.dart';
+import '../../data/profile_stats_repository.dart';
+import '../../data/beta_feedback_repository.dart';
+import 'package:feedback/feedback.dart';
+import '../providers/reports_provider.dart';
+import '../../../league/data/repositories/league_repository.dart';
 
 /// Son ölçüm tarihini asenkron çeken FutureProvider.
+/// measurementHistoryProvider'a bağımlıdır — ölçüm eklenince/silinince otomatik güncellenir.
 final _lastMeasurementDateProvider = FutureProvider<String?>((ref) async {
-  final history = await ref.read(measurementServiceProvider).getMeasurementHistory();
+  final history = await ref.watch(measurementHistoryProvider.future);
   if (history.isEmpty) return null;
   return history.first.shortDate;
 });
@@ -31,36 +35,48 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Üst Bar: Başlık + Ayarlar ──
-              _buildTopBar(context),
-              const SizedBox(height: 24),
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(profileStatsProvider);
+            ref.invalidate(currentProfileProvider);
+            ref.invalidate(_lastMeasurementDateProvider);
+            await Future.delayed(const Duration(milliseconds: 500));
+          },
+          color: const Color(0xFFB8FF6E),
+          backgroundColor: const Color(0xFF1C1C1E),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Üst Bar: Başlık + Ayarlar ──
+                _buildTopBar(context),
+                const SizedBox(height: 24),
 
-              // ── Kompakt Header ──
-              _buildProfileHeader(context),
-              const SizedBox(height: 28),
+                // ── Kompakt Header ──
+                _buildProfileHeader(context, ref),
+                const SizedBox(height: 28),
 
-              // ── İstatistik Kartları ──
-              _buildSectionTitle('İSTATİSTİKLER'),
-              const SizedBox(height: 12),
-              _buildStatCards(),
-              const SizedBox(height: 28),
+                // ── İstatistik Kartları ──
+                _buildSectionTitle('İSTATİSTİKLER'),
+                const SizedBox(height: 12),
+                _buildStatCards(ref),
+                const SizedBox(height: 28),
 
-              // ── İşlemler Menüsü ──
-              _buildSectionTitle('İŞLEMLER'),
-              const SizedBox(height: 12),
-              _buildActionsMenu(context, ref.watch(_lastMeasurementDateProvider)),
-              const SizedBox(height: 28),
+                // ── İşlemler Menüsü ──
+                _buildSectionTitle('İŞLEMLER'),
+                const SizedBox(height: 12),
+                _buildActionsMenu(context, ref, ref.watch(_lastMeasurementDateProvider)),
+                const SizedBox(height: 28),
 
-              // ── Uygulamayı Paylaş Banner ──
-              _buildShareBanner(context),
-              const SizedBox(height: 20),
-            ],
+                // ── Uygulamayı Paylaş Banner ──
+                _buildShareBanner(context),
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),
@@ -77,10 +93,8 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         Text(
           'Profil',
-          style: GoogleFonts.outfit(
-            fontSize: 28,
+          style: AppTextStyles.outfit28w800.copyWith(
             fontWeight: FontWeight.w700,
-            color: Colors.white,
             letterSpacing: -0.5,
           ),
         ),
@@ -108,22 +122,49 @@ class ProfileScreen extends ConsumerWidget {
   // KOMPAKT HEADER — Avatar + İsim + ID Kopyalama
   // ═══════════════════════════════════════════════════
 
-  Widget _buildProfileHeader(BuildContext context) {
+  Widget _buildProfileHeader(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(currentProfileProvider);
+    final profile = profileAsync.valueOrNull ?? UserProfile.placeholder;
+
+    // Sezon şampiyonluğu kontrolü
+    final championBadges = ref.watch(seasonChampionBadgesProvider);
+    final hasSeasonChampion = championBadges.valueOrNull?.isNotEmpty ?? false;
+
     return Row(
       children: [
-        // ── Avatar ──
-        CircleAvatar(
-          radius: 40,
-          backgroundColor: Colors.grey[850] ?? const Color(0xFF252525),
-          child: Text(
-            MockUserData.initials,
-            style: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-              letterSpacing: 1,
+        // ── Avatar + Şampiyon İkonu ──
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            CircleAvatar(
+              radius: 40,
+              backgroundColor: Colors.grey[850] ?? const Color(0xFF252525),
+              child: Text(
+                profile.initials,
+                style: AppTextStyles.outfit24w700.copyWith(
+                  letterSpacing: 1,
+                ),
+              ),
             ),
-          ),
+            if (hasSeasonChampion)
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC0C0C0), // Gümüş — marka paleti
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.black, width: 1.5),
+                  ),
+                  child: const Icon(
+                    Icons.workspace_premium,
+                    size: 14,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+          ],
         ),
         const SizedBox(width: 16),
 
@@ -133,85 +174,16 @@ class ProfileScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                MockUserData.name,
-                style: GoogleFonts.outfit(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                profile.fullName,
+                style: AppTextStyles.outfit20w700.copyWith(
                   letterSpacing: -0.3,
                 ),
               ),
-              const SizedBox(height: 4),
-              _buildCopyableId(context),
+
             ],
           ),
         ),
       ],
-    );
-  }
-
-  /// ID metni + kopyalama ikonu, tıklanınca panoya kopyalar.
-  Widget _buildCopyableId(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _copyIdToClipboard(context),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: Colors.grey[900],
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'ID: ${MockUserData.id}',
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey[500],
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Icon(
-              Icons.copy_rounded,
-              size: 14,
-              color: Colors.grey[600],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Clipboard'a ID'yi kopyalar ve SnackBar gösterir.
-  void _copyIdToClipboard(BuildContext context) {
-    Clipboard.setData(const ClipboardData(text: MockUserData.id));
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle_rounded,
-                color: Colors.white70, size: 18),
-            const SizedBox(width: 10),
-            Text(
-              'ID Kopyalandı',
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.grey[850],
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        duration: const Duration(seconds: 2),
-        elevation: 0,
-      ),
     );
   }
 
@@ -222,9 +194,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: GoogleFonts.outfit(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
+      style: AppTextStyles.outfit13w700.copyWith(
         color: Colors.grey[600],
         letterSpacing: 1.5,
       ),
@@ -235,13 +205,16 @@ class ProfileScreen extends ConsumerWidget {
   // İSTATİSTİK KARTLARI — Hanzel Wide Tipografi
   // ═══════════════════════════════════════════════════
 
-  Widget _buildStatCards() {
+  Widget _buildStatCards(WidgetRef ref) {
+    final statsAsync = ref.watch(profileStatsProvider);
+    final stats = statsAsync.valueOrNull ?? ProfileStats.empty;
+
     return Row(
       children: [
         Expanded(
           child: _buildStatCard(
             title: 'Antrenman',
-            value: '${MockUserData.totalWorkouts}',
+            value: '${stats.totalWorkouts}',
             valueColor: Colors.white,
           ),
         ),
@@ -249,15 +222,15 @@ class ProfileScreen extends ConsumerWidget {
         Expanded(
           child: _buildStatCard(
             title: 'Kalori (Kcal)',
-            value: _formatNumber(MockUserData.totalCalories),
-            valueColor: Colors.white.withOpacity(0.7),
+            value: _formatNumber(stats.totalCalories),
+            valueColor: Colors.white.withValues(alpha: 0.7),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: _buildStatCard(
             title: 'Süre (Dk)',
-            value: _formatNumber(MockUserData.totalDurationMinutes),
+            value: _formatNumber(stats.totalDurationMinutes),
             valueColor: Colors.white,
           ),
         ),
@@ -283,9 +256,7 @@ class ProfileScreen extends ConsumerWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+            style: AppTextStyles.inter11w600.copyWith(
               color: Colors.grey[500],
             ),
           ),
@@ -323,7 +294,11 @@ class ProfileScreen extends ConsumerWidget {
   // İŞLEMLER MENÜSÜ
   // ═══════════════════════════════════════════════════
 
-  Widget _buildActionsMenu(BuildContext context, AsyncValue<String?> lastDateAsync) {
+  Widget _buildActionsMenu(BuildContext context, WidgetRef ref, AsyncValue<String?> lastDateAsync) {
+    // ── Beta tester kontrolü ──
+    final profileAsync = ref.watch(currentProfileProvider);
+    final isBetaTester = profileAsync.valueOrNull?.isBetaTester ?? false;
+
     final items = [
       const _ActionItem(
         icon: Icons.card_membership_outlined,
@@ -346,10 +321,31 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
       const _ActionItem(
+        icon: Icons.track_changes_outlined,
+        title: 'Hedeflerim',
+        route: AppRoutes.goals,
+        subtitle: 'Antrenman, Kalori & Su',
+      ),
+      const _ActionItem(
         icon: Icons.emoji_events_outlined,
         title: 'Sıralama & Topluluk',
         route: AppRoutes.ranking,
       ),
+      const _ActionItem(
+        icon: Icons.workspace_premium_rounded,
+        title: 'Başarılarım',
+        route: AppRoutes.badges,
+        subtitle: 'Rozet koleksiyonun',
+      ),
+      // ── Beta Feedback (sadece beta tester'lara görünür) ──
+      if (isBetaTester)
+        const _ActionItem(
+          icon: Icons.bug_report_rounded,
+          title: 'Hata Bildir / Feedback',
+          route: '', // Route kullanılmaz, özel onTap
+          isFeedback: true,
+          subtitle: 'Beta',
+        ),
     ];
 
     return Container(
@@ -367,7 +363,13 @@ class ProfileScreen extends ConsumerWidget {
               Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () => context.push(item.route),
+                  onTap: () {
+                    if (item.isFeedback) {
+                      _showBetaFeedback(context, ref);
+                    } else {
+                      context.push(item.route);
+                    }
+                  },
                   borderRadius: BorderRadius.vertical(
                     top: index == 0
                         ? const Radius.circular(16)
@@ -399,10 +401,8 @@ class ProfileScreen extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             item.title,
-                            style: GoogleFonts.inter(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white.withOpacity(0.9),
+                            style: AppTextStyles.inter15w500.copyWith(
+                              color: Colors.white.withValues(alpha: 0.9),
                             ),
                           ),
                         ),
@@ -412,9 +412,7 @@ class ProfileScreen extends ConsumerWidget {
                             if (item.subtitle != null) ...[
                               Text(
                                 item.subtitle!,
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w400,
+                                style: AppTextStyles.inter12w400.copyWith(
                                   color: Colors.grey[600],
                                 ),
                               ),
@@ -451,10 +449,24 @@ class ProfileScreen extends ConsumerWidget {
   // ═══════════════════════════════════════════════════
 
   Widget _buildShareBanner(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        // TODO: Share Plus ile paylaşım
-      },
+    return Builder(
+      builder: (bannerContext) {
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            // TODO: Domain değiştiğinde (justoneplus.com) bu linki güncelle.
+            final RenderBox? box =
+                bannerContext.findRenderObject() as RenderBox?;
+            final Rect? origin = box != null
+                ? (box.localToGlobal(Offset.zero) & box.size)
+                : null;
+            Share.share(
+              'Just One+ ile hedeflerime ulaşıyorum! '
+              'Sen de bana katıl ve birlikte antrenman yapalım. '
+              'Uygulamayı keşfet: https://just-one-plus.web.app',
+              sharePositionOrigin: origin,
+            );
+          },
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -480,20 +492,16 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   Text(
                     'UYGULAMAYI PAYLAŞ',
-                    style: GoogleFonts.outfit(
-                      fontSize: 17,
+                    style: AppTextStyles.outfit17w700.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
                       letterSpacing: 1.0,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Arkadaşlarınla birlikte antrenman yap!',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white.withOpacity(0.7),
+                    style: AppTextStyles.inter12w400.copyWith(
+                      color: Colors.white.withValues(alpha: 0.7),
                     ),
                   ),
                 ],
@@ -506,7 +514,7 @@ class ProfileScreen extends ConsumerWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Icon(
@@ -518,7 +526,65 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    );   // GestureDetector
+      }, // Builder.builder
+    );   // Builder
+  }
+
+  // ═══════════════════════════════════════════════════
+  // BETA FEEDBACK — Hata Bildir
+  // ═══════════════════════════════════════════════════
+
+  /// BetterFeedback akışını başlatır: screenshot çiz → mesaj yaz → gönder.
+  void _showBetaFeedback(BuildContext context, WidgetRef ref) {
+    BetterFeedback.of(context).show((feedback) async {
+      final repo = ref.read(betaFeedbackRepositoryProvider);
+
+      // 1. Screenshot'u Storage'a yükle (path döner, URL değil)
+      final screenshotPath = await repo.uploadScreenshot(feedback.screenshot);
+
+      // 2. Feedback'i veritabanına kaydet
+      final success = await repo.submitFeedback(
+        message: feedback.text,
+        screenshotPath: screenshotPath,
+      );
+
+      // 3. Sonucu kullanıcıya bildir
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(
+                  success ? Icons.check_circle_rounded : Icons.error_rounded,
+                  color: Colors.white70,
+                  size: 18,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  success
+                      ? 'Geri bildirim gönderildi. Teşekkürler! 🙏'
+                      : 'Geri bildirim gönderilemedi. Tekrar deneyin.',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: success ? Colors.green[800] : Colors.red[800],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            duration: const Duration(seconds: 3),
+            elevation: 0,
+          ),
+        );
+      }
+    });
   }
 }
 
@@ -531,11 +597,13 @@ class _ActionItem {
   final String title;
   final String route;
   final String? subtitle;
+  final bool isFeedback;
 
   const _ActionItem({
     required this.icon,
     required this.title,
     required this.route,
     this.subtitle,
+    this.isFeedback = false,
   });
 }

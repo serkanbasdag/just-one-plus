@@ -62,7 +62,7 @@ class EmomSetupScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: Icon(CupertinoIcons.chart_bar,
-                color: _accent.withOpacity(0.6), size: 22),
+                color: _accent.withValues(alpha: 0.6), size: 22),
             onPressed: () => context.push('${AppRoutes.timerHistory}?mode=emom'),
           ),
         ],
@@ -80,10 +80,10 @@ class EmomSetupScreen extends ConsumerWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: _accent.withOpacity(0.06),
+                      color: _accent.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: _accent.withOpacity(0.12),
+                        color: _accent.withValues(alpha: 0.12),
                         width: 1,
                       ),
                     ),
@@ -95,7 +95,7 @@ class EmomSetupScreen extends ConsumerWidget {
                       style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: Colors.white.withOpacity(0.5),
+                        color: Colors.white.withValues(alpha: 0.5),
                         height: 1.5,
                       ),
                     ),
@@ -176,7 +176,7 @@ class EmomSetupScreen extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _accent.withOpacity(0.15),
+          color: _accent.withValues(alpha: 0.15),
           width: 1,
         ),
       ),
@@ -187,7 +187,7 @@ class EmomSetupScreen extends ConsumerWidget {
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w400,
-              color: Colors.white.withOpacity(0.4),
+              color: Colors.white.withValues(alpha: 0.4),
             ),
           ),
           const SizedBox(height: 8),
@@ -211,13 +211,13 @@ class EmomSetupScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
         color: isDeathBy
-            ? _accent.withOpacity(0.08)
+            ? _accent.withValues(alpha: 0.08)
             : AppColors.surfaceHigh,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDeathBy
-              ? _accent.withOpacity(0.3)
-              : _accent.withOpacity(0.12),
+              ? _accent.withValues(alpha: 0.3)
+              : _accent.withValues(alpha: 0.12),
           width: 1,
         ),
       ),
@@ -235,7 +235,7 @@ class EmomSetupScreen extends ConsumerWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: isDeathBy ? _accent : Colors.white.withOpacity(0.4),
+                        color: isDeathBy ? _accent : Colors.white.withValues(alpha: 0.4),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -245,8 +245,8 @@ class EmomSetupScreen extends ConsumerWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                         color: isDeathBy
-                            ? Colors.white.withOpacity(0.8)
-                            : Colors.white.withOpacity(0.5),
+                            ? Colors.white.withValues(alpha: 0.8)
+                            : Colors.white.withValues(alpha: 0.5),
                       ),
                     ),
                   ],
@@ -257,7 +257,7 @@ class EmomSetupScreen extends ConsumerWidget {
                   style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: Colors.white.withOpacity(0.3),
+                    color: Colors.white.withValues(alpha: 0.3),
                   ),
                 ),
               ],
@@ -280,7 +280,7 @@ class EmomSetupScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _accent.withOpacity(0.15), width: 1),
+        border: Border.all(color: _accent.withValues(alpha: 0.15), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,7 +294,7 @@ class EmomSetupScreen extends ConsumerWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white.withOpacity(0.8),
+                  color: Colors.white.withValues(alpha: 0.8),
                 ),
               ),
               const Spacer(),
@@ -307,7 +307,7 @@ class EmomSetupScreen extends ConsumerWidget {
                 },
                 child: Icon(
                   Icons.close_rounded,
-                  color: Colors.white.withOpacity(0.4),
+                  color: Colors.white.withValues(alpha: 0.4),
                   size: 20,
                 ),
               ),
@@ -336,7 +336,7 @@ class EmomSetupScreen extends ConsumerWidget {
           TimerPickerTile(
             label: 'Setler Arası Dinlenme',
             value: config.restBetweenBlocks,
-            accentColor: Colors.white.withOpacity(0.5),
+            accentColor: Colors.white.withValues(alpha: 0.5),
             onChanged: (d) => notifier.updateRestBetweenBlocks(d),
           ),
         ],
@@ -359,21 +359,21 @@ class EmomSetupScreen extends ConsumerWidget {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: _accent.withOpacity(0.2),
+            color: _accent.withValues(alpha: 0.2),
             width: 1.5,
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: _accent.withOpacity(0.7), size: 18),
+            Icon(icon, color: _accent.withValues(alpha: 0.7), size: 18),
             const SizedBox(width: 8),
             Text(
               '+ $label',
               style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: _accent.withOpacity(0.7),
+                color: _accent.withValues(alpha: 0.7),
                 letterSpacing: 0.2,
               ),
             ),
@@ -393,7 +393,7 @@ class EmomSetupScreen extends ConsumerWidget {
         color: AppColors.background,
         border: Border(
           top: BorderSide(
-            color: _accent.withOpacity(0.1),
+            color: _accent.withValues(alpha: 0.1),
             width: 1,
           ),
         ),
@@ -411,7 +411,7 @@ class EmomSetupScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: _accent.withOpacity(0.3),
+                color: _accent.withValues(alpha: 0.3),
                 blurRadius: 16,
                 spreadRadius: 0,
                 offset: const Offset(0, 4),
@@ -435,7 +435,7 @@ class EmomSetupScreen extends ConsumerWidget {
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: Colors.white.withOpacity(0.7),
+                  color: Colors.white.withValues(alpha: 0.7),
                 ),
               ),
             ],

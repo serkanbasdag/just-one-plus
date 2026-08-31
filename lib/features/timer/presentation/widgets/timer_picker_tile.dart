@@ -52,7 +52,7 @@ class TimerPickerTile extends StatelessWidget {
           color: AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: accentColor.withOpacity(0.2),
+            color: accentColor.withValues(alpha: 0.2),
             width: 1,
           ),
         ),
@@ -64,16 +64,16 @@ class TimerPickerTile extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
-                color: Colors.white.withOpacity(0.7),
+                color: Colors.white.withValues(alpha: 0.7),
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: accentColor.withOpacity(0.12),
+                color: accentColor.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: accentColor.withOpacity(0.3),
+                  color: accentColor.withValues(alpha: 0.3),
                   width: 1,
                 ),
               ),
@@ -208,7 +208,7 @@ class _SmartDurationPickerState extends State<_SmartDurationPicker> {
         Container(
           width: 40, height: 4,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.2),
+            color: Colors.white.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -265,7 +265,7 @@ class _SmartDurationPickerState extends State<_SmartDurationPicker> {
                         fontWeight: i == _minutes ? FontWeight.w800 : FontWeight.w400,
                         color: i == _minutes
                             ? widget.accentColor
-                            : Colors.white.withOpacity(0.25),
+                            : Colors.white.withValues(alpha: 0.25),
                       ),
                     )),
                   ),
@@ -274,7 +274,7 @@ class _SmartDurationPickerState extends State<_SmartDurationPicker> {
               // "dk." label
               Text('dk.', style: GoogleFonts.inter(
                 fontSize: 14, fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.4),
+                color: Colors.white.withValues(alpha: 0.4),
               )),
               const SizedBox(width: 24),
               // Seconds wheel
@@ -299,7 +299,7 @@ class _SmartDurationPickerState extends State<_SmartDurationPicker> {
                         fontWeight: i == _seconds ? FontWeight.w800 : FontWeight.w400,
                         color: i == _seconds
                             ? widget.accentColor
-                            : Colors.white.withOpacity(0.25),
+                            : Colors.white.withValues(alpha: 0.25),
                       ),
                     )),
                   ),
@@ -307,7 +307,7 @@ class _SmartDurationPickerState extends State<_SmartDurationPicker> {
               ),
               Text('sn.', style: GoogleFonts.inter(
                 fontSize: 14, fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.4),
+                color: Colors.white.withValues(alpha: 0.4),
               )),
             ],
           ),
@@ -347,7 +347,7 @@ class NumberPickerTile extends StatelessWidget {
           color: AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: accentColor.withOpacity(0.2),
+            color: accentColor.withValues(alpha: 0.2),
             width: 1,
           ),
         ),
@@ -359,16 +359,16 @@ class NumberPickerTile extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
-                color: Colors.white.withOpacity(0.7),
+                color: Colors.white.withValues(alpha: 0.7),
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: accentColor.withOpacity(0.12),
+                color: accentColor.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: accentColor.withOpacity(0.3),
+                  color: accentColor.withValues(alpha: 0.3),
                   width: 1,
                 ),
               ),
@@ -413,7 +413,7 @@ class NumberPickerTile extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -469,10 +469,10 @@ class NumberPickerTile extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: accentColor.withOpacity(0.35),
+                          color: accentColor.withValues(alpha: 0.35),
                           width: 1.5,
                         ),
-                        color: accentColor.withOpacity(0.06),
+                        color: accentColor.withValues(alpha: 0.06),
                       ),
                     ),
                     // Wheel
@@ -506,7 +506,7 @@ class NumberPickerTile extends StatelessWidget {
                                   Icon(
                                     Icons.edit_rounded,
                                     size: 16,
-                                    color: accentColor.withOpacity(0.6),
+                                    color: accentColor.withValues(alpha: 0.6),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -514,7 +514,7 @@ class NumberPickerTile extends StatelessWidget {
                                     style: GoogleFonts.inter(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w500,
-                                      color: accentColor.withOpacity(0.6),
+                                      color: accentColor.withValues(alpha: 0.6),
                                       fontStyle: FontStyle.italic,
                                     ),
                                   ),
@@ -536,7 +536,7 @@ class NumberPickerTile extends StatelessWidget {
                                     : FontWeight.w400,
                                 color: isSelected
                                     ? accentColor
-                                    : Colors.white.withOpacity(0.2),
+                                    : Colors.white.withValues(alpha: 0.2),
                                 letterSpacing: isSelected ? 1.0 : 0,
                               ),
                               child: Text('$num'),
@@ -590,13 +590,13 @@ class NumberPickerTile extends StatelessWidget {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(
-                color: accentColor.withOpacity(0.3),
+                color: accentColor.withValues(alpha: 0.3),
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(
-                color: accentColor.withOpacity(0.2),
+                color: accentColor.withValues(alpha: 0.2),
               ),
             ),
             focusedBorder: OutlineInputBorder(
@@ -607,7 +607,7 @@ class NumberPickerTile extends StatelessWidget {
               ),
             ),
             filled: true,
-            fillColor: accentColor.withOpacity(0.05),
+            fillColor: accentColor.withValues(alpha: 0.05),
           ),
         ),
         actions: [
@@ -618,7 +618,7 @@ class NumberPickerTile extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.5),
+                color: Colors.white.withValues(alpha: 0.5),
               ),
             ),
           ),

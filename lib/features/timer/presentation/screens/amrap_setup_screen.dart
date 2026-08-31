@@ -62,7 +62,7 @@ class AmrapSetupScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: Icon(CupertinoIcons.chart_bar,
-                color: _accent.withOpacity(0.6), size: 22),
+                color: _accent.withValues(alpha: 0.6), size: 22),
             onPressed: () => context.push('${AppRoutes.timerHistory}?mode=amrap'),
           ),
         ],
@@ -120,7 +120,7 @@ class AmrapSetupScreen extends ConsumerWidget {
           TimerPickerTile(
             label: 'Dinlenme',
             value: block.restDuration,
-            accentColor: Colors.white.withOpacity(0.5),
+            accentColor: Colors.white.withValues(alpha: 0.5),
             onChanged: (d) => notifier.updateBlock(
               index,
               block.copyWith(restDuration: d),
@@ -154,7 +154,7 @@ class AmrapSetupScreen extends ConsumerWidget {
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _accent.withOpacity(0.3),
+              color: _accent.withValues(alpha: 0.3),
               width: 1.5,
             ),
           ),
@@ -189,7 +189,7 @@ class AmrapSetupScreen extends ConsumerWidget {
         color: AppColors.background,
         border: Border(
           top: BorderSide(
-            color: _accent.withOpacity(0.1),
+            color: _accent.withValues(alpha: 0.1),
             width: 1,
           ),
         ),
@@ -207,7 +207,7 @@ class AmrapSetupScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: _accent.withOpacity(0.3),
+                color: _accent.withValues(alpha: 0.3),
                 blurRadius: 16,
                 spreadRadius: 0,
                 offset: const Offset(0, 4),
@@ -231,7 +231,7 @@ class AmrapSetupScreen extends ConsumerWidget {
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: Colors.white.withOpacity(0.7),
+                  color: Colors.white.withValues(alpha: 0.7),
                 ),
               ),
             ],

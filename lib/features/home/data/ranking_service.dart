@@ -1,10 +1,15 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Ranking Service
-// DB-Ready: Şimdilik mock, ileride Supabase entegrasyonu.
-// Faz 9.25: Premium Sıralama ve Topluluk Modülü
+// Supabase RPC: get_leaderboard üzerinden
+// periyot bazlı liderlik tablosu.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/network/supabase_client_provider.dart';
+import '../../../shared/utils/mask_name.dart';
 
 // ═══════════════════════════════════════════════════
 // LEADERBOARD ENTRY MODEL
@@ -66,162 +71,177 @@ class LeaderboardResult {
 }
 
 // ═══════════════════════════════════════════════════
-// NAME MASKING UTILITY
-// ═══════════════════════════════════════════════════
-
-/// Kullanıcı gizliliği için isim maskeleme fonksiyonu.
-///
-/// Örnek: "Ahmet Yılmaz" → "A**** Y*****"
-String maskName(String fullName) {
-  final parts = fullName.trim().split(RegExp(r'\s+'));
-  return parts.map((part) {
-    if (part.isEmpty) return '';
-    if (part.length == 1) return '${part[0]}*';
-    return '${part[0]}${'*' * (part.length - 1)}';
-  }).join(' ');
-}
-
-// ═══════════════════════════════════════════════════
 // RANKING SERVICE
 // ═══════════════════════════════════════════════════
 
-/// Liderlik tablosu verilerini yönetecek servis katmanı.
-/// İleride Supabase SDK çağrılarına dönüştürülecek.
+/// Supabase RPC üzerinden liderlik tablosu verilerini yönetir.
 class RankingService {
+  final SupabaseClient _client;
+
+  RankingService(this._client);
+
   /// Liderlik tablosunu getirir.
   ///
   /// [period]: 'monthly', 'yearly', 'allTime'
-  /// [date]: Opsiyonel tarih filtresi (ISO 8601 string, ör: '2026-04')
+  /// [date]: Opsiyonel tarih filtresi ('2026-04' veya '2026')
   Future<LeaderboardResult> getLeaderboard(
       String period, String? date) async {
     try {
-      // TODO: Supabase entegrasyonunda burası:
-      // final response = await supabase
-      //     .from('leaderboard')
-      //     .select('*, profiles(*)')
-      //     .eq('period', period)
-      //     .order('score', ascending: false)
-      //     .limit(100);
-      await Future.delayed(const Duration(milliseconds: 600));
+      final currentUserId = _client.auth.currentUser?.id;
 
-      // ── Mock Top 100 ──
-      final entries = _generateMockEntries();
+      final response = await _client.rpc(
+        'get_leaderboard',
+        params: {
+          'p_period': period,
+          'p_date': date,
+        },
+      );
 
-      // ── Mevcut Kullanıcı (Mock: 14. sıra) ──
-      const currentUserEntry = LeaderboardEntry(
-        userId: 'current_user',
-        fullName: 'Serkan Başdağ',
-        avatarUrl: null,
-        rank: 14,
-        score: 2850,
+      final rows = (response as List?) ?? [];
+
+      // ── RPC sonucunu parse et ──
+      final entries = <LeaderboardEntry>[];
+      LeaderboardEntry? currentUserEntry;
+      int currentUserIndex = -1;
+
+      for (int i = 0; i < rows.length; i++) {
+        final row = rows[i] as Map<String, dynamic>;
+        final entry = LeaderboardEntry(
+          userId: row['user_id'] as String,
+          fullName: row['full_name'] as String? ?? 'Kullanıcı',
+          avatarUrl: null,
+          rank: (row['rank'] as num).toInt(),
+          score: (row['score'] as num).toInt(),
+          isMasked: row['is_masked'] as bool? ?? false,
+          trend: 'stable', // V1: Trend hesaplaması ileride eklenecek
+          trendValue: 0,
+        );
+
+        entries.add(entry);
+
+        if (entry.userId == currentUserId) {
+          currentUserEntry = entry;
+          currentUserIndex = i;
+        }
+      }
+
+      // ── Kullanıcı listede yoksa boş entry ──
+      currentUserEntry ??= LeaderboardEntry(
+        userId: currentUserId ?? '',
+        fullName: 'Kullanıcı',
+        rank: entries.length + 1,
+        score: 0,
         isMasked: false,
-        trend: 'up',
-        trendValue: 3,
+        trend: 'stable',
+        trendValue: 0,
       );
 
-      // Bir üst sıradaki rakibin puanı ile fark hesapla
-      final nextRival = entries.firstWhere(
-        (e) => e.rank == 13,
-        orElse: () => entries.last,
-      );
+      // ── Bir üst sıradaki rakibi bul ──
+      int pointsToNext = 0;
+      String? nextRivalName;
+      if (currentUserIndex > 0) {
+        final rival = entries[currentUserIndex - 1];
+        pointsToNext = rival.score - currentUserEntry.score;
+        nextRivalName = rival.isMasked
+            ? maskName(rival.fullName)
+            : rival.fullName;
+      }
 
       return LeaderboardResult(
         entries: entries,
         currentUser: CurrentUserStatus(
           entry: currentUserEntry,
-          pointsToNextRank: nextRival.score - currentUserEntry.score,
-          nextRivalName: nextRival.isMasked
-              ? maskName(nextRival.fullName)
-              : nextRival.fullName,
+          pointsToNextRank: pointsToNext,
+          nextRivalName: nextRivalName,
         ),
       );
-    } catch (_) {
-      // Fallback boş sonuç
-      return const LeaderboardResult(
-        entries: [],
-        currentUser: CurrentUserStatus(
-          entry: LeaderboardEntry(
-            userId: 'current_user',
-            fullName: 'Kullanıcı',
-            rank: 0,
-            score: 0,
-            isMasked: false,
-            trend: 'stable',
-            trendValue: 0,
-          ),
-          pointsToNextRank: 0,
-        ),
-      );
+    } catch (e) {
+      debugPrint('❌ Leaderboard fetch error: $e');
+      return _emptyResult();
     }
   }
 
-  /// Mock veri üreteci — Top 100 liderlik tablosu.
-  List<LeaderboardEntry> _generateMockEntries() {
-    const mockData = [
-      // Top 3 — Altın, Gümüş, Bronz
-      _MockUser('Emre Yıldız', 'up', 2, false, null),
-      _MockUser('Deniz Acar', 'stable', 0, false, null),
-      _MockUser('Zeynep Kaya', 'up', 1, true, null),
-      // 4-20
-      _MockUser('Barış Özdemir', 'down', 1, false, null),
-      _MockUser('Elif Güneş', 'up', 3, false, null),
-      _MockUser('Can Türkmen', 'stable', 0, true, null),
-      _MockUser('Selin Ak', 'up', 5, false, null),
-      _MockUser('Mert Şahin', 'down', 2, false, null),
-      _MockUser('Ayşe Demir', 'up', 1, true, null),
-      _MockUser('Kerem Bal', 'up', 4, false, null),
-      _MockUser('Naz Eren', 'stable', 0, false, null),
-      _MockUser('Burak Arslan', 'down', 3, false, null),
-      _MockUser('Yasemin Çelik', 'up', 2, false, null),
-      _MockUser('Serkan Başdağ', 'up', 3, false, null),
-      _MockUser('Ozan Korkmaz', 'down', 1, true, null),
-      _MockUser('İrem Tan', 'up', 6, false, null),
-      _MockUser('Arda Koç', 'stable', 0, false, null),
-      _MockUser('Melis Öztürk', 'up', 1, false, null),
-      _MockUser('Tuna Bayrak', 'down', 2, true, null),
-      _MockUser('Pınar Sezer', 'up', 3, false, null),
-    ];
-
-    final scores = [
-      5200, 4980, 4750, 4500, 4320, 4100, 3950, 3800, 3650, 3500,
-      3350, 3200, 3000, 2850, 2700, 2550, 2400, 2300, 2150, 2000,
-    ];
-
-    final entries = <LeaderboardEntry>[];
-    for (int i = 0; i < mockData.length; i++) {
-      final m = mockData[i];
-      entries.add(LeaderboardEntry(
-        userId: 'user_${i + 1}',
-        fullName: m.name,
-        avatarUrl: m.avatarUrl,
-        rank: i + 1,
-        score: scores[i],
-        isMasked: m.isMasked,
-        trend: m.trend,
-        trendValue: m.trendValue,
-      ));
-    }
-    return entries;
+  /// Hata/boş durumu için fallback.
+  LeaderboardResult _emptyResult() {
+    return LeaderboardResult(
+      entries: const [],
+      currentUser: CurrentUserStatus(
+        entry: LeaderboardEntry(
+          userId: _client.auth.currentUser?.id ?? '',
+          fullName: 'Kullanıcı',
+          rank: 0,
+          score: 0,
+          isMasked: false,
+          trend: 'stable',
+          trendValue: 0,
+        ),
+        pointsToNextRank: 0,
+      ),
+    );
   }
 }
 
-/// Mock kullanıcı verisi için yardımcı sınıf.
-class _MockUser {
-  final String name;
-  final String trend;
-  final int trendValue;
-  final bool isMasked;
-  final String? avatarUrl;
+// ═══════════════════════════════════════════════════
+// USER RANK RESULT MODEL
+// ═══════════════════════════════════════════════════
 
-  const _MockUser(
-      this.name, this.trend, this.trendValue, this.isMasked, this.avatarUrl);
+/// Tek bir kullanıcının sıralama bilgisi.
+/// `get_user_rank` RPC sonucu.
+class UserRankResult {
+  final int rank;
+  final int score;
+  final int totalPlayers;
+
+  const UserRankResult({
+    required this.rank,
+    required this.score,
+    required this.totalPlayers,
+  });
+
+  /// Sıralama verisi yoksa.
+  static const empty = UserRankResult(rank: 0, score: 0, totalPlayers: 0);
 }
 
 // ═══════════════════════════════════════════════════
 // RIVERPOD PROVIDER
 // ═══════════════════════════════════════════════════
 
-/// Servis provider — tek instance.
+/// Servis provider — SupabaseClient inject edilir.
 final rankingServiceProvider = Provider<RankingService>((ref) {
-  return RankingService();
+  final client = ref.read(supabaseClientProvider);
+  return RankingService(client);
+});
+
+/// Ana sayfa sıralama kartı — her zaman güncel ayın sıralaması.
+final homeMonthlyRankProvider = FutureProvider<UserRankResult>((ref) async {
+  final client = ref.read(supabaseClientProvider);
+  final userId = client.auth.currentUser?.id;
+  if (userId == null) return UserRankResult.empty;
+
+  try {
+    final now = DateTime.now();
+    final dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+
+    final response = await client.rpc(
+      'get_user_rank',
+      params: {
+        'p_user_id': userId,
+        'p_period': 'monthly',
+        'p_date': dateStr,
+      },
+    );
+
+    if (response is List && response.isNotEmpty) {
+      final row = response.first as Map<String, dynamic>;
+      return UserRankResult(
+        rank: (row['user_rank'] as num?)?.toInt() ?? 0,
+        score: (row['user_score'] as num?)?.toInt() ?? 0,
+        totalPlayers: (row['total_players'] as num?)?.toInt() ?? 0,
+      );
+    }
+    return UserRankResult.empty;
+  } catch (e) {
+    debugPrint('❌ Home monthly rank error: $e');
+    return UserRankResult.empty;
+  }
 });

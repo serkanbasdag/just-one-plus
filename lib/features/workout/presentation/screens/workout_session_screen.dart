@@ -10,13 +10,17 @@
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
+import '../../../../app/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/extensions/string_extensions.dart';
+import '../../../../core/presentation/widgets/cached_image.dart';
 
 import '../../domain/models/workout_session_model.dart';
 import '../widgets/data_entry_drawer.dart';
@@ -25,8 +29,14 @@ import '../widgets/workout_timer_header.dart';
 import '../widgets/workout_session_bottom_sheet.dart';
 import 'workout_summary_screen.dart';
 
+import '../../../../core/services/workout_draft_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/unit_preference_provider.dart';
+import '../providers/rest_timer_provider.dart';
+import '../widgets/rest_timer_panel.dart';
+
 /// Planlı Antrenman Oturum Ekranı.
-class WorkoutSessionScreen extends StatefulWidget {
+class WorkoutSessionScreen extends ConsumerStatefulWidget {
   final WorkoutSessionModel workout;
 
   const WorkoutSessionScreen({
@@ -35,11 +45,11 @@ class WorkoutSessionScreen extends StatefulWidget {
   });
 
   @override
-  State<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
+  ConsumerState<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
 }
 
-class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
-    with SingleTickerProviderStateMixin {
+class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // ── Geri sayım state ──
   bool _isCountingDown = true;
   int _countdownValue = 3;
@@ -47,7 +57,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
   late final AnimationController _countdownAnimController;
   late final Animation<double> _countdownScaleAnim;
 
-  // ── Zen Modu: Pause ──
+  // ── Inline Pause ──
   bool _isPaused = false;
 
   // ── Kronometre — Stopwatch.elapsed ile senkron ──
@@ -70,9 +80,23 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
   // ── Tümünü Tamamla switch'i ──
   bool _allCompleted = false;
 
+
+  // ── Atlanan Egzersizler ──
+  final Set<String> _skippedExerciseIds = {};
+
+  // ── Auto-Save Draft ──
+  Timer? _autoSaveTimer;
+  final _draftService = WorkoutDraftService();
+
+  // ── Draft Restore Offset ──
+  /// Draft'tan restore edilen süre offset'i.
+  /// Toplam süre: _elapsedOffset + _stopwatch.elapsed
+  Duration _elapsedOffset = Duration.zero;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _exercises = List.from(widget.workout.exercises);
 
     // Wakelock aç
@@ -107,28 +131,146 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
           ..forward();
       }
     });
+
+    // ── Draft varsa restore et (countdown'ı atla) ──
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndRestoreDraft());
   }
 
   /// Geri sayım bittiğinde gerçek kronometreyi başlat.
   void _startRealTimer() {
+    // Guard: çift çağrıyı önle (race condition koruması)
+    if (!_isCountingDown) return;
     setState(() => _isCountingDown = false);
     _stopwatch.start();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
-        _elapsedNotifier.value = _formatDuration(_stopwatch.elapsed);
+        _elapsedNotifier.value = _formatDuration(_elapsedOffset + _stopwatch.elapsed);
       }
     });
+
+    // ── Auto-Save: 30sn periyodik draft kayıt ──
+    _autoSaveTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _saveDraft(),
+    );
+  }
+
+  /// Draft'tan state restore — planlı antrenman recovery.
+  ///
+  /// İşlem sırası:
+  /// 1. Draft'ı SharedPreferences'tan oku
+  /// 2. completedExerciseIds, exerciseData, skippedExerciseIds restore et
+  /// 3. _elapsedOffset'i set et (süre kaybı önlenir)
+  /// 4. Countdown'ı atla, direkt kronometre başlat
+  /// 5. Draft'ı temizle (artık state'te yaşıyor)
+  Future<void> _checkAndRestoreDraft() async {
+    try {
+      final draft = await _draftService.loadDraft();
+      if (draft == null || !mounted) return;
+      if (draft.type != DraftType.planned) return;
+      if (draft.isExpired) {
+        await _draftService.clearDraft();
+        return;
+      }
+
+      // ── Süre offset'i restore ──
+      _elapsedOffset = Duration(seconds: draft.elapsedSeconds);
+
+      // ── Tamamlanan egzersizler restore ──
+      final completedIds = draft.data['completedExerciseIds'] as List<dynamic>?;
+      if (completedIds != null) {
+        _completedExerciseIds.addAll(completedIds.cast<String>());
+      }
+
+      // ── Atlanan egzersizler restore ──
+      final skippedIds = draft.data['skippedExerciseIds'] as List<dynamic>?;
+      if (skippedIds != null) {
+        _skippedExerciseIds.addAll(skippedIds.cast<String>());
+      }
+
+      // ── Egzersiz verileri restore ──
+      final exerciseDataMap = draft.data['exerciseData'] as Map<String, dynamic>?;
+      if (exerciseDataMap != null) {
+        for (final entry in exerciseDataMap.entries) {
+          final dataMap = entry.value as Map<String, dynamic>;
+          _exerciseData[entry.key] = ExerciseEntryResult(
+            type: ExerciseInputType.values[dataMap['type'] as int? ?? 0],
+            sets: dataMap['sets'] as int? ?? 3,
+            primaryValue: dataMap['primaryValue'] as int? ?? 12,
+            weight: (dataMap['weight'] as num?)?.toDouble() ?? 20,
+          );
+        }
+      }
+
+      // ── Tümünü Tamamla state'i güncelle ──
+      final activeCount = _exercises.length - _skippedExerciseIds.length;
+      _allCompleted = activeCount > 0 && _completedExerciseIds.length >= activeCount;
+
+      // ── Draft'ı temizle (artık state'te yaşıyor) ──
+      await _draftService.clearDraft();
+
+      // ── Countdown'ı atla, direkt timer'ı başlat ──
+      _countdownTimer?.cancel();
+      if (_isCountingDown) {
+        _startRealTimer();
+      }
+
+      if (mounted) setState(() {});
+      debugPrint('✅ [DraftRestore] Planned workout restored '
+          '(elapsed: ${_elapsedOffset.inSeconds}s, '
+          'completed: ${_completedExerciseIds.length}, '
+          'skipped: ${_skippedExerciseIds.length})');
+    } catch (e) {
+      debugPrint('⚠️ [DraftRestore] Error: $e');
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _countdownTimer?.cancel();
     _countdownAnimController.dispose();
     _timer?.cancel();
     _stopwatch.stop();
     _elapsedNotifier.dispose();
+    _autoSaveTimer?.cancel();
     WakelockPlus.disable();
     super.dispose();
+  }
+
+  // ── Auto-Save Helper ──
+  Future<void> _saveDraft() async {
+    try {
+      if (_isCountingDown || !mounted) return;
+      final exerciseDataMap = <String, Map<String, dynamic>>{};
+      for (final entry in _exerciseData.entries) {
+        exerciseDataMap[entry.key] = {
+          'type': entry.value.type.index,
+          'sets': entry.value.sets,
+          'primaryValue': entry.value.primaryValue,
+          'weight': entry.value.weight,
+        };
+      }
+      await _draftService.saveWorkoutDraft(
+        type: DraftType.planned,
+        workoutName: widget.workout.title,
+        elapsedSeconds: (_elapsedOffset + _stopwatch.elapsed).inSeconds,
+        workoutJson: widget.workout.toJson(),
+        exerciseData: exerciseDataMap,
+        completedExerciseIds: _completedExerciseIds,
+        skippedExerciseIds: _skippedExerciseIds,
+      );
+    } catch (e) {
+      debugPrint('⚠️ [AutoSave] Draft save error (swallowed): $e');
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Arka plandan dönüşte dinlenme sayacını gerçek zamana senkronize et
+      ref.read(restTimerProvider.notifier).syncAfterResume();
+    }
   }
 
   String _formatDuration(Duration d) {
@@ -146,11 +288,28 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
     setState(() {
       if (_completedExerciseIds.contains(exerciseId)) {
         _completedExerciseIds.remove(exerciseId);
+        ref.read(restTimerProvider.notifier).stop();
       } else {
         _completedExerciseIds.add(exerciseId);
+
+        // Dinlenme zamanlayıcısı — son egzersiz değilse otomatik başlat (minimized)
+        final index =
+            _exercises.indexWhere((e) => e.exercise.id == exerciseId);
+        final isLastExercise = index == _exercises.length - 1;
+        if (!isLastExercise && index >= 0) {
+          final restSeconds = _exercises[index].restSeconds;
+          if (restSeconds > 0) {
+            ref.read(restTimerProvider.notifier).start(
+              expanded: false,
+              durationSeconds: restSeconds,
+            );
+          }
+        }
       }
-      _allCompleted = _completedExerciseIds.length == _exercises.length;
+      final activeCount = _exercises.length - _skippedExerciseIds.length;
+      _allCompleted = activeCount > 0 && _completedExerciseIds.length >= activeCount;
     });
+    _saveDraft(); // Event-driven: set tamamlandığında kaydet
   }
 
   void _toggleAllComplete(bool value) {
@@ -158,15 +317,20 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
       _allCompleted = value;
       if (value) {
         for (final ews in _exercises) {
-          _completedExerciseIds.add(ews.exercise.id);
+          // Atlanan egzersizleri tamamlananlar listesine ekleme
+          if (!_skippedExerciseIds.contains(ews.exercise.id)) {
+            _completedExerciseIds.add(ews.exercise.id);
+          }
         }
+        ref.read(restTimerProvider.notifier).stop();
       } else {
         _completedExerciseIds.clear();
+        ref.read(restTimerProvider.notifier).stop();
       }
     });
   }
 
-  // ── Pause / Resume ──
+  // ── Inline Pause / Resume ──
   void _pause() {
     _stopwatch.stop();
     setState(() => _isPaused = true);
@@ -176,6 +340,16 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
     _stopwatch.start();
     setState(() => _isPaused = false);
   }
+
+  void _togglePause() {
+    if (_isPaused) {
+      _resume();
+    } else {
+      _pause();
+    }
+  }
+
+
 
   // ── BottomSheet ──
   Future<void> _openBottomSheet(int index) async {
@@ -187,6 +361,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
       context,
       exerciseWithSets: exerciseWithSets,
       currentData: currentData,
+      weightUnit: ref.read(weightUnitProvider),
+      distanceUnit: ref.read(distanceUnitProvider),
     );
 
     if (result == null || !mounted) return;
@@ -227,8 +403,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
   // ═══════════════════════════════════════════════════
 
   void _onFinishTap() {
+    final activeCount = _exercises.length - _skippedExerciseIds.length;
     final allDone =
-        _completedExerciseIds.length >= _exercises.length;
+        activeCount > 0 && _completedExerciseIds.length >= activeCount;
 
     if (allDone) {
       // Tümü tamamlandı → direkt Tebrikler
@@ -241,7 +418,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
 
   // ── Uyarı Modalı — "Emin misin?" ──
   void _showWarningDialog() {
-    _stopwatch.stop(); // Durumu dondur
+    if (!_isPaused) _pause(); // Inline pause
 
     showDialog(
       context: context,
@@ -261,7 +438,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE53935).withOpacity(0.1),
+                  color: const Color(0xFFE53935).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -275,9 +452,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
               // ── Başlık ──
               Text(
                 'Emin misin?',
-                style: GoogleFonts.outfit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                style: AppTextStyles.outfit22w800.copyWith(
                   color: Colors.black,
                 ),
               ),
@@ -287,8 +462,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
               Text(
                 'Tüm egzersizleri tamamlamadan\nantrenmanı bitiriyorsun.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
+                style: AppTextStyles.inter14w400.copyWith(
                   color: Colors.black54,
                   height: 1.4,
                 ),
@@ -314,11 +488,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                   ),
                   child: Text(
                     'ANTRENMANI BİTİR',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                    ),
+                    style: AppTextStyles.outfit14w700,
                   ),
                 ),
               ),
@@ -331,7 +501,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                 child: OutlinedButton(
                   onPressed: () {
                     Navigator.of(ctx).pop();
-                    _pause();
+                    if (!_isPaused) _pause();
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFE53935),
@@ -345,11 +515,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                   ),
                   child: Text(
                     'ANTRENMANA ARA VER',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                    ),
+                    style: AppTextStyles.outfit14w700,
                   ),
                 ),
               ),
@@ -362,14 +528,20 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                 child: OutlinedButton(
                   onPressed: () {
                     Navigator.of(ctx).pop();
+                    // ── State'i tamamen temizle, backend'e hiçbir şey gönderme ──
                     _timer?.cancel();
                     _stopwatch.stop();
+                    ref.read(restTimerProvider.notifier).stop();
+                    _completedExerciseIds.clear();
+                    _exerciseData.clear();
+                    _draftService.clearDraft(); // Kaydetmeden çıkış → draft temizle
+                    if (!mounted) return; // Guard: disposed context crash önlendi
                     context.pop();
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFE53935),
                     side: BorderSide(
-                      color: const Color(0xFFE53935).withOpacity(0.4),
+                      color: const Color(0xFFE53935).withValues(alpha: 0.4),
                       width: 1.5,
                     ),
                     shape: RoundedRectangleBorder(
@@ -378,11 +550,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                   ),
                   child: Text(
                     'KAYDETMEDEN ÇIK',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                    ),
+                    style: AppTextStyles.outfit14w700,
                   ),
                 ),
               ),
@@ -392,13 +560,11 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
               TextButton(
                 onPressed: () {
                   Navigator.of(ctx).pop();
-                  _stopwatch.start(); // Kronometreyi devam ettir
+                  _resume();
                 },
                 child: Text(
                   'Vazgeç',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                  style: AppTextStyles.inter14w500.copyWith(
                     color: Colors.grey.shade500,
                   ),
                 ),
@@ -415,11 +581,20 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
   // ═══════════════════════════════════════════════════
 
   void _showCongratulations() {
+    // NOT: clearDraft() burada ÇAĞIRILMAZ — Summary ekranında
+    // kullanıcı "Kaydet" diyene kadar draft yaşar.
     _stopwatch.stop();
     _timer?.cancel();
+    _autoSaveTimer?.cancel(); // Auto-save'i durdur — artık gerek yok
+    ref.read(restTimerProvider.notifier).stop();
 
-    final elapsed = _formatDuration(_stopwatch.elapsed);
-    final completedCount = _completedExerciseIds.length;
+    final elapsed = _formatDuration(_elapsedOffset + _stopwatch.elapsed);
+    // ── Atlanan egzersizleri filtrele ──
+    final filteredCompletedIds = Set<String>.from(_completedExerciseIds)
+      ..removeAll(_skippedExerciseIds);
+    final filteredExerciseData = Map<String, ExerciseEntryResult>.from(_exerciseData)
+      ..removeWhere((key, _) => _skippedExerciseIds.contains(key));
+    final completedCount = filteredCompletedIds.length;
     final totalCount = _exercises.length;
     final tonaj = _totalVolume;
 
@@ -438,12 +613,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
             color: const Color(0xFF1A1A1A),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: Colors.white.withOpacity(0.06),
+              color: Colors.white.withValues(alpha: 0.06),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFE53935).withOpacity(0.15),
+                color: const Color(0xFFE53935).withValues(alpha: 0.15),
                 blurRadius: 40,
                 offset: const Offset(0, -8),
               ),
@@ -465,7 +640,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFE53935).withOpacity(0.4),
+                      color: const Color(0xFFE53935).withValues(alpha: 0.4),
                       blurRadius: 24,
                       spreadRadius: 2,
                     ),
@@ -482,18 +657,13 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
               // ── Başlık ──
               Text(
                 'Antrenman Tamamlandı!',
-                style: GoogleFonts.outfit(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.outfit24w800,
               ),
               const SizedBox(height: 4),
               Text(
                 widget.workout.title,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: Colors.white.withOpacity(0.4),
+                style: AppTextStyles.inter14w400.copyWith(
+                  color: Colors.white.withValues(alpha: 0.4),
                 ),
               ),
               const SizedBox(height: 24),
@@ -529,14 +699,16 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.of(ctx).pop();
-                    // Özet ekranına yönlendir
-                    context.push(
+                    if (!mounted) return; // Guard: disposed context crash önlendi
+                    // Özet ekranına yönlendir (atlanan egzersizler filtrelenmiş)
+                    context.pushReplacement(
                       '/workout-summary',
                       extra: WorkoutSummaryData(
                         workout: widget.workout,
-                        elapsed: _stopwatch.elapsed,
-                        completedExerciseIds: Set.from(_completedExerciseIds),
-                        exerciseData: Map.from(_exerciseData),
+                        elapsed: _elapsedOffset + _stopwatch.elapsed,
+                        completedExerciseIds: filteredCompletedIds,
+                        exerciseData: filteredExerciseData,
+                        skippedExerciseIds: Set<String>.from(_skippedExerciseIds),
                       ),
                     );
                   },
@@ -550,45 +722,45 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                   ),
                   child: Text(
                     'ANTRENMANI BİTİR',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1,
+                    style: AppTextStyles.outfit16w700,
+                  ),
+                ),
+              ),
+              // ── ANTRENMANA DÖN ──
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    // Timer & state'i yeniden başlat
+                    _stopwatch.start();
+                    _timer = Timer.periodic(
+                      const Duration(seconds: 1),
+                      (_) {
+                        if (mounted) {
+                          _elapsedNotifier.value = _formatDuration(
+                            _elapsedOffset + _stopwatch.elapsed,
+                          );
+                        }
+                      },
+                    );
+                    _autoSaveTimer = Timer.periodic(
+                      const Duration(seconds: 30),
+                      (_) => _saveDraft(),
+                    );
+                  },
+                  child: Text(
+                    'Antrenmana Dön',
+                    style: AppTextStyles.inter14w500.copyWith(
+                      color: Colors.white.withValues(alpha: 0.5),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 10),
 
-              // ── KAYDETMEDEN ÇIK (Gri Outlined) ──
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    context.pop(); // Ana ekrana dön
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white.withOpacity(0.5),
-                    side: BorderSide(
-                      color: Colors.white.withOpacity(0.12),
-                      width: 1.5,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(
-                    'KAYDETMEDEN ÇIK',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
+
             ],
           ),
         ),
@@ -606,10 +778,10 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
+          color: Colors.white.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: Colors.white.withOpacity(0.06),
+            color: Colors.white.withValues(alpha: 0.06),
             width: 1,
           ),
         ),
@@ -619,10 +791,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
             const SizedBox(height: 6),
             Text(
               value,
-              style: GoogleFonts.outfit(
-                fontSize: 16,
+              style: AppTextStyles.outfit16w700.copyWith(
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -630,11 +800,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
             const SizedBox(height: 2),
             Text(
               label,
-              style: GoogleFonts.inter(
+              style: AppTextStyles.inter10w600.copyWith(
                 fontSize: 9,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.35),
-                letterSpacing: 1,
+                color: Colors.white.withValues(alpha: 0.35),
               ),
             ),
           ],
@@ -649,30 +817,48 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          // ── Ana İçerik ──
-          Column(
-            children: [
-              WorkoutTimerHeader(
-                elapsedNotifier: _elapsedNotifier,
-                completedCount: _completedExerciseIds.length,
-                totalCount: _exercises.length,
-                title: widget.workout.title,
-              ),
-              Expanded(child: _buildExerciseList()),
-              _buildFooter(),
-            ],
-          ),
+    final restState = ref.watch(restTimerProvider);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          // Panel expanded ise → sadece küçült, sayfadan çıkma
+          if (restState.isRunning && restState.isExpanded) {
+            ref.read(restTimerProvider.notifier).minimize();
+            return;
+          }
+          if (!_isPaused && !_isCountingDown) {
+            _pause();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          children: [
+            // ── Ana İçerik ──
+            Column(
+              children: [
+                WorkoutTimerHeader(
+                  elapsedNotifier: _elapsedNotifier,
+                  completedCount: _completedExerciseIds.length,
+                  totalCount: _exercises.length,
+                  title: widget.workout.title,
+                  isPaused: _isPaused,
+                  onTogglePause: _togglePause,
+                ),
+                Expanded(child: _buildExerciseList()),
+                _buildFooter(),
+              ],
+            ),
 
-          // ── Geri Sayım Overlay — 3… 2… 1… ──
-          if (_isCountingDown) _buildCountdownOverlay(),
+            // ── Dinlenme Zamanlayıcısı Paneli ──
+            const RestTimerPanel(bottomPadding: 0),
 
-          // ── Zen Modu: Pause Overlay ──
-          if (_isPaused) _buildPauseOverlay(),
-        ],
+            // ── Geri Sayım Overlay — 3… 2… 1… ──
+            if (_isCountingDown) _buildCountdownOverlay(),
+          ],
+        ),
       ),
     );
   }
@@ -683,7 +869,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
 
   Widget _buildCountdownOverlay() {
     return Container(
-      color: Colors.black.withOpacity(0.92),
+      color: Colors.black.withValues(alpha: 0.92),
       child: Center(
         child: ScaleTransition(
           scale: _countdownScaleAnim,
@@ -699,7 +885,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFE53935).withOpacity(0.3),
+                  color: const Color(0xFFE53935).withValues(alpha: 0.3),
                   blurRadius: 40,
                   spreadRadius: 8,
                 ),
@@ -708,10 +894,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
             child: Center(
               child: Text(
                 '$_countdownValue',
-                style: GoogleFonts.outfit(
+                style: AppTextStyles.outfit28w800.copyWith(
                   fontSize: 64,
                   fontWeight: FontWeight.w900,
-                  color: Colors.white,
                   height: 1.0,
                 ),
               ),
@@ -722,106 +907,6 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // ZEN MODU: PAUSE OVERLAY
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildPauseOverlay() {
-    return Positioned.fill(
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            color: Colors.black.withOpacity(0.75),
-            child: SafeArea(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Spacer(),
-
-                  // ── Pause İkonu ──
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withOpacity(0.08),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.12),
-                        width: 2,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.pause_rounded,
-                      color: Colors.white.withOpacity(0.9),
-                      size: 52,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // ── Başlık ──
-                  Text(
-                    'ANTRENMAN\nDURAKLATILDI',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 2,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _formatDuration(_stopwatch.elapsed),
-                    style: GoogleFonts.outfit(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withOpacity(0.4),
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  // ── DEVAM ET Butonu ──
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 0, 32, 40),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton.icon(
-                        onPressed: _resume,
-                        icon: const Icon(
-                          Icons.play_arrow_rounded,
-                          size: 24,
-                        ),
-                        label: Text(
-                          'DEVAM ET',
-                          style: GoogleFonts.outfit(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // EGZERSİZ LİSTESİ
@@ -842,25 +927,185 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
     for (int i = 0; i < _exercises.length; i++) {
       final ews = _exercises[i];
       final exerciseId = ews.exercise.id;
+      final isSkipped = _skippedExerciseIds.contains(exerciseId);
 
-      items.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: ExerciseListItem(
-            exerciseWithSets: ews,
-            isCompleted: _completedExerciseIds.contains(exerciseId),
-            entryData: _exerciseData[exerciseId],
-            onToggleComplete: () => _toggleComplete(exerciseId),
-            onTapBody: () => _openBottomSheet(i),
+      if (isSkipped) {
+        // ── Atlanmış Egzersiz Kartı ──
+        items.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: _buildSkippedCard(ews, exerciseId),
           ),
-        ),
-      );
+        );
+      } else {
+        // ── Normal Egzersiz Kartı — Sağa kaydırarak atlama ──
+        items.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Dismissible(
+              key: ValueKey('skip_$exerciseId'),
+              direction: DismissDirection.startToEnd,
+              confirmDismiss: (_) async {
+                HapticFeedback.mediumImpact();
+                setState(() {
+                  _skippedExerciseIds.add(exerciseId);
+                  _completedExerciseIds.remove(exerciseId);
+                  ref.read(restTimerProvider.notifier).stop();
+                  final activeCount = _exercises.length - _skippedExerciseIds.length;
+                  _allCompleted = activeCount > 0 && _completedExerciseIds.length >= activeCount;
+                });
+                return false;
+              },
+              background: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.info,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.only(left: 24),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.skip_next_rounded, color: Colors.white, size: 28),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Atla',
+                      style: AppTextStyles.outfit16w700,
+                    ),
+                  ],
+                ),
+              ),
+              child: ExerciseListItem(
+                exerciseWithSets: ews,
+                isCompleted: _completedExerciseIds.contains(exerciseId),
+                entryData: _exerciseData[exerciseId],
+                onToggleComplete: () => _toggleComplete(exerciseId),
+                onTapBody: () => _openBottomSheet(i),
+              ),
+            ),
+          ),
+        );
+      }
 
       if (i < _exercises.length - 1) {
         items.add(RestDivider(seconds: ews.restSeconds));
       }
     }
     return items;
+  }
+
+  // ═══════════════════════════════════════════════════
+  // ATLANMIŞ EGZERSİZ KARTI — Geri Alınabilir (Undo)
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildSkippedCard(ExerciseWithSets ews, String exerciseId) {
+    final exercise = ews.exercise;
+    final hasImage = exercise.safeImageUrl != null;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        setState(() {
+          _skippedExerciseIds.remove(exerciseId);
+          final activeCount = _exercises.length - _skippedExerciseIds.length;
+          _allCompleted = activeCount > 0 && _completedExerciseIds.length >= activeCount;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+        decoration: BoxDecoration(
+          color: AppColors.info.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.info.withValues(alpha: 0.2),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            // ── Sol: Egzersiz görseli (soluk) ──
+            Opacity(
+              opacity: 0.35,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  color: Colors.black.withValues(alpha: 0.05),
+                  child: hasImage
+                      ? CachedImage(
+                          imageUrl: exercise.safeImageUrl!,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                        )
+                      : Icon(
+                          Icons.fitness_center_rounded,
+                          color: Colors.black.withValues(alpha: 0.25),
+                          size: 18,
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+
+            // ── Orta: İsim (çizgili) + "Atlandı" badge ──
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    exercise.name.toTitleCase,
+                    style: AppTextStyles.outfit14w700.copyWith(
+                      fontSize: 14.5,
+                      color: Colors.white.withValues(alpha: 0.35),
+                      decoration: TextDecoration.lineThrough,
+                      decorationColor: Colors.white.withValues(alpha: 0.25),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.info.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'Atlandı',
+                      style: AppTextStyles.inter11w600.copyWith(
+                        color: AppColors.info,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Sağ: Geri al ikonu ──
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.undo_rounded,
+                color: AppColors.info.withValues(alpha: 0.7),
+                size: 18,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // ═══════════════════════════════════════════════════
@@ -887,45 +1132,76 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen>
                     Expanded(
                       child: Text(
                         'Tümünü Tamamla',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withOpacity(0.6),
+                        style: AppTextStyles.inter14w500.copyWith(
+                          color: Colors.white.withValues(alpha: 0.6),
                         ),
                       ),
                     ),
                     CupertinoSwitch(
                       value: _allCompleted,
                       onChanged: _toggleAllComplete,
-                      activeColor: const Color(0xFFE53935),
+                      activeTrackColor: const Color(0xFFE53935),
                     ),
                   ],
                 ),
               ),
 
-              // ── Antrenmanı Bitir Butonu ──
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _onFinishTap,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+              // ── Split Butonlar ──
+              Row(
+                children: [
+                  // ── Sol: Dinlenme Başlat ──
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          final restState = ref.read(restTimerProvider);
+                          if (restState.isRunning) {
+                            ref.read(restTimerProvider.notifier).expand();
+                          } else {
+                            ref.read(restTimerProvider.notifier).start(expanded: true);
+                          }
+                        },
+                        icon: const Icon(Icons.bedtime_rounded, size: 18),
+                        label: Text(
+                          'Dinlenme',
+                          style: AppTextStyles.outfit15w700,
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF26A69A),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  child: Text(
-                    'Antrenmanı Bitir',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
+                  const SizedBox(width: 10),
+                  // ── Sağ: Antrenmanı Bitir ──
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _onFinishTap,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          'Bitir',
+                          style: AppTextStyles.outfit15w700,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ],
           ),

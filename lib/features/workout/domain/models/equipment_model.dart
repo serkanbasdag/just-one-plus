@@ -11,32 +11,52 @@
 class EquipmentModel {
   final String id;
   final String name;
+  final String? nameTr;
+  final bool showTurkishName;
   final String? imageUrl;
+  final int exerciseCount;
 
   /// Egzersiz filtreleme anahtarı.
   /// ExerciseModel.equipment ile eşleşir.
-  final String filterKey;
+  /// Backend view'ında ayrı alan yok — `name` doğrudan filterKey olarak kullanılır.
+  String get filterKey => name;
+
+  /// UI'da gösterilecek isim.
+  /// Kural: showTurkishName=true ve nameTr doluysa Türkçe adı kullan, değilse İngilizce.
+  /// Her durumda ilk harf büyük (Capitalize).
+  String get displayName {
+    final raw = (showTurkishName && nameTr != null && nameTr!.isNotEmpty)
+        ? nameTr!
+        : name;
+    return raw.isEmpty ? raw : '${raw[0].toUpperCase()}${raw.substring(1)}';
+  }
 
   const EquipmentModel({
     required this.id,
     required this.name,
+    this.nameTr,
+    this.showTurkishName = false,
     this.imageUrl,
-    required this.filterKey,
+    this.exerciseCount = 0,
   });
 
   factory EquipmentModel.fromJson(Map<String, dynamic> json) {
     return EquipmentModel(
       id: json['id'] as String,
       name: json['name'] as String,
+      nameTr: json['name_tr'] as String?,
+      showTurkishName: json['show_turkish_name'] as bool? ?? false,
       imageUrl: json['image_url'] as String?,
-      filterKey: json['filter_key'] as String? ?? json['name'] as String,
+      exerciseCount: (json['exercise_count'] as num?)?.toInt() ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
+        'name_tr': nameTr,
+        'show_turkish_name': showTurkishName,
         'image_url': imageUrl,
-        'filter_key': filterKey,
+        'exercise_count': exerciseCount,
       };
 }

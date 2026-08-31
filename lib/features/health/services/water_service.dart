@@ -1,10 +1,15 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Water Service
-// DB-Ready: Şimdilik mock, ileride Supabase entegrasyonu.
-// Faz 9.20: Su Tüketimi ve Dinamik Hedef Modülü
+// Supabase entegrasyonu: water_consumption_logs tablosu
+// ve get_water_report RPC üzerinden su tüketim yönetimi.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/network/supabase_client_provider.dart';
+import '../../league/data/repositories/league_repository.dart';
 
 // ═══════════════════════════════════════════════════
 // WATER ENTRY MODEL
@@ -28,6 +33,16 @@ class WaterEntry {
   String get formattedTime {
     return '${time.hour.toString().padLeft(2, '0')}:'
         '${time.minute.toString().padLeft(2, '0')}';
+  }
+
+  /// Supabase JSON → WaterEntry
+  factory WaterEntry.fromJson(Map<String, dynamic> json) {
+    return WaterEntry(
+      id: json['id'] as String,
+      amount: (json['amount_ml'] as num).toInt(),
+      time: DateTime.parse(json['consumed_at'] as String).toLocal(),
+      label: json['label'] as String? ?? 'Bardak',
+    );
   }
 }
 
@@ -56,18 +71,12 @@ class WaterData {
 }
 
 // ═══════════════════════════════════════════════════
-// WATER SERVICE
-// ═══════════════════════════════════════════════════
-
-/// Su tüketim verilerini yönetecek servis katmanı.
-/// İleride Supabase SDK çağrılarına dönüştürülecek.
-// ═══════════════════════════════════════════════════
-// DAILY WATER STAT MODEL (Haftalık Rapor)
+// DAILY WATER STAT MODEL (Haftalık/Yıllık Rapor)
 // ═══════════════════════════════════════════════════
 
 /// Tek bir günün su tüketim istatistiğini temsil eder.
 class DailyWaterStat {
-  final String dayLabel; // Pzt, Sal, Çar...
+  final String dayLabel; // Pzt, Sal, Çar... veya Oca, Şub...
   final int consumed; // ml
   final int target; // ml
 
@@ -79,232 +88,6 @@ class DailyWaterStat {
 
   /// Hedefe ulaşıldı mı?
   bool get targetReached => consumed >= target;
-}
-
-class WaterService {
-  // ── Mock Veri ──
-  int _dailyTarget = 3000; // Varsayılan günlük hedef (ml)
-  final List<WaterEntry> _entries = [
-    WaterEntry(
-      id: 'w1',
-      amount: 250,
-      time: DateTime(2026, 4, 18, 7, 30),
-      label: 'Bardak',
-    ),
-    WaterEntry(
-      id: 'w2',
-      amount: 500,
-      time: DateTime(2026, 4, 18, 9, 15),
-      label: 'Şişe',
-    ),
-    WaterEntry(
-      id: 'w3',
-      amount: 250,
-      time: DateTime(2026, 4, 18, 11, 0),
-      label: 'Bardak',
-    ),
-    WaterEntry(
-      id: 'w4',
-      amount: 250,
-      time: DateTime(2026, 4, 18, 13, 45),
-      label: 'Bardak',
-    ),
-  ];
-
-  /// Günlük su tüketim verilerini getirir.
-  ///
-  /// [dailyTarget]: Günlük hedef (ml)
-  /// [totalConsumed]: Toplam içilen miktar (ml)
-  /// [entries]: Geçmiş giriş listesi
-  Future<WaterData> getWaterData() async {
-    try {
-      // TODO: Supabase entegrasyonunda burası:
-      // final response = await supabase
-      //     .from('water_entries')
-      //     .select()
-      //     .eq('user_id', userId)
-      //     .gte('created_at', todayStart)
-      //     .order('created_at', ascending: false);
-      await Future.delayed(const Duration(milliseconds: 400));
-
-      final total = _entries.fold<int>(0, (sum, e) => sum + e.amount);
-
-      return WaterData(
-        dailyTarget: _dailyTarget,
-        totalConsumed: total,
-        entries: List.from(_entries),
-      );
-    } catch (_) {
-      return const WaterData(
-        dailyTarget: 3000,
-        totalConsumed: 0,
-        entries: [],
-      );
-    }
-  }
-
-  /// Yeni su girişi ekler.
-  ///
-  /// [amount]: İçilen miktar (ml)
-  /// [label]: Kaynak etiketi (Bardak, Şişe, Matara)
-  Future<bool> addWater(int amount, {String label = 'Bardak'}) async {
-    try {
-      // TODO: Supabase entegrasyonunda burası:
-      // await supabase.from('water_entries').insert({
-      //   'user_id': userId,
-      //   'amount': amount,
-      //   'label': label,
-      //   'created_at': DateTime.now().toIso8601String(),
-      // });
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      _entries.insert(
-        0,
-        WaterEntry(
-          id: 'w${DateTime.now().millisecondsSinceEpoch}',
-          amount: amount,
-          time: DateTime.now(),
-          label: label,
-        ),
-      );
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// Geçmişteki bir su girişini siler.
-  ///
-  /// [id]: Silinecek girişin ID'si.
-  Future<bool> deleteWater(String id) async {
-    try {
-      // TODO: Supabase entegrasyonunda burası:
-      // await supabase
-      //     .from('water_entries')
-      //     .delete()
-      //     .eq('id', id);
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      _entries.removeWhere((e) => e.id == id);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// Günlük su hedefini günceller.
-  ///
-  /// [newTarget]: Yeni hedef (ml)
-  Future<bool> updateWaterTarget(int newTarget) async {
-    try {
-      // TODO: Supabase entegrasyonunda burası:
-      // await supabase
-      //     .from('user_settings')
-      //     .update({'water_target': newTarget})
-      //     .eq('user_id', userId);
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      _dailyTarget = newTarget;
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// Son 7 günün su tüketim istatistiklerini getirir.
-  ///
-  /// Her gün için tüketilen miktar ve hedef bilgisini döner.
-  /// İleride Supabase'den çekilecek.
-  Future<List<DailyWaterStat>> getWeeklyWaterStats() async {
-    try {
-      await Future.delayed(const Duration(milliseconds: 500));
-      return const [
-        DailyWaterStat(dayLabel: 'Pzt', consumed: 3200, target: 3000),
-        DailyWaterStat(dayLabel: 'Sal', consumed: 1500, target: 3000),
-        DailyWaterStat(dayLabel: 'Çar', consumed: 2800, target: 3000),
-        DailyWaterStat(dayLabel: 'Per', consumed: 3000, target: 3000),
-        DailyWaterStat(dayLabel: 'Cum', consumed: 2100, target: 3000),
-        DailyWaterStat(dayLabel: 'Cmt', consumed: 3500, target: 3000),
-        DailyWaterStat(dayLabel: 'Paz', consumed: 1250, target: 3000),
-      ];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  /// Tam sayfa rapor dashboard'u için kapsamlı veri döner.
-  ///
-  /// Haftalık, aylık ve yıllık grafik verileri + özet metrikler.
-  Future<WaterReportData> getWaterReportStats() async {
-    try {
-      await Future.delayed(const Duration(milliseconds: 600));
-
-      // ── Haftalık (7 gün) ──
-      const weeklyStats = [
-        DailyWaterStat(dayLabel: 'Pzt', consumed: 3200, target: 3000),
-        DailyWaterStat(dayLabel: 'Sal', consumed: 1500, target: 3000),
-        DailyWaterStat(dayLabel: 'Çar', consumed: 2800, target: 3000),
-        DailyWaterStat(dayLabel: 'Per', consumed: 3000, target: 3000),
-        DailyWaterStat(dayLabel: 'Cum', consumed: 2100, target: 3000),
-        DailyWaterStat(dayLabel: 'Cmt', consumed: 3500, target: 3000),
-        DailyWaterStat(dayLabel: 'Paz', consumed: 1250, target: 3000),
-      ];
-
-      // ── Aylık (30 gün trend + takvim) ──
-      final now = DateTime(2026, 4, 19);
-      final monthlyDaily = List.generate(30, (i) {
-        final date = now.subtract(Duration(days: 29 - i));
-        final consumed = [
-          2800, 3100, 2200, 3000, 2500, 1800, 3200,
-          2900, 2100, 3500, 2700, 1500, 3000, 2400,
-          3100, 2000, 2600, 3300, 2800, 1900, 3000,
-          2500, 3200, 2100, 2800, 3500, 2400, 3000,
-          2700, 1250,
-        ][i];
-        return MonthlyDayData(
-          date: date,
-          consumed: consumed,
-          target: 3000,
-        );
-      });
-
-      // ── Yıllık (12 ay ortalamaları) ──
-      const yearlyStats = [
-        DailyWaterStat(dayLabel: 'Oca', consumed: 2200, target: 3000),
-        DailyWaterStat(dayLabel: 'Şub', consumed: 2400, target: 3000),
-        DailyWaterStat(dayLabel: 'Mar', consumed: 2600, target: 3000),
-        DailyWaterStat(dayLabel: 'Nis', consumed: 2450, target: 3000),
-        DailyWaterStat(dayLabel: 'May', consumed: 2800, target: 3000),
-        DailyWaterStat(dayLabel: 'Haz', consumed: 3100, target: 3000),
-        DailyWaterStat(dayLabel: 'Tem', consumed: 3400, target: 3000),
-        DailyWaterStat(dayLabel: 'Ağu', consumed: 3200, target: 3000),
-        DailyWaterStat(dayLabel: 'Eyl', consumed: 2900, target: 3000),
-        DailyWaterStat(dayLabel: 'Eki', consumed: 2700, target: 3000),
-        DailyWaterStat(dayLabel: 'Kas', consumed: 2500, target: 3000),
-        DailyWaterStat(dayLabel: 'Ara', consumed: 2300, target: 3000),
-      ];
-
-      return WaterReportData(
-        weeklyStats: weeklyStats,
-        monthlyDaily: monthlyDaily,
-        yearlyStats: yearlyStats,
-        streakDays: 5,
-        averageMl: 2450,
-        totalLitres: 72.5,
-        recordMl: 3500,
-      );
-    } catch (_) {
-      return const WaterReportData(
-        weeklyStats: [],
-        monthlyDaily: [],
-        yearlyStats: [],
-        streakDays: 0,
-        averageMl: 0,
-        totalLitres: 0,
-        recordMl: 0,
-      );
-    }
-  }
 }
 
 // ═══════════════════════════════════════════════════
@@ -352,10 +135,289 @@ class WaterReportData {
 }
 
 // ═══════════════════════════════════════════════════
+// WATER SERVICE — Supabase Entegrasyonu
+// ═══════════════════════════════════════════════════
+
+class WaterService {
+  final SupabaseClient _client;
+  final LeagueRepository _leagueRepo;
+
+  WaterService(this._client, this._leagueRepo);
+
+  // GÜVENLİK: Null-safe auth getter — oturum yoksa null döner, crash olmaz.
+  String? get _userIdOrNull => _client.auth.currentUser?.id;
+
+  /// Türkçe gün kısaltmaları (ISO day-of-week: 1=Pzt … 7=Paz)
+  static const _dowLabels = {
+    1: 'Pzt', 2: 'Sal', 3: 'Çar', 4: 'Per',
+    5: 'Cum', 6: 'Cmt', 7: 'Paz',
+  };
+
+  /// Türkçe ay kısaltmaları (1=Oca … 12=Ara)
+  static const _monthLabels = {
+    1: 'Oca', 2: 'Şub', 3: 'Mar', 4: 'Nis',
+    5: 'May', 6: 'Haz', 7: 'Tem', 8: 'Ağu',
+    9: 'Eyl', 10: 'Eki', 11: 'Kas', 12: 'Ara',
+  };
+
+  // ─────────────────────────────────────────────
+  // GÜNLÜK VERİ — Su Tüketim Ekranı
+  // ─────────────────────────────────────────────
+
+  /// Bugüne ait su tüketim verilerini getirir.
+  Future<WaterData> getWaterData() async {
+    try {
+      // ── Auth guard ──
+      final userId = _userIdOrNull;
+      if (userId == null) {
+        return const WaterData(dailyTarget: 3000, totalConsumed: 0, entries: []);
+      }
+
+      final now = DateTime.now();
+      final todayStart = DateTime(now.year, now.month, now.day);
+      final tomorrowStart = todayStart.add(const Duration(days: 1));
+
+      // Paralel: loglar + hedef
+      final logsFuture = _client
+          .from('water_consumption_logs')
+          .select()
+          .eq('user_id', userId)
+          .gte('consumed_at', todayStart.toUtc().toIso8601String())
+          .lt('consumed_at', tomorrowStart.toUtc().toIso8601String())
+          .order('consumed_at', ascending: false);
+
+      final targetFuture = _client
+          .from('user_stats')
+          .select('water_target_ml')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+      final results = await Future.wait([logsFuture, targetFuture]);
+
+      final logsRaw = results[0] as List;
+      final targetRow = results[1] as Map<String, dynamic>?;
+
+      final target =
+          (targetRow?['water_target_ml'] as num?)?.toInt() ?? 3000;
+
+      final entries = logsRaw
+          .map((r) => WaterEntry.fromJson(r as Map<String, dynamic>))
+          .toList();
+
+      final total = entries.fold<int>(0, (sum, e) => sum + e.amount);
+
+      return WaterData(
+        dailyTarget: target,
+        totalConsumed: total,
+        entries: entries,
+      );
+    } catch (e) {
+      debugPrint('❌ getWaterData error: $e');
+      return const WaterData(
+        dailyTarget: 3000,
+        totalConsumed: 0,
+        entries: [],
+      );
+    }
+  }
+
+  // ─────────────────────────────────────────────
+  // SU EKLEME
+  // ─────────────────────────────────────────────
+
+  /// Yeni su girişi ekler.
+  /// Trigger otomatik olarak daily_user_metrics'i günceller.
+  Future<bool> addWater(int amount, {String label = 'Bardak'}) async {
+    try {
+      final userId = _userIdOrNull;
+      if (userId == null) return false;
+
+      await _client.from('water_consumption_logs').insert({
+        'user_id': userId,
+        'amount_ml': amount,
+        'label': label,
+        'consumed_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      return true;
+    } catch (e) {
+      debugPrint('❌ addWater error: $e');
+      return false;
+    }
+  }
+
+  // ─────────────────────────────────────────────
+  // SU SİLME
+  // ─────────────────────────────────────────────
+
+  /// Geçmişteki bir su girişini siler.
+  /// Efor puanını storno ettikten sonra fiziksel silme yapar.
+  Future<bool> deleteWater(String id) async {
+    try {
+      // ── GÜVENLİK: Defence-in-depth — user_id filtresi ──
+      final userId = _userIdOrNull;
+      if (userId == null) return false;
+
+      // ── Efor puanını storno et (silme öncesi) ──
+      try {
+        await _leagueRepo.rollbackEffortLog(
+          sourceId: id,
+          sourceType: 'water',
+        );
+      } on RollbackException catch (e) {
+        // Zaten storno edilmiş veya hiç efor kaydı oluşmamış — devam et
+        if (e.code != 'ALREADY_ROLLED_BACK' && e.code != 'LOG_NOT_FOUND') rethrow;
+        debugPrint('⚠️ Water rollback skipped: ${e.code}');
+      }
+
+      await _client
+          .from('water_consumption_logs')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', userId);           // ✅ IDOR koruması
+      return true;
+    } catch (e) {
+      debugPrint('❌ deleteWater error: $e');
+      return false;
+    }
+  }
+
+  // ─────────────────────────────────────────────
+  // HEDEF GÜNCELLEME
+  // ─────────────────────────────────────────────
+
+  /// Günlük su hedefini günceller.
+  /// Seçenek (A): Sadece bugünden itibaren geçerli.
+  Future<bool> updateWaterTarget(int newTarget) async {
+    try {
+      final userId = _userIdOrNull;
+      if (userId == null) return false;
+
+      // 1. user_stats'ı güncelle (merkezi hedef)
+      await _client
+          .from('user_stats')
+          .update({'water_target_ml': newTarget})
+          .eq('user_id', userId);
+
+      // 2. Bugünün daily_user_metrics.water_goal'unu güncelle
+      final now = DateTime.now();
+      final todayStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+      final goalInLiters = newTarget / 1000.0;
+
+      await _client
+          .from('daily_user_metrics')
+          .update({'water_goal': goalInLiters})
+          .eq('user_id', userId)
+          .eq('metric_date', todayStr);
+
+      return true;
+    } catch (e) {
+      debugPrint('❌ updateWaterTarget error: $e');
+      return false;
+    }
+  }
+
+  // ─────────────────────────────────────────────
+  // RAPOR VERİSİ — get_water_report RPC
+  // ─────────────────────────────────────────────
+
+  /// Tam sayfa rapor dashboard'u için kapsamlı veri döner.
+  Future<WaterReportData> getWaterReportStats() async {
+    try {
+      final userId = _userIdOrNull;
+      if (userId == null) return _emptyReport();
+
+      final response = await _client.rpc(
+        'get_water_report',
+        params: {'p_user_id': userId},
+      );
+
+      if (response == null) return _emptyReport();
+
+      final json = response as Map<String, dynamic>;
+
+      // ── Haftalık parse (dow → Türkçe gün adı) ──
+      final weeklyRaw = (json['weekly'] as List?) ?? [];
+      final weeklyStats = weeklyRaw.map((r) {
+        final row = r as Map<String, dynamic>;
+        final dow = (row['dow'] as num?)?.toInt() ?? 1;
+        return DailyWaterStat(
+          dayLabel: _dowLabels[dow] ?? '?',
+          consumed: (row['consumed'] as num?)?.toInt() ?? 0,
+          target: (row['target'] as num?)?.toInt() ?? 3000,
+        );
+      }).toList();
+
+      // ── Aylık parse (date → MonthlyDayData) ──
+      final monthlyRaw = (json['monthly'] as List?) ?? [];
+      final monthlyDaily = monthlyRaw.map((r) {
+        final row = r as Map<String, dynamic>;
+        return MonthlyDayData(
+          date: DateTime.parse(row['date'] as String),
+          consumed: (row['consumed'] as num?)?.toInt() ?? 0,
+          target: (row['target'] as num?)?.toInt() ?? 3000,
+        );
+      }).toList();
+
+      // ── Yıllık parse (month → Türkçe ay adı) ──
+      final yearlyRaw = (json['yearly'] as List?) ?? [];
+      final yearlyStats = yearlyRaw.map((r) {
+        final row = r as Map<String, dynamic>;
+        final month = (row['month'] as num?)?.toInt() ?? 1;
+        return DailyWaterStat(
+          dayLabel: _monthLabels[month] ?? '?',
+          consumed: (row['consumed'] as num?)?.toInt() ?? 0,
+          target: (row['target'] as num?)?.toInt() ?? 3000,
+        );
+      }).toList();
+
+      return WaterReportData(
+        weeklyStats: weeklyStats,
+        monthlyDaily: monthlyDaily,
+        yearlyStats: yearlyStats,
+        streakDays: (json['streak_days'] as num?)?.toInt() ?? 0,
+        averageMl: (json['average_ml'] as num?)?.toInt() ?? 0,
+        totalLitres: (json['total_litres'] as num?)?.toDouble() ?? 0.0,
+        recordMl: (json['record_ml'] as num?)?.toInt() ?? 0,
+      );
+    } catch (e) {
+      debugPrint('❌ getWaterReportStats error: $e');
+      return _emptyReport();
+    }
+  }
+
+  /// Son 7 günün su tüketim istatistiklerini getirir.
+  Future<List<DailyWaterStat>> getWeeklyWaterStats() async {
+    try {
+      final report = await getWaterReportStats();
+      return report.weeklyStats;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Hata/boş durumu için fallback.
+  WaterReportData _emptyReport() {
+    return const WaterReportData(
+      weeklyStats: [],
+      monthlyDaily: [],
+      yearlyStats: [],
+      streakDays: 0,
+      averageMl: 0,
+      totalLitres: 0,
+      recordMl: 0,
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════
 // RIVERPOD PROVIDER
 // ═══════════════════════════════════════════════════
 
-/// Servis provider — tek instance.
+/// Servis provider — SupabaseClient + LeagueRepository inject edilir.
 final waterServiceProvider = Provider<WaterService>((ref) {
-  return WaterService();
+  final client = ref.read(supabaseClientProvider);
+  final leagueRepo = ref.read(leagueRepositoryProvider);
+  return WaterService(client, leagueRepo);
 });

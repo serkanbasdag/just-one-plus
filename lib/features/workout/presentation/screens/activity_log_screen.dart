@@ -1,141 +1,93 @@
 // ─────────────────────────────────────────────────────
 // Just One+ — Aktivite Günlüğüm (Activity Log)
-// Geçmiş antrenmanları listeleyen premium dark ekran.
-// WorkoutRoutineCard shared widget'ını kullanır.
-// Arama + Premium tarih aralığı filtresi + Infinite Scroll.
+// SaaS-style dashboard: At-a-glance stats, filter chips,
+// arama, tarih aralığı filtresi, infinite scroll,
+// expandable tree-structured cards.
+// Riverpod + Supabase Full-Stack entegrasyonu.
 // ─────────────────────────────────────────────────────
+
+import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app/theme/app_text_styles.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
-import '../../../../shared/widgets/workout_routine_card.dart';
-// Mock data kaldırıldı — Supabase entegrasyonu bekliyor
+import '../../data/models/activity_log_model.dart';
 import '../../domain/models/workout_session_model.dart';
-import '../screens/workout_summary_screen.dart';
+import '../../domain/models/workout_set_model.dart';
+import '../../domain/models/exercise_model.dart';
+import '../../data/repositories/workout_session_repository.dart';
+import '../providers/activity_log_provider.dart';
+import '../widgets/activity_log_card.dart';
+import '../widgets/data_entry_drawer.dart';
+import 'workout_summary_screen.dart';
+import 'package:go_router/go_router.dart';
+import '../../../timer/domain/models/timer_summary_data.dart';
 
-class ActivityLogScreen extends StatefulWidget {
+class ActivityLogScreen extends ConsumerStatefulWidget {
   const ActivityLogScreen({super.key});
 
   @override
-  State<ActivityLogScreen> createState() => _ActivityLogScreenState();
+  ConsumerState<ActivityLogScreen> createState() => _ActivityLogScreenState();
 }
 
-class _ActivityLogScreenState extends State<ActivityLogScreen> {
+class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
   // ── Arama State ──
   final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
+  Timer? _debounce;
 
-  // ── Tarih Filtresi State ──
+  // ── Tarih Filtresi State (UI için) ──
   DateTime? _dateFrom;
   DateTime? _dateTo;
 
-  // ── Infinite Scroll / Pagination State ──
+  // ── Infinite Scroll ──
   final ScrollController _scrollController = ScrollController();
-  List<Map<String, dynamic>> _displayedLogs = [];
-  bool _isLoadingMore = false;
-  final int _pageSize = 20;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(_onSearchChanged);
     _scrollController.addListener(_onScroll);
-    // İlk sayfa verisi
-    _loadInitialData();
   }
 
   @override
   void dispose() {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _debounce?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
-    setState(() => _searchQuery = _searchController.text);
-    // Filtre değişince tekrar ilk sayfadan başla
-    _loadInitialData();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      ref
+          .read(activityLogFilterProvider.notifier)
+          .setSearchQuery(_searchController.text);
+    });
   }
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent - 200 &&
-        !_isLoadingMore) {
-      _fetchMoreData();
+        _scrollController.position.maxScrollExtent - 200) {
+      ref.read(activityLogNotifierProvider.notifier).loadMore();
     }
   }
 
   bool get _hasDateFilter => _dateFrom != null && _dateTo != null;
 
-  // ── Tüm veriden filtrelenmiş kaynak ──
-  List<Map<String, dynamic>> get _allFilteredHistory {
-    final all = <Map<String, dynamic>>[]; // Supabase entegrasyonu bekliyor
-    final query = _searchQuery.toLowerCase();
-
-    return all.where((entry) {
-      final workout = entry['workout'] as WorkoutSessionModel;
-      final date = entry['date'] as DateTime;
-
-      // Metin filtresi
-      if (query.isNotEmpty &&
-          !workout.title.toLowerCase().contains(query)) {
-        return false;
-      }
-
-      // Tarih filtresi
-      if (_hasDateFilter) {
-        final dayStart =
-            DateTime(_dateFrom!.year, _dateFrom!.month, _dateFrom!.day);
-        final dayEnd = DateTime(
-            _dateTo!.year, _dateTo!.month, _dateTo!.day, 23, 59, 59);
-        if (date.isBefore(dayStart) || date.isAfter(dayEnd)) {
-          return false;
-        }
-      }
-
-      return true;
-    }).toList();
-  }
-
-  // ── İlk sayfa yükleme ──
-  void _loadInitialData() {
-    final all = _allFilteredHistory;
-    setState(() {
-      _displayedLogs = all.take(_pageSize).toList();
-    });
-  }
-
-  // ── Sahte pagination: sıradaki 20 kaydı ekle ──
-  Future<void> _fetchMoreData() async {
-    final all = _allFilteredHistory;
-    // Tüm filtrelenmiş veri zaten gösterilmiş → yükleme yapma
-    if (_displayedLogs.length >= all.length) return;
-
-    setState(() => _isLoadingMore = true);
-
-    // Ağ gecikmesi simülasyonu
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (!mounted) return;
-
-    final nextBatch =
-        all.skip(_displayedLogs.length).take(_pageSize).toList();
-
-    setState(() {
-      _displayedLogs.addAll(nextBatch);
-      _isLoadingMore = false;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    final logsAsync = ref.watch(activityLogNotifierProvider);
+    final statsAsync = ref.watch(activityLogStatsProvider);
+    final filter = ref.watch(activityLogFilterProvider);
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -144,52 +96,46 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             // ── AppBar ──
             _buildHeader(),
             const SizedBox(height: 12),
+
+            // ── At-a-Glance Stats ──
+            statsAsync.when(
+              data: (stats) => _buildStatsBar(stats),
+              loading: () => const SizedBox(height: 72),
+              error: (_, __) => const SizedBox(height: 72),
+            ),
+
             // ── Arama + Takvim ──
             _buildSearchRow(),
-            // ── Aktif Filtre Chip ──
+            const SizedBox(height: 16),
+
+            // ── Tip Filtre Chip'leri ──
+            _buildFilterChips(filter),
+
+            // ── Aktif Tarih Filtre Chip ──
             if (_hasDateFilter) _buildActiveFilterChip(),
+
             const SizedBox(height: 8),
+
             // ── Liste ──
             Expanded(
-              child: _displayedLogs.isEmpty && !_isLoadingMore
-                  ? _buildEmptyState()
-                  : ListView.builder(
-                      controller: _scrollController,
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                      itemCount:
-                          _displayedLogs.length + (_isLoadingMore ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        // ── Loading indicator (son eleman) ──
-                        if (index == _displayedLogs.length) {
-                          return _buildLoadingIndicator();
-                        }
-                        return _buildHistoryCard(
-                            _displayedLogs[index], index);
-                      },
+              child: logsAsync.when(
+                data: (logs) => logs.isEmpty
+                    ? _buildEmptyState(filter.hasAnyFilter)
+                    : _buildLogList(logs),
+                loading: () => const Center(
+                  child: CupertinoActivityIndicator(color: Colors.white),
+                ),
+                error: (e, _) => Center(
+                  child: Text(
+                    'Bir hata oluştu.',
+                    style: AppTextStyles.inter14w400.copyWith(
+                      color: Colors.white.withValues(alpha: 0.4),
                     ),
+                  ),
+                ),
+              ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════
-  // LOADING INDICATOR — Sonsuz kaydırma spinner
-  // ═══════════════════════════════════════════════════
-
-  Widget _buildLoadingIndicator() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Center(
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: const Color(0xFFE53935).withOpacity(0.7),
-          ),
         ),
       ),
     );
@@ -220,10 +166,101 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
           const SizedBox(width: 14),
           Text(
             'Aktivite Günlüğüm',
-            style: GoogleFonts.outfit(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
+            style: AppTextStyles.outfit22w700,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // AT-A-GLANCE STATS BAR
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildStatsBar(ActivityLogStats stats) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+      ),
+      child: Row(
+        children: [
+          _buildStatItem(
+            icon: CupertinoIcons.flame,
+            label: 'Antrenman',
+            value: '${stats.totalSessions}',
+            color: const Color(0xFFFF6B35),
+          ),
+          Container(
+            width: 1,
+            height: 32,
+            color: Colors.white.withValues(alpha: 0.08),
+          ),
+          _buildStatItem(
+            icon: CupertinoIcons.timer,
+            label: 'Toplam Süre',
+            value: stats.formattedTotalDuration,
+            color: const Color(0xFF2196F3),
+          ),
+          Container(
+            width: 1,
+            height: 32,
+            color: Colors.white.withValues(alpha: 0.08),
+          ),
+          _buildStatItem(
+            icon: CupertinoIcons.bolt_fill,
+            label: 'Kalori',
+            value: _formatCalories(stats.totalCalories),
+            color: const Color(0xFF4CAF50),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Expanded(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: color, size: 16),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: AppTextStyles.outfit16w700.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  label,
+                  style: AppTextStyles.inter10w500.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: Colors.white.withValues(alpha: 0.4),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -240,7 +277,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
       child: Row(
         children: [
-          // ── Arama Alanı (~85%) ──
+          // ── Arama Alanı ──
           Expanded(
             child: Container(
               height: 48,
@@ -250,23 +287,24 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
               ),
               child: TextField(
                 controller: _searchController,
-                style: GoogleFonts.inter(
-                    fontSize: 14,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w400),
+                style: AppTextStyles.inter14w400,
                 cursorColor: AppColors.primary,
                 decoration: InputDecoration(
                   hintText: 'Antrenman Ara...',
-                  hintStyle: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: AppColors.primary.withOpacity(0.35)),
+                  hintStyle: AppTextStyles.inter14w400.copyWith(
+                      color: AppColors.primary.withValues(alpha: 0.35)),
                   prefixIcon: Icon(Icons.search_rounded,
-                      color: AppColors.primary.withOpacity(0.4), size: 22),
-                  suffixIcon: _searchQuery.isNotEmpty
+                      color: AppColors.primary.withValues(alpha: 0.4), size: 22),
+                  suffixIcon: _searchController.text.isNotEmpty
                       ? GestureDetector(
-                          onTap: () => _searchController.clear(),
+                          onTap: () {
+                            _searchController.clear();
+                            ref
+                                .read(activityLogFilterProvider.notifier)
+                                .setSearchQuery('');
+                          },
                           child: Icon(Icons.close_rounded,
-                              color: AppColors.primary.withOpacity(0.5),
+                              color: AppColors.primary.withValues(alpha: 0.5),
                               size: 20),
                         )
                       : null,
@@ -293,7 +331,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                     Icons.date_range_rounded,
                     color: _hasDateFilter
                         ? const Color(0xFFE53935)
-                        : AppColors.primary.withOpacity(0.5),
+                        : AppColors.primary.withValues(alpha: 0.5),
                     size: 22,
                   ),
                 ),
@@ -320,7 +358,70 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   // ═══════════════════════════════════════════════════
-  // AKTİF FİLTRE CHİP — Tarih aralığı gösterimi
+  // FİLTRE CHİP'LERİ — Horizontal Scroll
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildFilterChips(ActivityLogFilterState filter) {
+    final chips = <_FilterChipData>[
+      const _FilterChipData(label: 'Tümü', type: null, color: Colors.white),
+      const _FilterChipData(
+          label: 'Serbest',
+          type: 'workout',
+          color: Color(0xFFE53935)),
+      const _FilterChipData(
+          label: 'Timer', type: 'timer', color: Color(0xFF2196F3)),
+    ];
+
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        scrollDirection: Axis.horizontal,
+        itemCount: chips.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (ctx, i) {
+          final chip = chips[i];
+          final isActive = filter.activityType == chip.type;
+
+          return GestureDetector(
+            onTap: () => ref
+                .read(activityLogFilterProvider.notifier)
+                .setActivityType(chip.type),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: isActive
+                    ? chip.color.withValues(alpha: 0.15)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color:
+                      isActive ? chip.color : Colors.white.withValues(alpha: 0.1),
+                  width: 1,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                chip.label,
+                style: (isActive
+                        ? AppTextStyles.inter13w700
+                        : AppTextStyles.inter13w500)
+                    .copyWith(
+                  color: isActive
+                      ? chip.color
+                      : Colors.white.withValues(alpha: 0.5),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // AKTİF TARİH FİLTRE CHİP — Tarih aralığı gösterimi
   // ═══════════════════════════════════════════════════
 
   Widget _buildActiveFilterChip() {
@@ -332,13 +433,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       child: Row(
         children: [
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFE53935).withOpacity(0.12),
+              color: const Color(0xFFE53935).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                  color: const Color(0xFFE53935).withOpacity(0.2)),
+                  color: const Color(0xFFE53935).withValues(alpha: 0.2)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -348,9 +448,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                 const SizedBox(width: 6),
                 Text(
                   '$fromStr – $toStr',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                  style: AppTextStyles.inter12w600.copyWith(
                     color: const Color(0xFFE53935),
                   ),
                 ),
@@ -361,7 +459,9 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                       _dateFrom = null;
                       _dateTo = null;
                     });
-                    _loadInitialData();
+                    ref
+                        .read(activityLogFilterProvider.notifier)
+                        .clearDateRange();
                   },
                   child: const Icon(Icons.close_rounded,
                       size: 16, color: Color(0xFFE53935)),
@@ -405,7 +505,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -414,11 +514,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                   // ── Başlık ──
                   Text(
                     'Tarih Aralığı Seç',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                    style: AppTextStyles.outfit20w700,
                   ),
                   const SizedBox(height: 20),
 
@@ -437,10 +533,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                               children: [
                                 Text(
                                   'Başlangıç',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white.withOpacity(0.4),
+                                  style: AppTextStyles.inter12w600.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.4),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -476,7 +570,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                             height: 220,
                             margin:
                                 const EdgeInsets.symmetric(horizontal: 8),
-                            color: Colors.white.withOpacity(0.06),
+                            color: Colors.white.withValues(alpha: 0.06),
                           ),
                           // ── Bitiş ──
                           Expanded(
@@ -484,10 +578,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                               children: [
                                 Text(
                                   'Bitiş',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white.withOpacity(0.4),
+                                  style: AppTextStyles.inter12w600.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.4),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -538,15 +630,15 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                                 _dateFrom = null;
                                 _dateTo = null;
                               });
-                              _loadInitialData();
+                              ref
+                                  .read(activityLogFilterProvider.notifier)
+                                  .clearDateRange();
                               Navigator.of(ctx).pop();
                             },
                             child: Text(
                               'Temizle',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white.withOpacity(0.4),
+                              style: AppTextStyles.inter14w500.copyWith(
+                                color: Colors.white.withValues(alpha: 0.4),
                               ),
                             ),
                           ),
@@ -567,7 +659,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                                     _dateFrom = from;
                                     _dateTo = to;
                                   });
-                                  _loadInitialData();
+                                  ref
+                                      .read(
+                                          activityLogFilterProvider.notifier)
+                                      .setDateRange(from, to);
                                   Navigator.of(ctx).pop();
                                 },
                                 style: ElevatedButton.styleFrom(
@@ -575,15 +670,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
                                 ),
                                 child: Text(
                                   'UYGULA',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                  style: AppTextStyles.outfit15w700.copyWith(
                                     letterSpacing: 0.5,
                                   ),
                                 ),
@@ -604,11 +696,100 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   // ═══════════════════════════════════════════════════
+  // LOG LİSTESİ — Infinite Scroll
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildLogList(List<ActivityLogEntry> logs) {
+    final notifier = ref.read(activityLogNotifierProvider.notifier);
+    final showLoading = notifier.isFetchingMore;
+
+    return RefreshIndicator(
+      color: const Color(0xFFE53935),
+      backgroundColor: AppColors.surface,
+      onRefresh: () async {
+        await notifier.refresh();
+      },
+      child: ListView.builder(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        itemCount: logs.length + (showLoading ? 1 : 0),
+        itemBuilder: (context, index) {
+          // Loading indicator (son eleman)
+          if (index == logs.length) {
+            return _buildLoadingIndicator();
+          }
+
+          final entry = logs[index];
+          // Defensive: Tek bir hatalı kayıt tüm listeyi çökertmesin
+          try {
+            return ActivityLogCard(
+              entry: entry,
+              onDelete: () => notifier.deleteEntry(entry),
+              onTap: () => _navigateToSummary(entry),
+            );
+          } catch (e) {
+            debugPrint('❌ Activity log card render error [${entry.id}]: $e');
+            return _buildErrorCard(entry);
+          }
+        },
+      ),
+    );
+  }
+
+  /// Render hatası olan kayıt için görselleri bozmayan fallback kart.
+  Widget _buildErrorCard(ActivityLogEntry entry) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE53935).withValues(alpha: 0.15)),
+      ),
+      child: Row(children: [
+        Icon(Icons.warning_amber_rounded, size: 20,
+          color: const Color(0xFFE53935).withValues(alpha: 0.5)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Bu kayıt görüntülenemiyor',
+            style: AppTextStyles.inter13w500.copyWith(
+              fontWeight: FontWeight.w400,
+              color: Colors.white.withValues(alpha: 0.35)),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // LOADING INDICATOR — Sonsuz kaydırma spinner
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildLoadingIndicator() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Center(
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: const Color(0xFFE53935).withValues(alpha: 0.7),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
   // EMPTY STATE
   // ═══════════════════════════════════════════════════
 
-  Widget _buildEmptyState() {
-    final hasFilters = _searchQuery.isNotEmpty || _hasDateFilter;
+  Widget _buildEmptyState(bool hasFilters) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -616,7 +797,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
           Icon(
             hasFilters ? Icons.search_off_rounded : Icons.history_rounded,
             size: 64,
-            color: AppColors.primary.withOpacity(0.12),
+            color: AppColors.primary.withValues(alpha: 0.12),
           ),
           const SizedBox(height: 20),
           Text(
@@ -624,114 +805,199 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                 ? 'Filtreye uygun antrenman bulunamadı.'
                 : 'Henüz bir antrenman kaydın yok.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              fontSize: 15,
-              color: AppColors.primary.withOpacity(0.4),
+            style: AppTextStyles.inter15w600.copyWith(
               fontWeight: FontWeight.w400,
+              color: AppColors.primary.withValues(alpha: 0.4),
               height: 1.5,
             ),
           ),
+          if (!hasFilters) ...[
+            const SizedBox(height: 8),
+            Text(
+              'İlk antrenmanını tamamladığında\nburada görünecek.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.inter13w500.copyWith(
+                fontWeight: FontWeight.w400,
+                color: Colors.white.withValues(alpha: 0.2),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════
-  // GEÇMİŞ ANTRENMAN KARTI
+  // YARDIMCI FONKSİYONLAR
   // ═══════════════════════════════════════════════════
-
-  Widget _buildHistoryCard(Map<String, dynamic> entry, int index) {
-    final workout = entry['workout'] as WorkoutSessionModel;
-    final date = entry['date'] as DateTime;
-    final elapsed = entry['elapsed'] as Duration;
-    final source = entry['source'] as String? ?? '';
-
-    // Arka plan görseli — sıralı döngü
-    final bgImages = [
-      'assets/images/bg1.jpg',
-      'assets/images/bg2.jpg',
-      'assets/images/bg3.jpg'
-    ];
-    final bgImage =
-        (workout.imageAsset != null && workout.imageAsset!.isNotEmpty)
-            ? workout.imageAsset!
-            : bgImages[index % bgImages.length];
-
-    // Tarih formatı: "15 Nisan Salı • 42 Dk"
-    final subtitle = _formatHistorySubtitle(date, elapsed, source);
-
-    // Egzersiz sayısı
-    final exerciseCount = workout.exercises.length;
-
-    return WorkoutRoutineCard(
-      title: workout.title,
-      backgroundImage: bgImage,
-      durationMinutes: workout.estimatedMinutes,
-      difficulty: workout.difficulty,
-      exerciseCount: exerciseCount > 0 ? exerciseCount : null,
-      typeLabel: source.isNotEmpty ? source.toUpperCase() : 'ANTRENMAN',
-      typeIcon: _sourceIcon(source),
-      isFavorited: false,
-      showFavoriteButton: false,
-      subtitle: subtitle,
-      onTap: () {
-        // Tüm egzersiz ID'lerini "tamamlanmış" olarak işaretle
-        final completedIds =
-            workout.exercises.map((ews) => ews.exercise.id).toSet();
-
-        final summaryData = WorkoutSummaryData(
-          workout: workout,
-          elapsed: elapsed,
-          completedExerciseIds: completedIds,
-          exerciseData: const {},
-          isFromHistory: true,
-        );
-        context.push(AppRoutes.workoutSummary, extra: summaryData);
-      },
-    );
-  }
-
-  // ═══════════════════════════════════════════════════
-  // YARDIMCI FONKSIYONLAR
-  // ═══════════════════════════════════════════════════
-
-  /// Tarih + süre formatı: "15 Nisan Salı • 42 Dk"
-  String _formatHistorySubtitle(
-      DateTime date, Duration elapsed, String source) {
-    const dayNames = [
-      'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe',
-      'Cuma', 'Cumartesi', 'Pazar'
-    ];
-    const monthNames = [
-      'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-      'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
-    ];
-
-    final dayName = dayNames[date.weekday - 1];
-    final monthName = monthNames[date.month - 1];
-    final elapsedMin = elapsed.inMinutes;
-
-    return '${date.day} $monthName $dayName • $elapsedMin Dk';
-  }
 
   /// Kısa tarih formatı: "15.04.2026"
   String _formatShortDate(DateTime d) {
     return '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
   }
 
+  /// Kalori formatı: "1.2K" veya "350"
+  String _formatCalories(int cal) {
+    if (cal >= 1000) {
+      return '${(cal / 1000).toStringAsFixed(1)}K';
+    }
+    return '$cal';
+  }
 
+  // ═══════════════════════════════════════════════════
+  // NAVİGASYON — ActivityLogEntry → Summary Screen
+  // ═══════════════════════════════════════════════════
 
-  /// Antrenman kaynağına göre ikon
-  IconData _sourceIcon(String source) {
-    switch (source) {
-      case 'Kendi Rutinim':
-        return Icons.person_rounded;
-      case 'Serbest Antrenman':
-        return Icons.flash_on_rounded;
-      case 'Eğitmen Programı':
-        return Icons.school_rounded;
-      default:
-        return Icons.fitness_center_rounded;
+  /// Aktivite günlüğü kaydını ilgili özet ekranına yönlendirir.
+  void _navigateToSummary(ActivityLogEntry entry) {
+    try {
+      // Timer tipi antrenmanlar → TimerSummaryScreen'e yönlendir
+      if (entry.isTimer) {
+        final summaryData = TimerSummaryData.fromActivityLog(entry);
+        context.push(AppRoutes.timerSummary, extra: summaryData);
+        return;
+      }
+
+      // ── Egzersizleri parse et ──
+      final exerciseList = <ExerciseWithSets>[];
+      final exerciseDataMap = <String, ExerciseEntryResult>{};
+      final completedIds = <String>{};
+      final skippedIds = <String>{};
+
+      for (final raw in entry.detailLogs) {
+        if (raw is! Map<String, dynamic>) continue;
+        final exData = raw;
+        final exerciseMap = exData['exercise'];
+        if (exerciseMap is! Map<String, dynamic>) continue;
+        final exerciseId = exerciseMap['id']?.toString() ?? '';
+        final setsRaw = exData['sets'];
+        final sets = setsRaw is List ? setsRaw : <dynamic>[];
+        final isSkipped = exData['is_skipped'] == true;
+
+        if (exerciseId.isEmpty) continue;
+
+        // ExerciseModel oluştur
+        final exercise = ExerciseModel.fromJson(exerciseMap);
+
+        // WorkoutSetModel listesi oluştur
+        final setModels = <WorkoutSetModel>[];
+        for (int si = 0; si < sets.length; si++) {
+          if (sets[si] is! Map<String, dynamic>) continue;
+          final sm = sets[si] as Map<String, dynamic>;
+          setModels.add(WorkoutSetModel(
+            id: '${exerciseId}_s$si',
+            setNumber: si + 1,
+            reps: sm['reps'] is int ? sm['reps'] as int : (sm['reps'] as num?)?.toInt(),
+            weight: (sm['weight'] as num?)?.toDouble(),
+            isCompleted: !isSkipped,
+          ));
+        }
+
+        exerciseList.add(ExerciseWithSets(
+          exercise: exercise,
+          sets: setModels,
+        ));
+
+        // Atlanan egzersizleri ayrı set'e ekle
+        if (isSkipped) {
+          skippedIds.add(exerciseId);
+        } else {
+          completedIds.add(exerciseId);
+
+          // exercise_results'tan tip bilgisini oku (DB izolasyonu)
+          final exerciseResults = entry.detailData;
+          final resultEntry = exerciseResults[exerciseId] as Map<String, dynamic>?;
+          final typeIndex = resultEntry?['type'] as int? ?? 0;
+          final entryType = ExerciseInputType.values[typeIndex.clamp(0, ExerciseInputType.values.length - 1)];
+
+          // ExerciseEntryResult oluştur — tip-aware (duration/distance için weight=0)
+          if (entryType == ExerciseInputType.reps) {
+            final totalReps = setModels.fold<int>(0, (sum, s) => sum + (s.reps ?? 0));
+            final avgWeight = setModels.isNotEmpty
+                ? setModels.fold<double>(0, (sum, s) => sum + (s.weight ?? 0)) / setModels.length
+                : 0.0;
+            exerciseDataMap[exerciseId] = ExerciseEntryResult(
+              type: ExerciseInputType.reps,
+              sets: setModels.length,
+              primaryValue: setModels.isNotEmpty ? (totalReps / setModels.length).round() : 0,
+              weight: avgWeight,
+            );
+          } else {
+            // Duration/Distance — ağırlık gösterilmez
+            final primaryVal = resultEntry?['primary_value'] as int? ?? 0;
+            final savedSets = resultEntry?['sets'] as int? ?? setModels.length;
+            exerciseDataMap[exerciseId] = ExerciseEntryResult(
+              type: entryType,
+              sets: savedSets,
+              primaryValue: primaryVal,
+              weight: 0,
+            );
+          }
+        }
+      }
+
+      // ── RPE parse et ──
+      RpeLevel? savedRpe;
+      final rpeKey = entry.rpeLevel;
+      if (rpeKey != null) {
+        savedRpe = RpeLevel.values.where((r) => r.key == rpeKey).firstOrNull;
+      }
+
+      // ── Kalori ve Nabız ──
+      final savedCalories = entry.estimatedCalories;
+      final savedHeartRate = entry.heartRateAvg;
+
+      // ── WorkoutSessionModel oluştur ──
+      final workout = WorkoutSessionModel(
+        id: entry.id,
+        title: entry.displayName,
+        subtitle: entry.workoutNotes,
+        totalVolume: entry.totalVolume,
+        difficulty: entry.difficulty ?? 'Orta Seviye',
+        exercises: exerciseList,
+      );
+
+      // ── WorkoutSummaryData oluştur ──
+      final summaryData = WorkoutSummaryData(
+        workout: workout,
+        elapsed: entry.totalDuration,
+        completedExerciseIds: completedIds,
+        exerciseData: exerciseDataMap,
+        isFromHistory: true,
+        skippedExerciseIds: skippedIds,
+        savedRpe: savedRpe,
+        savedCalories: savedCalories > 0 ? savedCalories : null,
+        savedHeartRate: savedHeartRate,
+        completedAt: entry.completedAt,
+      );
+
+      context.push(AppRoutes.workoutSummary, extra: summaryData);
+    } catch (e, st) {
+      debugPrint('❌ Navigate to summary error [${entry.id}]: $e\n$st');
+      // Crash yerine kullanıcıya SnackBar göster
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Bu antrenman detayı açılamıyor.',
+              style: AppTextStyles.inter14w400,
+            ),
+            backgroundColor: const Color(0xFFE53935),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
     }
   }
+}
+
+/// Filtre chip veri sınıfı.
+class _FilterChipData {
+  final String label;
+  final String? type;
+  final Color color;
+  const _FilterChipData(
+      {required this.label, required this.type, required this.color});
 }

@@ -14,6 +14,7 @@ import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/exercise_model.dart';
 import '../../domain/models/muscle_mapper.dart';
+import '../screens/exercise_detail_screen.dart';
 
 /// Egzersiz seçim modalı.
 ///
@@ -41,6 +42,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
   String _searchQuery = '';
   String? _selectedMuscle;
   String? _selectedEquipment;
+  bool _isFavoritesActive = false;
 
   // ── Filtre seçenekleri (evrensel İngilizce key'ler) ──
   static const List<String> _muscleFilterKeys = [
@@ -48,9 +50,17 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
     'pectorals',
     'lats',
     'quadriceps',
+    'hamstrings',
+    'glutes',
+    'calves',
     'delts',
     'biceps',
+    'triceps',
+    'forearms',
     'abs',
+    'traps',
+    'adductors',
+    'abductors',
   ];
 
   /// Türkçe gösterim için
@@ -58,20 +68,36 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
     'Tümü': 'Tümü',
     'pectorals': 'Göğüs',
     'lats': 'Sırt',
-    'quadriceps': 'Bacak',
+    'quadriceps': 'Ön Bacak',
+    'hamstrings': 'Arka Bacak',
+    'glutes': 'Kalça',
+    'calves': 'Baldır',
     'delts': 'Omuz',
-    'biceps': 'Kol',
-    'abs': 'Core',
+    'biceps': 'Biceps',
+    'triceps': 'Triceps',
+    'forearms': 'Ön Kol',
+    'abs': 'Karın',
+    'traps': 'Trapez',
+    'adductors': 'İç Bacak',
+    'abductors': 'Dış Bacak',
   };
 
   /// Her filtre key'inin kapsadığı target değerleri
   static const Map<String, List<String>> _muscleTargetMapping = {
-    'pectorals': ['pectorals', 'chest'],
-    'lats': ['lats', 'back'],
-    'quadriceps': ['quadriceps', 'glutes', 'hamstrings', 'calves', 'adductors'],
+    'pectorals': ['pectorals', 'chest', 'upper_chest', 'lower_chest'],
+    'lats': ['lats', 'back', 'upper_back', 'lower_back', 'rhomboids'],
+    'quadriceps': ['quadriceps', 'quads'],
+    'hamstrings': ['hamstrings'],
+    'glutes': ['glutes', 'hip_flexors'],
+    'calves': ['calves'],
     'delts': ['delts', 'shoulders', 'front_delts', 'side_delts', 'rear_delts'],
-    'biceps': ['biceps', 'triceps', 'forearms', 'brachialis'],
-    'abs': ['abs', 'core', 'obliques'],
+    'biceps': ['biceps'],
+    'triceps': ['triceps'],
+    'forearms': ['forearms', 'brachialis'],
+    'abs': ['abs', 'core', 'obliques', 'transverse_abs', 'serratus_anterior'],
+    'traps': ['traps'],
+    'adductors': ['adductors'],
+    'abductors': ['abductors'],
   };
 
   static const List<String> _equipmentFilters = [
@@ -83,8 +109,11 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
     'body weight',
   ];
 
-  List<ExerciseModel> get _filteredExercises {
-    final catalog = ref.read(exerciseCatalogProvider).valueOrNull ?? [];
+  /// Katalog provider'ının güncel AsyncValue'su — build'de watch edilir.
+  AsyncValue<List<ExerciseModel>> get _catalogAsync =>
+      ref.watch(exerciseCatalogProvider);
+
+  List<ExerciseModel> _applyFilters(List<ExerciseModel> catalog) {
     return catalog.where((e) {
       // Arama filtresi
       if (_searchQuery.isNotEmpty &&
@@ -92,7 +121,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
           !MuscleMapper.getLocalizedName(e.target).toLowerCase().contains(_searchQuery.toLowerCase())) {
         return false;
       }
-      // Kas grubu filtresi
+      // Kas grubu filtresi (sadece birincil hedef kas kontrolü)
       if (_selectedMuscle != null &&
           _selectedMuscle != 'Tümü') {
         final targets = _muscleTargetMapping[_selectedMuscle];
@@ -106,6 +135,11 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
           _selectedEquipment != 'Tümü' &&
           e.equipment.toLowerCase() != _selectedEquipment!.toLowerCase()) {
         return false;
+      }
+      // Favoriler filtresi
+      if (_isFavoritesActive) {
+        final favIds = ref.read(favoriteExerciseIdsProvider).valueOrNull ?? {};
+        if (!favIds.contains(e.id)) return false;
       }
       return true;
     }).toList();
@@ -136,7 +170,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.3),
+                color: AppColors.primary.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -167,7 +201,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
                     ),
                     child: Icon(
                       Icons.close_rounded,
-                      color: AppColors.primary.withOpacity(0.6),
+                      color: AppColors.primary.withValues(alpha: 0.6),
                       size: 20,
                     ),
                   ),
@@ -204,9 +238,12 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
                   label: 'Ekipman',
                   options: _equipmentFilters,
                   selected: _selectedEquipment,
+                  displayName: (k) => k.toTitleCase,
                   onSelected: (val) =>
                       setState(() => _selectedEquipment = val),
                 ),
+                const SizedBox(width: 10),
+                _buildFavoritesToggle(),
               ],
             ),
           ),
@@ -214,20 +251,42 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
 
           // ── Egzersiz Listesi ──
           Expanded(
-            child: _filteredExercises.isEmpty
-                ? _buildEmptySearch()
-                : ListView.separated(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, bottomPadding + 20),
-                    itemCount: _filteredExercises.length,
-                    separatorBuilder: (_, __) => Divider(
-                      color: AppColors.primary.withOpacity(0.08),
-                      height: 1,
-                    ),
-                    itemBuilder: (context, index) {
-                      return _buildExerciseRow(_filteredExercises[index]);
-                    },
+            child: _catalogAsync.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              error: (error, _) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline_rounded,
+                        color: Colors.white.withValues(alpha: 0.4), size: 32),
+                    const SizedBox(height: 8),
+                    Text('Egzersizler yüklenemedi',
+                        style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            fontSize: 14)),
+                  ],
+                ),
+              ),
+              data: (catalog) {
+                final filtered = _applyFilters(catalog);
+                if (filtered.isEmpty) return _buildEmptySearch();
+                return ListView.separated(
+                  physics: const BouncingScrollPhysics(),
+                  padding:
+                      EdgeInsets.fromLTRB(20, 0, 20, bottomPadding + 20),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => Divider(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    height: 1,
                   ),
+                  itemBuilder: (context, index) {
+                    return _buildExerciseRow(filtered[index]);
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -253,12 +312,12 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
         decoration: InputDecoration(
           hintText: 'Egzersiz ara...',
           hintStyle: GoogleFonts.inter(
-            color: AppColors.primary.withOpacity(0.35),
+            color: AppColors.primary.withValues(alpha: 0.35),
             fontSize: 15,
           ),
           prefixIcon: Icon(
             Icons.search_rounded,
-            color: AppColors.primary.withOpacity(0.4),
+            color: AppColors.primary.withValues(alpha: 0.4),
             size: 22,
           ),
           suffixIcon: _searchQuery.isNotEmpty
@@ -269,7 +328,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
                   },
                   child: Icon(
                     Icons.clear_rounded,
-                    color: AppColors.primary.withOpacity(0.4),
+                    color: AppColors.primary.withValues(alpha: 0.4),
                     size: 20,
                   ),
                 )
@@ -310,13 +369,13 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isActive
-              ? AppColors.primary.withOpacity(0.15)
+              ? AppColors.primary.withValues(alpha: 0.15)
               : AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isActive
-                ? AppColors.primary.withOpacity(0.4)
-                : AppColors.primary.withOpacity(0.1),
+                ? AppColors.primary.withValues(alpha: 0.4)
+                : AppColors.primary.withValues(alpha: 0.1),
             width: 1,
           ),
         ),
@@ -330,7 +389,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
                 fontWeight: FontWeight.w500,
                 color: isActive
                     ? Colors.white
-                    : AppColors.primary.withOpacity(0.6),
+                    : AppColors.primary.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(width: 4),
@@ -339,7 +398,7 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
               size: 18,
               color: isActive
                   ? Colors.white
-                  : AppColors.primary.withOpacity(0.4),
+                  : AppColors.primary.withValues(alpha: 0.4),
             ),
           ],
         ),
@@ -356,55 +415,122 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
   }) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surfaceHighest,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Tutamaç
-            Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 16),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.7,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Tutamaç
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 16),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+              Text(
+                label,
+                style: GoogleFonts.outfit(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            ...options.map((option) {
-              final isSelected = option == selected;
-              return ListTile(
-                title: Text(
-                  displayName != null ? displayName(option) : option,
-                  style: GoogleFonts.inter(
-                    color: isSelected ? Colors.white : AppColors.primary,
-                    fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.w400,
+              const SizedBox(height: 16),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ...options.map((option) {
+                        final isSelected = option == selected;
+                        return ListTile(
+                          title: Text(
+                            displayName != null ? displayName(option) : option,
+                            style: GoogleFonts.inter(
+                              color: isSelected ? Colors.white : AppColors.primary,
+                              fontWeight:
+                                  isSelected ? FontWeight.w600 : FontWeight.w400,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? const Icon(Icons.check_rounded,
+                                  color: AppColors.primary, size: 20)
+                              : null,
+                          onTap: () {
+                            onSelected(option);
+                            Navigator.of(ctx).pop();
+                          },
+                        );
+                      }),
+                      const SizedBox(height: 16),
+                    ],
                   ),
                 ),
-                trailing: isSelected
-                    ? const Icon(Icons.check_rounded,
-                        color: AppColors.primary, size: 20)
-                    : null,
-                onTap: () {
-                  onSelected(option);
-                  Navigator.of(ctx).pop();
-                },
-              );
-            }),
-            const SizedBox(height: 16),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════
+  // FAVORİLER TOGGLE BUTONU
+  // ═══════════════════════════════════════════════════
+
+  Widget _buildFavoritesToggle() {
+    return GestureDetector(
+      onTap: () => setState(() => _isFavoritesActive = !_isFavoritesActive),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: _isFavoritesActive
+              ? Colors.red.withValues(alpha: 0.15)
+              : AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: _isFavoritesActive
+                ? Colors.red.withValues(alpha: 0.5)
+                : AppColors.primary.withValues(alpha: 0.1),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _isFavoritesActive
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              size: 16,
+              color: _isFavoritesActive
+                  ? Colors.red
+                  : AppColors.primary.withValues(alpha: 0.5),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Favoriler',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: _isFavoritesActive
+                    ? Colors.white
+                    : AppColors.primary.withValues(alpha: 0.6),
+              ),
+            ),
           ],
         ),
       ),
@@ -464,24 +590,51 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${MuscleMapper.getLocalizedName(exercise.target)} • ${exercise.equipment}',
+                  '${MuscleMapper.getLocalizedName(exercise.target)} • ${exercise.equipment.toTitleCase}',
                   style: GoogleFonts.inter(
                     fontSize: 12,
-                    color: AppColors.primary.withOpacity(0.5),
+                    color: AppColors.primary.withValues(alpha: 0.5),
                   ),
                 ),
               ],
             ),
           ),
 
-          // ── Sağ: + Ekle butonu ──
+          // ── Sağ: Info + Ekle butonları ──
+          GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ExerciseDetailScreen(
+                    exerciseId: exercise.id,
+                    initialExercise: exercise,
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.info_outline_rounded,
+                color: AppColors.primary.withValues(alpha: 0.5),
+                size: 20,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // ── + Ekle butonu ──
           GestureDetector(
             onTap: () => Navigator.of(context).pop(exercise),
             child: Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
+                color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
@@ -508,14 +661,14 @@ class _ExerciseSelectionSheetState extends ConsumerState<_ExerciseSelectionSheet
           Icon(
             Icons.search_off_rounded,
             size: 48,
-            color: AppColors.primary.withOpacity(0.25),
+            color: AppColors.primary.withValues(alpha: 0.25),
           ),
           const SizedBox(height: 12),
           Text(
             'Sonuç bulunamadı',
             style: GoogleFonts.inter(
               fontSize: 15,
-              color: AppColors.primary.withOpacity(0.4),
+              color: AppColors.primary.withValues(alpha: 0.4),
             ),
           ),
         ],

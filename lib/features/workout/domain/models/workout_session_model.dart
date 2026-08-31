@@ -172,7 +172,7 @@ class WorkoutSessionModel extends Equatable {
     return WorkoutSessionModel(
       id: json['id']?.toString() ?? '',
       title: json['title'] as String? ?? '',
-      subtitle: json['subtitle'] as String?,
+      subtitle: json['subtitle'] as String? ?? json['workout_notes'] as String?,
       imageAsset: json['image_asset'] as String?,
       startTime: json['start_time'] != null
           ? DateTime.parse(json['start_time'] as String)

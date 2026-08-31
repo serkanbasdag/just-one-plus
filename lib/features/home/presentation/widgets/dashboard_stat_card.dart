@@ -47,7 +47,7 @@ class DashboardStatCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.white.withOpacity(0.03),
+              color: Colors.white.withValues(alpha: 0.03),
               blurRadius: 16,
               spreadRadius: 1,
               offset: const Offset(0, 4),
@@ -70,7 +70,7 @@ class DashboardStatCard extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -80,7 +80,7 @@ class DashboardStatCard extends StatelessWidget {
                     onTap: onInfoTap,
                     child: Icon(
                       Icons.info_outline_rounded,
-                      color: AppColors.primary.withOpacity(0.3),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       size: 16,
                     ),
                   ),
@@ -93,7 +93,7 @@ class DashboardStatCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Icon(icon, color: Colors.white.withOpacity(0.45), size: 22),
+                Icon(icon, color: Colors.white.withValues(alpha: 0.45), size: 22),
                 const SizedBox(width: 6),
                 Text(
                   value,
@@ -159,7 +159,7 @@ void showStatInfoModal(
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
+                color: Colors.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -195,7 +195,7 @@ void showStatInfoModal(
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: AppColors.primary.withOpacity(0.6),
+                color: AppColors.primary.withValues(alpha: 0.6),
                 height: 1.6,
               ),
             ),

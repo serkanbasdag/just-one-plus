@@ -14,6 +14,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../services/water_service.dart';
+import '../../../home/presentation/providers/daily_metrics_provider.dart';
+import '../../../league/data/repositories/league_repository.dart';
 
 class WaterScreen extends ConsumerStatefulWidget {
   const WaterScreen({super.key});
@@ -122,29 +124,112 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
     // Pulse efekti
     _pulseController.forward().then((_) => _pulseController.reverse());
 
-    final service = ref.read(waterServiceProvider);
+    // ── 1) Mevcut state'i yedekle (rollback için) ──
+    final oldData = _waterData;
     final oldProgress = _waterData.progress;
-    final success = await service.addWater(amount, label: label);
-    if (!success || !mounted) return;
 
-    final data = await service.getWaterData();
+    // ── 2) Optimistic UI: Hemen güncelle ──
+    final optimisticEntry = WaterEntry(
+      id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
+      amount: amount,
+      time: DateTime.now(),
+      label: label,
+    );
+
+    final optimisticData = WaterData(
+      dailyTarget: _waterData.dailyTarget,
+      totalConsumed: _waterData.totalConsumed + amount,
+      entries: [optimisticEntry, ..._waterData.entries],
+    );
+
+    setState(() => _waterData = optimisticData);
+    _animateRingTo(oldProgress, optimisticData.progress);
+
+    // ── 3) Backend isteği (arka planda) ──
+    final service = ref.read(waterServiceProvider);
+    final success = await service.addWater(amount, label: label);
+
     if (!mounted) return;
-    setState(() => _waterData = data);
-    _animateRingTo(oldProgress, data.progress);
+
+    if (success) {
+      // Backend başarılı — gerçek veriyi çek (entries gerçek ID'lerle güncellensin)
+      final freshData = await service.getWaterData();
+      if (!mounted) return;
+      final currentProgress = _waterData.progress;
+      setState(() => _waterData = freshData);
+      _animateRingTo(currentProgress, freshData.progress);
+
+      // Ana sayfa activity ring senkronizasyonu
+      ref.invalidate(weeklyMetricsProvider);
+    } else {
+      // Backend başarısız — rollback
+      setState(() => _waterData = oldData);
+      _animateRingTo(optimisticData.progress, oldData.progress);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Su ekleme başarısız oldu'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _deleteEntry(String id) async {
     HapticFeedback.lightImpact();
 
-    final service = ref.read(waterServiceProvider);
+    // ── 1) Mevcut state'i yedekle (rollback için) ──
+    final oldData = _waterData;
     final oldProgress = _waterData.progress;
-    final success = await service.deleteWater(id);
-    if (!success || !mounted) return;
 
-    final data = await service.getWaterData();
+    // ── 2) Optimistic UI: Hemen güncelle ──
+    final deletedEntry = _waterData.entries.firstWhere(
+      (e) => e.id == id,
+      orElse: () => _waterData.entries.first,
+    );
+
+    final optimisticData = WaterData(
+      dailyTarget: _waterData.dailyTarget,
+      totalConsumed: (_waterData.totalConsumed - deletedEntry.amount).clamp(0, 999999),
+      entries: _waterData.entries.where((e) => e.id != id).toList(),
+    );
+
+    setState(() => _waterData = optimisticData);
+    _animateRingTo(oldProgress, optimisticData.progress);
+
+    // ── 3) Backend isteği (arka planda) ──
+    final service = ref.read(waterServiceProvider);
+    final success = await service.deleteWater(id);
+
     if (!mounted) return;
-    setState(() => _waterData = data);
-    _animateRingTo(oldProgress, data.progress);
+
+    if (success) {
+      // Backend başarılı — gerçek veriyi çek
+      final freshData = await service.getWaterData();
+      if (!mounted) return;
+      final currentProgress = _waterData.progress;
+      setState(() => _waterData = freshData);
+      _animateRingTo(currentProgress, freshData.progress);
+
+      // Ana sayfa activity ring senkronizasyonu
+      ref.invalidate(weeklyMetricsProvider);
+      // Lig/gamification senkronizasyonu
+      ref.invalidate(leagueStatusProvider);
+      ref.invalidate(weeklyScoreProvider);
+    } else {
+      // Backend başarısız — rollback
+      setState(() => _waterData = oldData);
+      _animateRingTo(optimisticData.progress, oldData.progress);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Su kaydı silinemedi'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _showTargetDialog() async {
@@ -167,6 +252,9 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
       if (!mounted) return;
       setState(() => _waterData = data);
       _animateRingTo(oldProgress, data.progress);
+
+      // Ana sayfa activity ring senkronizasyonu
+      ref.invalidate(weeklyMetricsProvider);
     }
   }
 
@@ -336,7 +424,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
                       style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: const Color(0xFF00E5FF).withOpacity(0.7),
+                        color: const Color(0xFF00E5FF).withValues(alpha: 0.7),
                         letterSpacing: 2,
                       ),
                     ),
@@ -412,20 +500,20 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
       child: InkWell(
         onTap: () => _addWater(item.amount, item.label),
         borderRadius: BorderRadius.circular(16),
-        splashColor: const Color(0xFF00E5FF).withOpacity(0.1),
-        highlightColor: const Color(0xFF00E5FF).withOpacity(0.05),
+        splashColor: const Color(0xFF00E5FF).withValues(alpha: 0.1),
+        highlightColor: const Color(0xFF00E5FF).withValues(alpha: 0.05),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: const Color(0xFF00E5FF).withOpacity(0.12),
+              color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF00E5FF).withOpacity(0.04),
+                color: const Color(0xFF00E5FF).withValues(alpha: 0.04),
                 blurRadius: 20,
                 offset: const Offset(0, 4),
               ),
@@ -439,7 +527,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00E5FF).withOpacity(0.08),
+                  color: const Color(0xFF00E5FF).withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -467,7 +555,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFF00E5FF).withOpacity(0.7),
+                  color: const Color(0xFF00E5FF).withValues(alpha: 0.7),
                 ),
               ),
             ],
@@ -575,7 +663,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: const Color(0xFF00E5FF).withOpacity(0.06),
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.06),
             width: 1,
           ),
         ),
@@ -586,7 +674,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: const Color(0xFF00E5FF).withOpacity(0.08),
+              color: const Color(0xFF00E5FF).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
@@ -613,7 +701,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen>
           trailing: IconButton(
             icon: Icon(
               Icons.delete_outline_rounded,
-              color: AppColors.error.withOpacity(0.6),
+              color: AppColors.error.withValues(alpha: 0.6),
               size: 20,
             ),
             onPressed: () => _deleteEntry(entry.id),
@@ -645,7 +733,7 @@ class _NeonRingPainter extends CustomPainter {
 
     // ── Arka plan halkası (koyu) ──
     final bgPaint = Paint()
-      ..color = const Color(0xFF1A2A3A).withOpacity(0.3)
+      ..color = const Color(0xFF1A2A3A).withValues(alpha: 0.3)
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -755,7 +843,7 @@ class _TargetDialog extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: const Color(0xFF00E5FF).withOpacity(0.1),
+                color: const Color(0xFF00E5FF).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -810,13 +898,13 @@ class _TargetDialog extends StatelessWidget {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide(
-                    color: const Color(0xFF00E5FF).withOpacity(0.2),
+                    color: const Color(0xFF00E5FF).withValues(alpha: 0.2),
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide(
-                    color: const Color(0xFF00E5FF).withOpacity(0.15),
+                    color: const Color(0xFF00E5FF).withValues(alpha: 0.15),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -849,9 +937,9 @@ class _TargetDialog extends StatelessWidget {
                         color: const Color(0xFF00E5FF),
                       ),
                     ),
-                    backgroundColor: const Color(0xFF00E5FF).withOpacity(0.08),
+                    backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.08),
                     side: BorderSide(
-                      color: const Color(0xFF00E5FF).withOpacity(0.2),
+                      color: const Color(0xFF00E5FF).withValues(alpha: 0.2),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),

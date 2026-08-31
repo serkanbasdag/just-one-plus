@@ -4,21 +4,24 @@
 // tree-structured summary, vocal coaching.
 // ─────────────────────────────────────────────────────
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/theme/app_text_styles.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/router.dart';
 import '../../domain/models/timer_mode.dart';
 import '../../domain/models/timer_config.dart';
 import '../../domain/models/timer_step.dart';
-import '../../domain/models/round_log.dart';
+import '../../domain/models/timer_summary_data.dart';
 import '../providers/timer_engine_provider.dart';
 import '../services/timer_audio_service.dart';
-import '../../data/repositories/timer_history_repository.dart';
+import '../../../../core/services/workout_draft_service.dart';
 
 class ActiveTimerScreen extends ConsumerStatefulWidget {
   final TimerConfig config;
@@ -32,6 +35,12 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
   late final AnimationController _pulseCtrl;
   late final Animation<double> _pulseAnim;
   final _audio = TimerAudioService.instance;
+
+
+  // ── Auto-Save Draft ──
+  Timer? _autoSaveTimer;
+  final _draftService = WorkoutDraftService();
+  bool _navigatedToSummary = false;
 
   static const _restColor = Color(0xFF7A7A7A);
   static const _prepareColor = Color(0xFFFFC107);
@@ -50,14 +59,53 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(timerEngineProvider(widget.config).notifier).start();
     });
+    // ── Auto-Save: 30sn periyodik draft kayıt ──
+    _autoSaveTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _saveDraft(),
+    );
   }
 
   @override
   void dispose() {
+    _autoSaveTimer?.cancel();
     _pulseCtrl.dispose();
     WakelockPlus.disable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  // ── Auto-Save Helper ──
+  Future<void> _saveDraft() async {
+    try {
+      if (!mounted) return;
+      final engineState = ref.read(timerEngineProvider(widget.config));
+      if (engineState.status == EngineStatus.finished) return;
+
+      final configJson = <String, dynamic>{
+        'mode': widget.config.mode.index,
+        'blocks': widget.config.blocks.map((b) => {
+          'workDurationMs': b.workDuration.inMilliseconds,
+          'restDurationMs': b.restDuration.inMilliseconds,
+          'rounds': b.rounds,
+        }).toList(),
+        'restBetweenBlocksMs': widget.config.restBetweenBlocks.inMilliseconds,
+        'isDeathBy': widget.config.isDeathBy,
+        if (widget.config.intervalSignal != null)
+          'intervalSignalMs': widget.config.intervalSignal!.inMilliseconds,
+      };
+
+      await _draftService.saveTimerDraft(
+        timerMode: widget.config.mode.name,
+        displayName: widget.config.mode.label,
+        elapsedSeconds: engineState.totalElapsed.inSeconds,
+        configJson: configJson,
+        roundCounter: engineState.roundCounter,
+        currentStepIndex: engineState.currentStepIndex,
+      );
+    } catch (e) {
+      debugPrint('⚠️ [AutoSave] Timer draft save error (swallowed): $e');
+    }
   }
 
   Color _stepColor(StepType? t, Color accent) => switch (t) {
@@ -84,12 +132,6 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
-  String _fmtSplit(Duration d) {
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    return m > 0 ? '${m}dk ${s}sn' : '${s}sn';
-  }
-
   bool get _hasRoundCounter =>
       widget.config.mode == TimerMode.amrap ||
       widget.config.mode == TimerMode.forTime;
@@ -103,6 +145,16 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
     final sc = _stepColor(step?.type, accent);
     final isPrepare = step?.type == StepType.prepare;
 
+    // ── Timer bittiğinde Summary ekranına yönlendir ──
+    if (es.status == EngineStatus.finished && !_navigatedToSummary) {
+      _navigatedToSummary = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final summaryData = TimerSummaryData.fromEngineState(es);
+        context.pushReplacement(AppRoutes.timerSummary, extra: summaryData);
+      });
+    }
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (d, _) { if (!d) _exitDialog(notifier); },
@@ -113,7 +165,8 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
             _topBar(es, sc, notifier),
             Expanded(child: Center(
               child: es.status == EngineStatus.finished
-                  ? _finishedView(es) : _clockSection(es, sc, notifier),
+                  ? _buildTransitionPlaceholder(accent)
+                  : _clockSection(es, sc, notifier),
             )),
             // Phase-specific: hide controls during prepare
             AnimatedOpacity(
@@ -145,18 +198,16 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
       child: Row(children: [
         IconButton(
           onPressed: () => _exitDialog(n),
-          icon: Icon(Icons.close_rounded, color: Colors.white.withOpacity(0.5), size: 28),
+          icon: Icon(Icons.close_rounded, color: Colors.white.withValues(alpha: 0.5), size: 28),
         ),
         const Spacer(),
         Column(children: [
-          Text(widget.config.mode.label, style: GoogleFonts.outfit(
-            fontSize: 14, fontWeight: FontWeight.w700,
-            color: sc.withOpacity(0.8), letterSpacing: 2.0,
+          Text(widget.config.mode.label, style: AppTextStyles.outfit14w700.copyWith(
+            color: sc.withValues(alpha: 0.8),
           )),
           if (step != null && step.type != StepType.finish)
-            Text(step.label, style: GoogleFonts.inter(
-              fontSize: 12, fontWeight: FontWeight.w500,
-              color: Colors.white.withOpacity(0.4),
+            Text(step.label, style: AppTextStyles.inter12w500.copyWith(
+              color: Colors.white.withValues(alpha: 0.4),
             )),
         ]),
         const Spacer(),
@@ -165,19 +216,19 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
             onTap: () => setState(() => _audio.isMuted = !_audio.isMuted),
             child: Icon(
               _audio.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-              color: Colors.white.withOpacity(0.3), size: 20,
+              color: Colors.white.withValues(alpha: 0.3), size: 20,
             ),
           ),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.06),
+              color: Colors.white.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text(_fmt(es.totalElapsed), style: GoogleFonts.outfit(
-              fontSize: 13, fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.4),
+            child: Text(_fmt(es.totalElapsed), style: AppTextStyles.outfit13w700.copyWith(
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: 0.4),
             )),
           ),
         ]),
@@ -194,16 +245,15 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
     final timeText = _fmt(isUp ? es.elapsed : es.remaining);
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(_stepLabel(step.type), style: GoogleFonts.outfit(
-        fontSize: 18, fontWeight: FontWeight.w700, color: sc, letterSpacing: 3.0,
+      Text(_stepLabel(step.type), style: AppTextStyles.outfit18w700.copyWith(
+        color: sc,
       )),
 
       // Son tur bilgisi
       if (_hasRoundCounter && es.lastRoundSplit != null) ...[
         const SizedBox(height: 6),
-        Text('Son Tur: ${_fmt(es.lastRoundSplit!)}', style: GoogleFonts.inter(
-          fontSize: 14, fontWeight: FontWeight.w600,
-          color: Colors.white.withOpacity(0.45),
+        Text('Son Tur: ${_fmt(es.lastRoundSplit!)}', style: AppTextStyles.inter14w600.copyWith(
+          color: Colors.white.withValues(alpha: 0.45),
         )),
       ],
 
@@ -214,7 +264,7 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
         return SizedBox(width: 280, height: 280, child: Stack(
           alignment: Alignment.center, children: [
             SizedBox(width: 280, height: 280, child: CircularProgressIndicator(
-              value: 1.0, strokeWidth: 6, color: sc.withOpacity(0.08),
+              value: 1.0, strokeWidth: 6, color: sc.withValues(alpha: 0.08),
               backgroundColor: Colors.transparent,
             )),
             if (!isUp) SizedBox(width: 280, height: 280, child: Transform(
@@ -222,13 +272,13 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
               transform: Matrix4.rotationY(math.pi),
               child: CircularProgressIndicator(
                 value: es.progress, strokeWidth: 6, strokeCap: StrokeCap.round,
-                color: sc.withOpacity(_pulseAnim.value),
+                color: sc.withValues(alpha: _pulseAnim.value),
                 backgroundColor: Colors.transparent,
               ),
             )),
             Container(width: 240, height: 240, decoration: BoxDecoration(
               shape: BoxShape.circle, boxShadow: [BoxShadow(
-                color: sc.withOpacity(0.05 * _pulseAnim.value),
+                color: sc.withValues(alpha: 0.05 * _pulseAnim.value),
                 blurRadius: 60, spreadRadius: 10,
               )],
             )),
@@ -236,16 +286,15 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
           ],
         ));
       }, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (isUp) Icon(Icons.trending_up_rounded, color: sc.withOpacity(0.4), size: 20),
-        Text(timeText, style: GoogleFonts.outfit(
-          fontSize: 72, fontWeight: FontWeight.w800, color: Colors.white,
-          letterSpacing: 2.0, height: 1.0,
+        if (isUp) Icon(Icons.trending_up_rounded, color: sc.withValues(alpha: 0.4), size: 20),
+        Text(timeText, style: AppTextStyles.outfit28w800.copyWith(
+          fontSize: 72, letterSpacing: 2.0, height: 1.0,
         )),
         if (step.roundNumber != null && step.totalRounds != null)
           Padding(padding: const EdgeInsets.only(top: 8), child: Text(
             '${step.roundNumber}/${step.totalRounds}',
-            style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w500,
-              color: Colors.white.withOpacity(0.3)),
+            style: AppTextStyles.inter16w500.copyWith(
+              color: Colors.white.withValues(alpha: 0.3)),
           )),
       ])),
 
@@ -269,14 +318,13 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
         height: count == 0 ? 52 : 44,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(count == 0 ? 26 : 22),
-          color: sc.withOpacity(count == 0 ? 0.1 : 0.15),
-          border: Border.all(color: sc.withOpacity(0.35), width: 1.5),
+          color: sc.withValues(alpha: count == 0 ? 0.1 : 0.15),
+          border: Border.all(color: sc.withValues(alpha: 0.35), width: 1.5),
         ),
         child: Center(
           child: count == 0
               ? Icon(Icons.add_rounded, color: sc, size: 28)
-              : Text('$count', style: GoogleFonts.outfit(
-                  fontSize: 22, fontWeight: FontWeight.w800, color: sc)),
+              : Text('$count', style: AppTextStyles.outfit22w800.copyWith(color: sc)),
         ),
       ),
     );
@@ -292,10 +340,10 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
       padding: const EdgeInsets.fromLTRB(32, 0, 32, 16),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
         _ctrlBtn(Icons.stop_rounded, 'Bitir',
-          Colors.white.withOpacity(0.3), () => _exitDialog(n)),
+          Colors.white.withValues(alpha: 0.3), () => _exitDialog(n)),
         _playPause(isRunning, sc, n),
         _ctrlBtn(Icons.skip_next_rounded, 'Geç',
-          Colors.white.withOpacity(0.3), () => n.skipStep()),
+          Colors.white.withValues(alpha: 0.3), () => n.skipStep()),
       ]),
     );
   }
@@ -305,7 +353,7 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
       onTap: () => running ? n.pause() : n.start(),
       child: Container(width: 76, height: 76, decoration: BoxDecoration(
         shape: BoxShape.circle, color: sc,
-        boxShadow: [BoxShadow(color: sc.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: sc.withValues(alpha: 0.4), blurRadius: 20, offset: const Offset(0, 4))],
       ), child: Icon(running ? Icons.pause_rounded : Icons.play_arrow_rounded,
         color: Colors.white, size: 40)),
     );
@@ -315,217 +363,54 @@ class _ActiveTimerScreenState extends ConsumerState<ActiveTimerScreen>
     return GestureDetector(onTap: onTap, child: Column(
       mainAxisSize: MainAxisSize.min, children: [
         Container(width: 52, height: 52, decoration: BoxDecoration(
-          shape: BoxShape.circle, color: Colors.white.withOpacity(0.06),
+          shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.06),
           border: Border.all(color: c, width: 1),
         ), child: Icon(icon, color: c, size: 26)),
         const SizedBox(height: 6),
-        Text(label, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500, color: c)),
+        Text(label, style: AppTextStyles.inter11w500.copyWith(color: c)),
       ],
     ));
   }
 
-  // ── Finished View ────────────────────────────────────
+  // ── Transition Placeholder (Summary'ye geçerken kısa süre gösterilir) ──
 
-  Widget _finishedView(TimerEngineState es) {
-    final accent = widget.config.mode.accentColor;
-    final logs = es.roundLogs;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      physics: const BouncingScrollPhysics(),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 88, height: 88, decoration: BoxDecoration(
-          shape: BoxShape.circle, color: accent.withOpacity(0.1),
-          border: Border.all(color: accent.withOpacity(0.3), width: 2),
-        ), child: Icon(Icons.check_rounded, size: 44, color: accent)),
-        const SizedBox(height: 16),
-        Text('Tamamlandı!', style: GoogleFonts.outfit(
-          fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 1.5)),
-        const SizedBox(height: 6),
-        Text('Toplam: ${_fmt(es.totalElapsed)}', style: GoogleFonts.inter(
-          fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white.withOpacity(0.5))),
-
-        if (logs.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          _treeSummary(logs, accent, es),
-        ],
-
-        const SizedBox(height: 24),
-        GestureDetector(
-          onTap: () {
-            // Otomatik Supabase kayıt
-            ref.read(timerHistoryRepositoryProvider).saveSession(
-              engineState: es,
-            );
-            Navigator.of(context).pop();
-          },
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(16)),
-            child: Center(child: Text('Kapat', style: GoogleFonts.outfit(
-              fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white))),
-          ),
-        ),
-        const SizedBox(height: 16),
-      ]),
-    );
-  }
-
-  // ── Tree-Structured Summary ──────────────────────────
-
-  Widget _treeSummary(List<RoundLog> logs, Color accent, TimerEngineState es) {
-    // Logları blockLabel'a göre grupla
-    final groups = <String, List<RoundLog>>{};
-    for (final log in logs) {
-      final key = log.blockLabel ?? 'Genel';
-      groups.putIfAbsent(key, () => []);
-      groups[key]!.add(log);
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface, borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
-      child: Column(children: [
-        // Başlık
+  Widget _buildTransitionPlaceholder(Color accent) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          width: 88, height: 88,
           decoration: BoxDecoration(
-            color: accent.withOpacity(0.06),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+            shape: BoxShape.circle,
+            color: accent.withValues(alpha: 0.1),
+            border: Border.all(color: accent.withValues(alpha: 0.3), width: 2),
           ),
-          child: Row(children: [
-            Icon(Icons.analytics_outlined, color: accent, size: 18),
-            const SizedBox(width: 8),
-            Text('Antrenman Özeti', style: GoogleFonts.outfit(
-              fontSize: 15, fontWeight: FontWeight.w700,
-              color: Colors.white.withOpacity(0.8))),
-          ]),
+          child: Icon(Icons.check_rounded, size: 44, color: accent),
         ),
-        // Grup bazlı tree
-        ...groups.entries.map((entry) =>
-          _buildGroup(entry.key, entry.value, accent, groups.length > 1)),
-        // Genel ortalama
-        if (logs.length > 1) ...[
-          const Divider(color: AppColors.divider, height: 1),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(children: [
-              const SizedBox(width: 24),
-              Expanded(child: Text('Ortalama', style: GoogleFonts.inter(
-                fontSize: 13, fontWeight: FontWeight.w700,
-                color: Colors.white.withOpacity(0.5)))),
-              SizedBox(width: 56, child: Text(
-                '${es.averageRoundSeconds.toStringAsFixed(1)}s',
-                textAlign: TextAlign.right, style: GoogleFonts.outfit(
-                  fontSize: 13, fontWeight: FontWeight.w700, color: accent),
-              )),
-              const SizedBox(width: 56),
-            ]),
-          ),
-        ],
-      ]),
-    );
-  }
-
-  Widget _buildGroup(String title, List<RoundLog> logs, Color accent, bool showHeader) {
-    return Column(children: [
-      // Grup başlık (birden fazla grup varsa göster)
-      if (showHeader) ...[
-        const Divider(color: AppColors.divider, height: 1),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          color: accent.withOpacity(0.04),
-          child: Text(title, style: GoogleFonts.outfit(
-            fontSize: 13, fontWeight: FontWeight.w700,
-            color: accent, letterSpacing: 0.5)),
-        ),
+        const SizedBox(height: 16),
+        Text('Tamamlandı!', style: AppTextStyles.outfit28w800),
       ],
-      // Sütun başlıkları
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        color: Colors.white.withOpacity(0.02),
-        child: Row(children: [
-          SizedBox(width: 24, child: Text('#', style: _hdr(), textAlign: TextAlign.center)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Tur', style: _hdr())),
-          SizedBox(width: 56, child: Text('Süre', style: _hdr(), textAlign: TextAlign.right)),
-          SizedBox(width: 56, child: Text('Δ', style: _hdr(), textAlign: TextAlign.right)),
-        ]),
-      ),
-      const Divider(color: AppColors.divider, height: 1),
-      // Satırlar — delta aynı grup içinde hesaplanır
-      ...List.generate(logs.length, (i) {
-        final log = logs[i];
-        final prev = i > 0 ? logs[i - 1] : null;
-        return _logRow(log, prev, accent, i);
-      }),
-    ]);
-  }
-
-  Widget _logRow(RoundLog log, RoundLog? prev, Color accent, int i) {
-    String dt = '';
-    Color dc = Colors.white.withOpacity(0.3);
-    if (prev != null) {
-      final d = (log.splitTime - prev.splitTime).inSeconds;
-      if (d > 0) { dt = '+${d}s'; dc = const Color(0xFFEF5350); }
-      else if (d < 0) { dt = '${d}s'; dc = const Color(0xFF66BB6A); }
-      else { dt = '0s'; }
-    }
-    // Tur numarasını label'dan çıkar (1-based within group)
-    final displayIndex = i + 1;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      color: i.isEven ? Colors.transparent : Colors.white.withOpacity(0.015),
-      child: Row(children: [
-        SizedBox(width: 24, child: Text('$displayIndex', textAlign: TextAlign.center,
-          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600,
-            color: Colors.white.withOpacity(0.4)))),
-        const SizedBox(width: 8),
-        Expanded(child: Row(children: [
-          Flexible(child: Text(log.label, overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500,
-              color: log.wasSkipped ? Colors.white.withOpacity(0.3) : Colors.white.withOpacity(0.7),
-              decoration: log.wasSkipped ? TextDecoration.lineThrough : null))),
-          if (log.wasSkipped) ...[
-            const SizedBox(width: 4),
-            Text('GEÇ', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700,
-              color: const Color(0xFFFFC107))),
-          ],
-        ])),
-        SizedBox(width: 56, child: Text(_fmtSplit(log.splitTime), textAlign: TextAlign.right,
-          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600, color: accent))),
-        SizedBox(width: 56, child: Text(dt, textAlign: TextAlign.right,
-          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700, color: dc))),
-      ]),
     );
   }
 
-  TextStyle _hdr() => GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600,
-    color: Colors.white.withOpacity(0.3), letterSpacing: 0.5);
-
-  // ── Exit Dialog ──────────────────────────────────────
+  // ── Exit Dialog ──────────────────────────────────────────────
 
   void _exitDialog(TimerEngineNotifier n) {
     showDialog(context: context, barrierColor: Colors.black87, builder: (ctx) =>
       AlertDialog(
         backgroundColor: AppColors.surfaceHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Antrenmanı Bitir', style: GoogleFonts.outfit(
-          fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
+        title: Text('Antrenmanı Bitir', style: AppTextStyles.outfit20w700),
         content: Text('Antrenmanı bitirmek istediğinize emin misiniz?',
-          style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w400,
-            color: Colors.white.withOpacity(0.6))),
+          style: AppTextStyles.inter14w400.copyWith(
+            color: Colors.white.withValues(alpha: 0.6))),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('İptal', style: GoogleFonts.inter(fontSize: 14,
-              fontWeight: FontWeight.w600, color: Colors.white.withOpacity(0.5)))),
-          TextButton(onPressed: () { Navigator.of(ctx).pop(); n.finish(); Navigator.of(context).pop(); },
-            child: Text('Bitir', style: GoogleFonts.inter(fontSize: 14,
-              fontWeight: FontWeight.w600, color: AppColors.error))),
+            child: Text('İptal', style: AppTextStyles.inter14w600.copyWith(
+              color: Colors.white.withValues(alpha: 0.5)))),
+          TextButton(onPressed: () { Navigator.of(ctx).pop(); n.finish(); _draftService.clearDraft(); Navigator.of(context).pop(); },
+            child: Text('Bitir', style: AppTextStyles.inter14w600.copyWith(
+              color: AppColors.error))),
         ],
       ),
     );

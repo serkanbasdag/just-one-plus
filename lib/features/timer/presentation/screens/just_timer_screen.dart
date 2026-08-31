@@ -60,7 +60,7 @@ class JustTimerScreen extends StatelessWidget {
   }
 
   Widget _buildModeGrid(BuildContext context) {
-    final modes = TimerMode.values;
+    const modes = TimerMode.values;
 
     return GridView.count(
       crossAxisCount: 2,
@@ -89,12 +89,12 @@ class JustTimerScreen extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: mode.accentColor.withOpacity(0.25),
+            color: mode.accentColor.withValues(alpha: 0.25),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: mode.accentColor.withOpacity(0.08),
+              color: mode.accentColor.withValues(alpha: 0.08),
               blurRadius: 20,
               spreadRadius: 0,
               offset: const Offset(0, 6),
@@ -110,7 +110,7 @@ class JustTimerScreen extends StatelessWidget {
               child: Icon(
                 mode.icon,
                 size: 80,
-                color: mode.accentColor.withOpacity(0.06),
+                color: mode.accentColor.withValues(alpha: 0.06),
               ),
             ),
             // İçerik
@@ -125,7 +125,7 @@ class JustTimerScreen extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: mode.accentColor.withOpacity(0.12),
+                      color: mode.accentColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
@@ -153,7 +153,7 @@ class JustTimerScreen extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           fontWeight: FontWeight.w400,
-                          color: Colors.white.withOpacity(0.45),
+                          color: Colors.white.withValues(alpha: 0.45),
                         ),
                       ),
                     ],
@@ -179,7 +179,7 @@ class JustTimerScreen extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: AppColors.primary.withOpacity(0.15),
+            color: AppColors.primary.withValues(alpha: 0.15),
             width: 1,
           ),
         ),
@@ -188,7 +188,7 @@ class JustTimerScreen extends StatelessWidget {
           children: [
             Icon(
               CupertinoIcons.clock_fill,
-              color: AppColors.primary.withOpacity(0.6),
+              color: AppColors.primary.withValues(alpha: 0.6),
               size: 22,
             ),
             const SizedBox(width: 12),
@@ -197,14 +197,14 @@ class JustTimerScreen extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.7),
+                color: Colors.white.withValues(alpha: 0.7),
                 letterSpacing: 0.5,
               ),
             ),
             const SizedBox(width: 8),
             Icon(
               CupertinoIcons.chevron_right,
-              color: Colors.white.withOpacity(0.3),
+              color: Colors.white.withValues(alpha: 0.3),
               size: 16,
             ),
           ],

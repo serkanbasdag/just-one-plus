@@ -11,8 +11,10 @@ pubspec.lock
 # If you don't generate documentation locally you can remove this line.
 doc/api/
 
-# Çevre Değişkenleri — .env dosyası repoya GİTMEMELİ
+# Çevre Değişkenleri — .env dosyaları repoya GİTMEMELİ
 .env
+.env.dev
+.env.prod
 !.env.example
 
 # Avoid committing generated Javascript files:

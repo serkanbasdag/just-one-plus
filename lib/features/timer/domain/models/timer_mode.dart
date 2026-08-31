@@ -4,7 +4,6 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 
 /// Zamanlayıcı modları.
 enum TimerMode { amrap, forTime, emom, tabata }

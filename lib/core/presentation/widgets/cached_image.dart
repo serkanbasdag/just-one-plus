@@ -34,18 +34,34 @@ class CachedImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Bellek cache boyutunu widget boyutuna göre sınırla (OOM Fix)
+    // 2x çarpan: Retina ekranlar için yeterli kalite.
+    // Varsayılan: 300px — boyut belirtilmemişse güvenli üst sınır.
+    // Guard: double.infinity geçildiğinde .toInt() crash olur — 600 üst sınır.
+    final rawW = width ?? 300;
+    final rawH = height ?? 300;
+    final int cacheW = (rawW.isFinite ? rawW * 2 : 600).toInt();
+    final int cacheH = (rawH.isFinite ? rawH * 2 : 600).toInt();
+
     final image = CachedNetworkImage(
       imageUrl: imageUrl,
       width: width,
       height: height,
       fit: fit,
-      filterQuality: FilterQuality.high,
+      memCacheWidth: cacheW,
+      memCacheHeight: cacheH,
+      filterQuality: FilterQuality.medium,
+      // ── Kırpışma önleme (Premium UX) ──
+      fadeInDuration: Duration.zero,           // Anında göster, fade yok
+      fadeOutDuration: Duration.zero,           // Eski resmi anında kaldır
+      placeholderFadeInDuration: Duration.zero, // Placeholder fade yok
+      useOldImageOnUrlChange: true,             // URL değişirse eski resmi tut
       placeholder: (_, __) =>
           placeholder ??
           Container(
             width: width,
             height: height,
-            color: Colors.white.withOpacity(0.03),
+            color: Colors.white.withValues(alpha: 0.03),
             child: const Center(
               child: CupertinoActivityIndicator(
                 radius: 8,
@@ -58,10 +74,10 @@ class CachedImage extends StatelessWidget {
           Container(
             width: width,
             height: height,
-            color: Colors.white.withOpacity(0.03),
+            color: Colors.white.withValues(alpha: 0.03),
             child: Icon(
               Icons.fitness_center_rounded,
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withValues(alpha: 0.15),
               size: (width ?? 40) * 0.4,
             ),
           ),

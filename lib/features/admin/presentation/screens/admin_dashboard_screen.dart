@@ -48,7 +48,7 @@ class AdminDashboardScreen extends ConsumerWidget {
               'Yönetim araçları yakında burada olacak.',
               style: GoogleFonts.inter(
                 fontSize: 15,
-                color: Colors.white.withOpacity(0.5),
+                color: Colors.white.withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(height: 48),
@@ -72,7 +72,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
                   side: BorderSide(
-                    color: Colors.white.withOpacity(0.3),
+                    color: Colors.white.withValues(alpha: 0.3),
                     width: 1,
                   ),
                   shape: RoundedRectangleBorder(

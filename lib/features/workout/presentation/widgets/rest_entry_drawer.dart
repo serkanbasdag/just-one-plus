@@ -12,25 +12,33 @@ class RestEntryResult {
   const RestEntryResult({required this.seconds});
 }
 
-/// Alt çekmece açar — saniye seçimi + EKLE.
-Future<RestEntryResult?> showRestEntryDrawer(BuildContext context) {
+/// Alt çekmece açar — saniye seçimi + EKLE/GÜNCELLE.
+/// [initialSeconds] verilirse düzenleme modunda açılır.
+Future<RestEntryResult?> showRestEntryDrawer(BuildContext context, {int? initialSeconds}) {
   return showModalBottomSheet<RestEntryResult>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const _RestEntryDrawerBody(),
+    builder: (_) => _RestEntryDrawerBody(initialSeconds: initialSeconds),
   );
 }
 
 class _RestEntryDrawerBody extends StatefulWidget {
-  const _RestEntryDrawerBody();
+  final int? initialSeconds;
+  const _RestEntryDrawerBody({this.initialSeconds});
 
   @override
   State<_RestEntryDrawerBody> createState() => _RestEntryDrawerBodyState();
 }
 
 class _RestEntryDrawerBodyState extends State<_RestEntryDrawerBody> {
-  int _seconds = 30;
+  late int _seconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _seconds = widget.initialSeconds ?? 30;
+  }
 
   static const int _min = 5;
   static const int _max = 300;
@@ -196,7 +204,7 @@ class _RestEntryDrawerBodyState extends State<_RestEntryDrawerBody> {
                     elevation: 0,
                   ),
                   child: Text(
-                    'EKLE',
+                    widget.initialSeconds != null ? 'GÜNCELLE' : 'EKLE',
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,

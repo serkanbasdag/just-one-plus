@@ -5,18 +5,10 @@
 
 /// Supabase API ile ilgili tüm sabitler.
 /// Tablo adları ve storage bucket referansları tek noktadan yönetilir.
+///
+/// NOT: Supabase bağlantı bilgileri (URL, Anon Key) için
+/// [EnvConfig] sınıfını kullanın (--dart-define ile sağlanır).
 abstract final class ApiConstants {
-  // ── Supabase Bağlantı Bilgileri ──
-  // NOT: Gerçek değerler --dart-define veya .env ile sağlanacak.
-  // Buraya sadece varsayılan/placeholder yerleştirilir.
-  static const String supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: '',
-  );
-  static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue: '',
-  );
 
   // ── Tablo Adları ──
   static const String profilesTable = 'profiles';

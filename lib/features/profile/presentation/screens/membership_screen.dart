@@ -12,6 +12,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+
 import '../../data/membership_service.dart';
 
 class MembershipScreen extends ConsumerStatefulWidget {
@@ -55,10 +56,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
   // ── Expansion State (Controller yerine boolean + forceKey) ──
   bool _personalExpanded = false;
   bool _contactExpanded = false;
-  bool _financeExpanded = false;
   int _personalForceKey = 0;
   int _contactForceKey = 0;
-  int _financeForceKey = 0;
 
   // ── Scroll Controller ──
   final _scrollController = ScrollController();
@@ -198,10 +197,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
         _contactExpanded = false;
         _contactForceKey++;
       }
-      if (keepOpen != 'finance' && _financeExpanded) {
-        _financeExpanded = false;
-        _financeForceKey++;
-      }
     });
   }
 
@@ -214,6 +209,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
       if (!mounted) return;
       final ctx = key.currentContext;
       if (ctx != null) {
+        if (!ctx.mounted) return;
         Scrollable.ensureVisible(
           ctx,
           duration: const Duration(milliseconds: 400),
@@ -335,20 +331,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
             activeWhen: !_isEditingPersonal,
             child: _buildContactAccordion(details),
           ),
-          const SizedBox(height: 10),
 
-          // ── Accordion 3: Finans ve Sözleşmeler ──
-          _wrapFocus(
-            activeWhen: !_isEditingAny,
-            child: _buildFinanceAccordion(),
-          ),
-          const SizedBox(height: 32),
-
-          // ── Danger Zone ──
-          _wrapFocus(
-            activeWhen: !_isEditingAny,
-            child: _buildDangerZone(),
-          ),
         ],
       ),
     );
@@ -381,8 +364,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
 
   Widget _buildStatusCard(MembershipDetails details) {
     final dateFormat = DateFormat('dd MMMM yyyy', 'tr');
-    final remainingDays = details.remainingDays;
-    final progress = details.progressRatio;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -392,6 +373,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
       ),
       child: Column(
         children: [
+          // ── Üst Satır: Üyelik Türü + Aktif/Pasif ──
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -438,64 +420,92 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '$remainingDays GÜN KALDI',
-              style: GoogleFonts.outfit(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: Colors.grey[800],
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50)),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Bitiş: ${dateFormat.format(details.endDate)}',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey[500],
+
+          // ── Dijital Üyelik: Gün/Bar/Bitiş GİZLENİR ──
+          // ── Kulüp Üyelik: Gün + Bar + Bitiş GÖRÜNÜR ──
+          if (!details.isDigital) ...[
+            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${details.remainingDays} GÜN KALDI',
+                style: GoogleFonts.outfit(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
                 ),
               ),
-              GestureDetector(
-                onTap: () => _copyIdToClipboard(details.memberId),
-                child: Row(
-                  children: [
-                    Text(
-                      'ID: ${details.memberId}',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey[500],
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    Icon(
-                      Icons.copy_rounded,
-                      size: 14,
-                      color: Colors.grey[600],
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: details.progressRatio,
+                minHeight: 8,
+                backgroundColor: Colors.grey[800],
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50)),
               ),
-            ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Bitiş: ${dateFormat.format(details.endDate)}',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey[500],
+                  ),
+                ),
+                _buildMemberIdChip(details.memberId),
+              ],
+            ),
+          ] else ...[
+            // Dijital üyelikte sadece üye ID göster
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Sınırsız Erişim',
+                  style: GoogleFonts.outfit(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.7),
+                  ),
+                ),
+                _buildMemberIdChip(details.memberId),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Üye ID chip — tıklanınca panoya kopyalar.
+  Widget _buildMemberIdChip(String memberId) {
+    return GestureDetector(
+      onTap: () => _copyIdToClipboard(memberId),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'ID: $memberId',
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey[500],
+            ),
+          ),
+          const SizedBox(width: 5),
+          Icon(
+            Icons.copy_rounded,
+            size: 14,
+            color: Colors.grey[600],
           ),
         ],
       ),
@@ -584,7 +594,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
             style: GoogleFonts.inter(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
             ),
           ),
           iconColor: Colors.grey[600],
@@ -592,8 +602,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           children: [
             if (_isEditingPersonal) ...[
               _buildEditField('Ad Soyad', _nameController),
-              _buildEditField('Doğum Tarihi', _birthDateController),
-              _buildEditField('Cinsiyet', _genderController),
+              _buildDatePickerField('Doğum Tarihi', _birthDateController),
+              _buildGenderDropdown(),
               const SizedBox(height: 16),
             ] else ...[
               _buildInfoRow('Ad Soyad', details.fullName),
@@ -616,22 +626,42 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               },
               onCancel: _cancelPersonalEdit,
               onSave: () async {
+                // Doğum tarihini parse et (dd.MM.yyyy → DateTime)
+                DateTime? parsedDate;
+                try {
+                  parsedDate = DateFormat('dd.MM.yyyy')
+                      .parseStrict(_birthDateController.text);
+                } catch (_) {
+                  _showResultSnackBar(
+                    'Geçersiz tarih formatı (gg.aa.yyyy)',
+                    false,
+                  );
+                  return;
+                }
+
                 final success = await ref
                     .read(membershipControllerProvider.notifier)
-                    .updatePersonalInfo();
+                    .updatePersonalInfo(
+                      fullName: _nameController.text,
+                      birthDate: parsedDate,
+                      gender: _genderController.text,
+                    );
                 if (!mounted) return;
-                setState(() {
-                  _isEditingPersonal = false;
-                  _isPersonalDirty = false;
-                  _originalName = _nameController.text;
-                  _originalBirthDate = _birthDateController.text;
-                  _originalGender = _genderController.text;
-                });
-                FocusScope.of(context).unfocus();
+
+                if (success) {
+                  setState(() {
+                    _isEditingPersonal = false;
+                    _isPersonalDirty = false;
+                    _originalName = _nameController.text;
+                    _originalBirthDate = _birthDateController.text;
+                    _originalGender = _genderController.text;
+                  });
+                  FocusScope.of(context).unfocus();
+                }
                 _showResultSnackBar(
                   success
                       ? 'Kişisel bilgiler güncellendi'
-                      : 'Hata oluştu',
+                      : 'Güncelleme sırasında hata oluştu',
                   success,
                 );
               },
@@ -690,15 +720,22 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
             style: GoogleFonts.inter(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
             ),
           ),
           iconColor: Colors.grey[600],
           collapsedIconColor: Colors.grey[600],
           children: [
             if (_isEditingContact) ...[
-              _buildEditField('Telefon', _phoneController),
-              _buildEditField('E-posta', _emailController),
+              _buildEditField('Telefon', _phoneController,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(11),
+                  ],
+              ),
+              _buildEditField('E-posta', _emailController,
+                  keyboardType: TextInputType.emailAddress),
             ] else ...[
               _buildInfoRow('Telefon', details.phone),
               _buildInfoRow('E-posta', details.email),
@@ -757,29 +794,48 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               },
               onCancel: _cancelContactEdit,
               onSave: () async {
-                final success = await ref
+                // Telefon numarası validasyonu
+                final phone = _phoneController.text.trim();
+                if (phone.isNotEmpty && phone.length < 10) {
+                  _showResultSnackBar(
+                    'Telefon numarası en az 10 haneli olmalıdır',
+                    false,
+                  );
+                  return;
+                }
+                final result = await ref
                     .read(membershipControllerProvider.notifier)
-                    .updateContactInfo();
+                    .updateContactInfo(
+                      phone: _phoneController.text,
+                      email: _emailController.text,
+                    );
                 if (!mounted) return;
-                final details =
-                    ref.read(membershipControllerProvider).details;
-                setState(() {
-                  _isEditingContact = false;
-                  _isContactDirty = false;
-                  _originalPhone = _phoneController.text;
-                  _originalEmail = _emailController.text;
-                  if (details != null) {
-                    _originalCallNotif = details.callNotifications;
-                    _originalSmsNotif = details.smsNotifications;
-                    _originalEmailNotif = details.emailNotifications;
-                  }
-                });
-                FocusScope.of(context).unfocus();
+
+                if (result.success) {
+                  final details =
+                      ref.read(membershipControllerProvider).details;
+                  setState(() {
+                    _isEditingContact = false;
+                    _isContactDirty = false;
+                    _originalPhone = _phoneController.text;
+                    _originalEmail = _emailController.text;
+                    if (details != null) {
+                      _originalCallNotif = details.callNotifications;
+                      _originalSmsNotif = details.smsNotifications;
+                      _originalEmailNotif = details.emailNotifications;
+                    }
+                  });
+                  FocusScope.of(context).unfocus();
+                }
                 _showResultSnackBar(
-                  success
-                      ? 'İletişim bilgileri güncellendi'
-                      : 'Hata oluştu',
-                  success,
+                  result.success
+                      ? (result.emailChanged
+                          ? 'Profil güncellendi. E-posta adresinizi '
+                            'değiştirdiyseniz, lütfen yeni adresinize '
+                            'gelen onay bağlantısına tıklayın.'
+                          : 'İletişim bilgileri güncellendi')
+                      : 'Güncelleme sırasında hata oluştu',
+                  result.success,
                 );
               },
             ),
@@ -789,171 +845,9 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  // ═══════════════════════════════════════════════════
-  // ACCORDION 3 — Finans ve Sözleşmeler
-  // ═══════════════════════════════════════════════════
 
-  Widget _buildFinanceAccordion() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.grey[900],
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          dividerColor: Colors.transparent,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-        ),
-        child: ExpansionTile(
-          key: ValueKey('finance_$_financeForceKey'),
-          initiallyExpanded: _financeExpanded,
-          shape: const Border(),
-          collapsedShape: const Border(),
-          tilePadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          onExpansionChanged: (expanded) {
-            setState(() => _financeExpanded = expanded);
-          },
-          leading: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: Colors.grey[800],
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.receipt_long_outlined,
-                size: 18, color: Colors.white70),
-          ),
-          title: Text(
-            'Finans ve Sözleşmeler',
-            style: GoogleFonts.inter(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.9),
-            ),
-          ),
-          iconColor: Colors.grey[600],
-          collapsedIconColor: Colors.grey[600],
-          children: [
-            _buildNavigationRow(
-              icon: Icons.payment_rounded,
-              title: 'Ödeme Geçmişi',
-              onTap: () {},
-            ),
-            Divider(color: Colors.grey[800], height: 1),
-            _buildNavigationRow(
-              icon: Icons.description_outlined,
-              title: 'Form ve Sözleşmeler',
-              onTap: () {},
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  // ═══════════════════════════════════════════════════
-  // DANGER ZONE — Üyelik İptal
-  // ═══════════════════════════════════════════════════
 
-  Widget _buildDangerZone() {
-    return GestureDetector(
-      onTap: _showDeleteConfirmation,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: AppColors.error.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: AppColors.error.withOpacity(0.3),
-            width: 1,
-          ),
-        ),
-        child: Center(
-          child: Text(
-            'DİJİTAL ÜYELİĞİ İPTAL ET VE HESABI SİL',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.error,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showDeleteConfirmation() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Emin misin?',
-          style: GoogleFonts.outfit(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        content: Text(
-          'Dijital üyeliğini iptal edersen Just One Plus uygulamasını '
-          'kullanamayacaksın. Tüm kişisel profillerin ve antrenman '
-          'verilerin kalıcı olarak silinecektir.\n\n'
-          'Devam etmek istediğine emin misin?',
-          style: GoogleFonts.inter(
-            fontSize: 14,
-            fontWeight: FontWeight.w400,
-            color: Colors.grey[400],
-            height: 1.6,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Vazgeç',
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              final success = await ref
-                  .read(membershipControllerProvider.notifier)
-                  .deleteMembership();
-              if (!mounted) return;
-              _showResultSnackBar(
-                success
-                    ? 'Üyelik iptal edildi'
-                    : 'İptal işlemi sırasında hata oluştu',
-                success,
-              );
-            },
-            child: Text(
-              'Evet, İptal Et',
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.error,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   // ═══════════════════════════════════════════════════
   // FORM AKSİYON BUTONLARI — İptal / Düzenle / Kaydet
@@ -1020,13 +914,13 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: isDirty
-                  ? const Color(0xFF4CAF50).withOpacity(0.15)
-                  : Colors.grey[800]?.withOpacity(0.5),
+                  ? const Color(0xFF4CAF50).withValues(alpha: 0.15)
+                  : Colors.grey[800]?.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isDirty
-                    ? const Color(0xFF4CAF50).withOpacity(0.4)
-                    : Colors.grey[700]!.withOpacity(0.3),
+                    ? const Color(0xFF4CAF50).withValues(alpha: 0.4)
+                    : Colors.grey[700]!.withValues(alpha: 0.3),
                 width: 0.5,
               ),
             ),
@@ -1082,7 +976,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
             style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
             ),
           ),
         ],
@@ -1090,15 +984,162 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  Widget _buildEditField(String label, TextEditingController controller) {
+  /// Doğum Tarihi alanı — readOnly TextField + showDatePicker.
+  Widget _buildDatePickerField(String label, TextEditingController controller) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: TextField(
         controller: controller,
+        readOnly: true,
+        onTap: () async {
+          // Mevcut değeri parse etmeye çalış
+          DateTime initialDate;
+          try {
+            initialDate = DateFormat('dd.MM.yyyy').parseStrict(controller.text);
+          } catch (_) {
+            initialDate = DateTime(2000, 1, 1);
+          }
+
+          final picked = await showDatePicker(
+            context: context,
+            initialDate: initialDate,
+            firstDate: DateTime(1940),
+            lastDate: DateTime.now(),
+            locale: const Locale('tr', 'TR'),
+            builder: (context, child) {
+              return Theme(
+                data: Theme.of(context).copyWith(
+                  colorScheme: const ColorScheme.dark(
+                    primary: Color(0xFF4CAF50),
+                    onPrimary: Colors.white,
+                    surface: Color(0xFF1E1E1E),
+                    onSurface: Colors.white,
+                  ),
+                  dialogTheme: const DialogThemeData(
+                    backgroundColor: Color(0xFF1E1E1E),
+                  ),
+                ),
+                child: child!,
+              );
+            },
+          );
+
+          if (picked != null) {
+            controller.text = DateFormat('dd.MM.yyyy').format(picked);
+          }
+        },
         style: GoogleFonts.inter(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          color: Colors.white.withOpacity(0.9),
+          color: Colors.white.withValues(alpha: 0.9),
+        ),
+        cursorColor: const Color(0xFF4CAF50),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey[500],
+          ),
+          suffixIcon: Icon(Icons.calendar_today_rounded,
+              size: 18, color: Colors.grey[500]),
+          filled: true,
+          fillColor: Colors.grey[850] ?? const Color(0xFF252525),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(
+              color: Colors.grey[700]!,
+              width: 0.5,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(
+              color: Color(0xFF4CAF50),
+              width: 1.0,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Cinsiyet alanı — DropdownButtonFormField.
+  /// Değerler: Erkek, Kadın, Belirtmek İstemiyorum
+  Widget _buildGenderDropdown() {
+    const genderOptions = ['Erkek', 'Kadın', 'Belirtmek İstemiyorum'];
+
+    // Controller'daki mevcut değer geçerli mi?
+    final currentValue = genderOptions.contains(_genderController.text)
+        ? _genderController.text
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: DropdownButtonFormField<String>(
+        initialValue: currentValue,
+        isExpanded: true,
+        dropdownColor: const Color(0xFF252525),
+        icon: Icon(Icons.expand_more_rounded, color: Colors.grey[500]),
+        style: GoogleFonts.inter(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: Colors.white.withValues(alpha: 0.9),
+        ),
+        decoration: InputDecoration(
+          labelText: 'Cinsiyet',
+          labelStyle: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey[500],
+          ),
+          filled: true,
+          fillColor: Colors.grey[850] ?? const Color(0xFF252525),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(
+              color: Colors.grey[700]!,
+              width: 0.5,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(
+              color: Color(0xFF4CAF50),
+              width: 1.0,
+            ),
+          ),
+        ),
+        items: genderOptions
+            .map((g) => DropdownMenuItem(value: g, child: Text(g)))
+            .toList(),
+        onChanged: (value) {
+          if (value != null) {
+            _genderController.text = value;
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildEditField(String label, TextEditingController controller, {
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        style: GoogleFonts.inter(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: Colors.white.withValues(alpha: 0.9),
         ),
         cursorColor: const Color(0xFF4CAF50),
         decoration: InputDecoration(
@@ -1151,8 +1192,8 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
           Switch.adaptive(
             value: value,
             onChanged: onChanged,
-            activeColor: const Color(0xFF4CAF50),
-            activeTrackColor: const Color(0xFF4CAF50).withOpacity(0.35),
+            activeThumbColor: const Color(0xFF4CAF50),
+            activeTrackColor: const Color(0xFF4CAF50).withValues(alpha: 0.35),
             inactiveThumbColor: Colors.grey[600],
             inactiveTrackColor: Colors.grey[800],
           ),
@@ -1161,39 +1202,6 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
     );
   }
 
-  Widget _buildNavigationRow({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: Colors.white70),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white.withOpacity(0.85),
-                ),
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 22,
-              color: Colors.grey[600],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildActionButton({
     required String label,
@@ -1218,7 +1226,7 @@ class _MembershipScreenState extends ConsumerState<MembershipScreen> {
               style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.85),
+                color: Colors.white.withValues(alpha: 0.85),
               ),
             ),
           ],

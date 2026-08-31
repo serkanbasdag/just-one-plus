@@ -15,10 +15,7 @@ class TimerAudioService {
 
   final AudioPlayer _beepPlayer = AudioPlayer();
   final AudioPlayer _voicePlayer = AudioPlayer();
-  bool _isMuted = false;
-
-  bool get isMuted => _isMuted;
-  set isMuted(bool val) => _isMuted = val;
+  bool isMuted = false;
 
   // ── Bip Sesleri ─────────────────────────────────────
 
@@ -90,7 +87,7 @@ class TimerAudioService {
   // ── Dahili ──────────────────────────────────────────
 
   Future<void> _playBeep(String assetPath) async {
-    if (_isMuted) return;
+    if (isMuted) return;
     try {
       await _beepPlayer.stop();
       await _beepPlayer.play(AssetSource(assetPath));
@@ -98,7 +95,7 @@ class TimerAudioService {
   }
 
   Future<void> _playVoice(String assetPath) async {
-    if (_isMuted) return;
+    if (isMuted) return;
     try {
       await _voicePlayer.stop();
       await _voicePlayer.play(AssetSource(assetPath));

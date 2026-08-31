@@ -10,24 +10,43 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/timer_session_model.dart';
 import '../../domain/models/timer_mode.dart';
-import '../../domain/models/round_log.dart';
 import '../../presentation/providers/timer_engine_provider.dart';
+import '../../../league/data/repositories/league_repository.dart';
 
 class TimerHistoryRepository {
   final SupabaseClient _client;
+  final LeagueRepository _leagueRepo;
   static const _table = 'timer_sessions';
 
-  const TimerHistoryRepository(this._client);
+  const TimerHistoryRepository(this._client, this._leagueRepo);
 
   /// Tamamlanan bir timer oturumunu kaydet.
+  ///
+  /// [engineState] — Motor durumu (config, elapsed, logs)
+  /// [rpeLevel] — Zorluk derecesi key'i (opsiyonel)
+  /// [estimatedCalories] — Hesaplanan/girilen kalori (opsiyonel)
+  /// [heartRateAvg] — Ortalama nabız (opsiyonel)
+  /// [workoutName] — Kullanıcının verdiği antrenman ismi (opsiyonel)
+  /// [workoutNote] — Kullanıcının notu (opsiyonel)
   Future<void> saveSession({
     required TimerEngineState engineState,
+    String? rpeLevel,
+    int? estimatedCalories,
+    int? heartRateAvg,
+    String? workoutName,
+    String? workoutNote,
   }) async {
     try {
       final user = _client.auth.currentUser;
       if (user == null) return; // Misafir kullanıcı → kayıt yok
 
       final config = engineState.config;
+
+      // Flutter cihaz yerel tarihi → metric_date (timezone-agnostic)
+      final now = DateTime.now();
+      final metricDate =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
       final session = TimerSession(
         id: '', // Supabase auto-generate
         userId: user.id,
@@ -46,11 +65,24 @@ class TimerHistoryRepository {
         roundCount: engineState.roundCounter,
         avgRoundSeconds: engineState.averageRoundSeconds,
         roundLogs: engineState.roundLogs,
-        createdAt: DateTime.now(),
+        createdAt: now,
+        workoutName: workoutName,
+        workoutNote: workoutNote,
+        estimatedCalories: estimatedCalories,
+        rpeLevel: rpeLevel,
+        heartRateAvg: heartRateAvg,
       );
 
-      await _client.from(_table).insert(session.toInsertJson());
-      debugPrint('✅ Timer session saved: ${config.mode.name}');
+      final insertData = session.toInsertJson();
+      // metric_date model dışında tutulur (DB-only alan)
+      insertData['metric_date'] = metricDate;
+
+      await _client.from(_table).insert(insertData);
+      debugPrint('✅ Timer session saved: ${config.mode.name} | '
+          'Name: ${workoutName ?? '-'} | '
+          'RPE: ${rpeLevel ?? 'Yok'} | '
+          'Cal: ${estimatedCalories ?? 0} | '
+          'HR: ${heartRateAvg ?? '-'}');
     } catch (e) {
       debugPrint('❌ Timer session save error: $e');
     }
@@ -112,9 +144,29 @@ class TimerHistoryRepository {
   }
 
   /// Oturumu sil.
+  /// Efor puanını storno ettikten sonra fiziksel silme yapar.
+  /// GÜVENLİK: Defence-in-depth — user_id filtresi.
   Future<void> deleteSession(String id) async {
     try {
-      await _client.from(_table).delete().eq('id', id);
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) return;
+
+      // ── Efor puanını storno et (silme öncesi) ──
+      try {
+        await _leagueRepo.rollbackEffortLog(
+          sourceId: id,
+          sourceType: 'timer',
+        );
+      } on RollbackException catch (e) {
+        if (e.code != 'ALREADY_ROLLED_BACK' && e.code != 'LOG_NOT_FOUND') rethrow;
+        debugPrint('⚠️ Timer rollback skipped: ${e.code}');
+      }
+
+      await _client
+          .from(_table)
+          .delete()
+          .eq('id', id)
+          .eq('user_id', userId);           // ✅ IDOR koruması
     } catch (e) {
       debugPrint('❌ Timer session delete error: $e');
     }
@@ -123,7 +175,8 @@ class TimerHistoryRepository {
 
 /// Repository provider.
 final timerHistoryRepositoryProvider = Provider<TimerHistoryRepository>((ref) {
-  return TimerHistoryRepository(Supabase.instance.client);
+  final leagueRepo = ref.read(leagueRepositoryProvider);
+  return TimerHistoryRepository(Supabase.instance.client, leagueRepo);
 });
 
 /// Sessions listesi provider (filtrelenebilir).

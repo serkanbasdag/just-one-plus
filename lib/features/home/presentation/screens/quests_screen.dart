@@ -54,7 +54,7 @@ class QuestsScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(Icons.task_alt_rounded,
-                  size: 40, color: AppColors.primary.withOpacity(0.3)),
+                  size: 40, color: AppColors.primary.withValues(alpha: 0.3)),
             ),
             const SizedBox(height: 20),
             Text(
@@ -71,7 +71,7 @@ class QuestsScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.primary.withOpacity(0.4),
+                color: AppColors.primary.withValues(alpha: 0.4),
                 height: 1.5,
               ),
             ),

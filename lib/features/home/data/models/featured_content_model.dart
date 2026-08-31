@@ -61,6 +61,14 @@ class FeaturedContent {
   final bool isActive;
   final int orderIndex;
 
+  /// HTML makale gövdesi — Rich Text Editor çıktısı.
+  /// Sadece `article` türü için dolu olması beklenir.
+  final String? content;
+
+  /// Makale kapak görseli (full-size) — thumbnail'dan bağımsız.
+  /// Detay ekranında kullanılır. Null ise thumbnail_url fallback olur.
+  final String? imageUrl;
+
   const FeaturedContent({
     required this.id,
     required this.title,
@@ -71,7 +79,12 @@ class FeaturedContent {
     this.externalUrl,
     required this.isActive,
     required this.orderIndex,
+    this.content,
+    this.imageUrl,
   });
+
+  /// Kapak görseli URL'i — `imageUrl` varsa onu, yoksa `thumbnailUrl`'i döndürür.
+  String get coverImageUrl => imageUrl ?? thumbnailUrl;
 
   /// Supabase JSON → FeaturedContent
   factory FeaturedContent.fromMap(Map<String, dynamic> map) {
@@ -85,6 +98,8 @@ class FeaturedContent {
       externalUrl: map['external_url'] as String?,
       isActive: map['is_active'] as bool? ?? true,
       orderIndex: map['order_index'] as int? ?? 0,
+      content: map['content'] as String?,
+      imageUrl: map['image_url'] as String?,
     );
   }
 
@@ -100,6 +115,8 @@ class FeaturedContent {
       'external_url': externalUrl,
       'is_active': isActive,
       'order_index': orderIndex,
+      'content': content,
+      'image_url': imageUrl,
     };
   }
 

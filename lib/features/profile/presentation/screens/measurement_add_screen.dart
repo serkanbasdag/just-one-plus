@@ -11,8 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/unit_preference_provider.dart';
+import '../../../../core/utils/unit_converter.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/data/legal_repository.dart';
 import '../../data/measurement_service.dart';
+import '../providers/reports_provider.dart';
 import '../../../../shared/utils/legal_bottom_sheet.dart';
 
 class MeasurementAddScreen extends ConsumerStatefulWidget {
@@ -105,6 +109,8 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final weightUnit = ref.watch(weightUnitProvider);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -142,53 +148,53 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
             const SizedBox(height: 12),
             _CustomMeasurementField(
               title: 'Boy *',
-              hintText: '100 - 250',
-              suffixText: 'cm',
+              hintText: weightUnit == 'lbs' ? '39 - 98' : '100 - 250',
+              suffixText: UnitConverter.lengthLabel(weightUnit),
               controller: _boyController,
-              minValue: 100,
-              maxValue: 250,
+              minValue: weightUnit == 'lbs' ? 39 : 100,
+              maxValue: weightUnit == 'lbs' ? 98 : 250,
               fieldKey: 'boy',
               isRequired: true,
               onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Kilo *',
-              hintText: '20.0 - 250.0',
-              suffixText: 'kg',
+              hintText: weightUnit == 'lbs' ? '44.0 - 772.0' : '20.0 - 350.0',
+              suffixText: UnitConverter.weightLabel(weightUnit),
               controller: _kiloController,
-              minValue: 20,
-              maxValue: 250,
+              minValue: weightUnit == 'lbs' ? 44 : 20,
+              maxValue: weightUnit == 'lbs' ? 772 : 350,
               fieldKey: 'kilo',
               isRequired: true,
               onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Boyun Çevresi',
-              hintText: '20.0 - 60.0',
-              suffixText: 'cm',
+              hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+              suffixText: UnitConverter.lengthLabel(weightUnit),
               controller: _boyunController,
-              minValue: 20,
-              maxValue: 60,
+              minValue: weightUnit == 'lbs' ? 4 : 10,
+              maxValue: weightUnit == 'lbs' ? 98 : 250,
               fieldKey: 'boyun',
               onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Bel Çevresi',
-              hintText: '40.0 - 200.0',
-              suffixText: 'cm',
+              hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+              suffixText: UnitConverter.lengthLabel(weightUnit),
               controller: _belController,
-              minValue: 40,
-              maxValue: 200,
+              minValue: weightUnit == 'lbs' ? 4 : 10,
+              maxValue: weightUnit == 'lbs' ? 98 : 250,
               fieldKey: 'bel',
               onValidationChanged: _onFieldValidationChanged,
             ),
             _CustomMeasurementField(
               title: 'Kalça Çevresi',
-              hintText: '50.0 - 200.0',
-              suffixText: 'cm',
+              hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+              suffixText: UnitConverter.lengthLabel(weightUnit),
               controller: _kalcaController,
-              minValue: 50,
-              maxValue: 200,
+              minValue: weightUnit == 'lbs' ? 4 : 10,
+              maxValue: weightUnit == 'lbs' ? 98 : 250,
               fieldKey: 'kalca',
               onValidationChanged: _onFieldValidationChanged,
             ),
@@ -201,61 +207,61 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
               fields: [
                 _CustomMeasurementField(
                   title: 'Göğüs',
-                  hintText: '50.0 - 180.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _gogusController,
-                  minValue: 50,
-                  maxValue: 180,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'gogus',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Omuz',
-                  hintText: '60.0 - 180.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _omuzController,
-                  minValue: 60,
-                  maxValue: 180,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'omuz',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sağ Kol',
-                  hintText: '15.0 - 60.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _sagKolController,
-                  minValue: 15,
-                  maxValue: 60,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'sagKol',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Kol',
-                  hintText: '15.0 - 60.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _solKolController,
-                  minValue: 15,
-                  maxValue: 60,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'solKol',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sağ Bilek',
-                  hintText: '10.0 - 30.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _sagBilekController,
-                  minValue: 10,
-                  maxValue: 30,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'sagBilek',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Bilek',
-                  hintText: '10.0 - 30.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _solBilekController,
-                  minValue: 10,
-                  maxValue: 30,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'solBilek',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
@@ -270,41 +276,41 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
               fields: [
                 _CustomMeasurementField(
                   title: 'Sağ Üst Bacak',
-                  hintText: '30.0 - 90.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _sagUstBacakController,
-                  minValue: 30,
-                  maxValue: 90,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'sagUstBacak',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Üst Bacak',
-                  hintText: '30.0 - 90.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _solUstBacakController,
-                  minValue: 30,
-                  maxValue: 90,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'solUstBacak',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sağ Kalf',
-                  hintText: '20.0 - 60.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _sagKalfController,
-                  minValue: 20,
-                  maxValue: 60,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'sagKalf',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
                 _CustomMeasurementField(
                   title: 'Sol Kalf',
-                  hintText: '20.0 - 60.0',
-                  suffixText: 'cm',
+                  hintText: weightUnit == 'lbs' ? '4.0 - 98.0' : '10.0 - 250.0',
+                  suffixText: UnitConverter.lengthLabel(weightUnit),
                   controller: _solKalfController,
-                  minValue: 20,
-                  maxValue: 60,
+                  minValue: weightUnit == 'lbs' ? 4 : 10,
+                  maxValue: weightUnit == 'lbs' ? 98 : 250,
                   fieldKey: 'solKalf',
                   onValidationChanged: _onFieldValidationChanged,
                 ),
@@ -317,7 +323,7 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
             const SizedBox(height: 16),
 
             // ── Kaydet Butonu ──
-            _buildSaveButton(),
+            _buildSaveButton(weightUnit),
             const SizedBox(height: 20),
           ],
         ),
@@ -408,10 +414,10 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
     final linkStyle = GoogleFonts.inter(
       fontSize: 12,
       fontWeight: FontWeight.w600,
-      color: Colors.white.withOpacity(0.85),
+      color: Colors.white.withValues(alpha: 0.85),
       height: 1.6,
       decoration: TextDecoration.underline,
-      decorationColor: Colors.white.withOpacity(0.5),
+      decorationColor: Colors.white.withValues(alpha: 0.5),
     );
 
     return Container(
@@ -421,7 +427,7 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _kvkkAccepted
-              ? const Color(0xFF4CAF50).withOpacity(0.3)
+              ? const Color(0xFF4CAF50).withValues(alpha: 0.3)
               : Colors.grey[800]!,
           width: 0.5,
         ),
@@ -461,7 +467,7 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
                     style: linkStyle,
                     recognizer: TapGestureRecognizer()
                       ..onTap = () =>
-                          _showLegalBottomSheet('aydinlatma'),
+                          _showLegalBottomSheet(LegalDocType.privacyPolicy),
                   ),
                   TextSpan(
                     text: ' kapsamında ölçüm verilerimin '
@@ -473,7 +479,7 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
                     style: linkStyle,
                     recognizer: TapGestureRecognizer()
                       ..onTap = () =>
-                          _showLegalBottomSheet('riza'),
+                          _showLegalBottomSheet(LegalDocType.explicitConsent),
                   ),
                   TextSpan(
                     text: ' veriyorum.',
@@ -493,18 +499,10 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
   // ═══════════════════════════════════════════════════
 
   void _showLegalBottomSheet(String documentType) {
-    final title = documentType == 'aydinlatma'
-        ? 'Aydınlatma Metni'
-        : 'Açık Rıza Metni';
-
-    final futureText = ref
-        .read(measurementServiceProvider)
-        .fetchLegalText(documentType);
-
     showLegalBottomSheet(
       context: context,
-      title: title,
-      futureText: futureText,
+      ref: ref,
+      documentType: documentType,
     );
   }
 
@@ -512,11 +510,11 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
   // KAYDET BUTONU
   // ═══════════════════════════════════════════════════
 
-  Widget _buildSaveButton() {
+  Widget _buildSaveButton(String weightUnit) {
     final isActive = _isFormValid;
 
     return GestureDetector(
-      onTap: isActive ? _onSave : null,
+      onTap: isActive ? () => _onSave(weightUnit) : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         width: double.infinity,
@@ -524,7 +522,7 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
         decoration: BoxDecoration(
           color: isActive
               ? const Color(0xFF4CAF50)
-              : Colors.grey[800]?.withOpacity(0.5),
+              : Colors.grey[800]?.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Center(
@@ -553,7 +551,7 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
     );
   }
 
-  Future<void> _onSave() async {
+  Future<void> _onSave(String weightUnit) async {
     // ── Form verilerini Map'e topla ──
     final data = <String, dynamic>{
       'boy': _boyController.text,
@@ -573,6 +571,25 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
       'solKalf': _solKalfController.text,
     };
 
+    // İmperial ise metriğe çevir
+    if (weightUnit == 'lbs') {
+      final kiloText = data['kilo'] as String;
+      if (kiloText.isNotEmpty) {
+        final lbsVal = double.tryParse(kiloText);
+        if (lbsVal != null) data['kilo'] = UnitConverter.lbsToKg(lbsVal).toStringAsFixed(1);
+      }
+      
+      // Boy ve çevre ölçümleri: inch → cm
+      final cmFields = ['boy', 'boyun', 'bel', 'kalca', 'gogus', 'omuz', 'sagKol', 'solKol', 'sagBilek', 'solBilek', 'sagUstBacak', 'solUstBacak', 'sagKalf', 'solKalf'];
+      for (final key in cmFields) {
+        final text = data[key] as String;
+        if (text.isNotEmpty) {
+          final inchVal = double.tryParse(text);
+          if (inchVal != null) data[key] = UnitConverter.inchToCm(inchVal).toStringAsFixed(1);
+        }
+      }
+    }
+
     setState(() => _isSaving = true);
     FocusScope.of(context).unfocus();
 
@@ -582,6 +599,14 @@ class _MeasurementAddScreenState extends ConsumerState<MeasurementAddScreen> {
 
     if (!mounted) return;
     setState(() => _isSaving = false);
+
+    if (success) {
+      // Rapor provider'larını invalidate et
+      ref.invalidate(weightTrendProvider);
+      ref.invalidate(targetWeightProvider);
+      ref.invalidate(measurementHistoryProvider);
+      ref.invalidate(insightsProvider);
+    }
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -710,13 +735,13 @@ class _CustomMeasurementFieldState extends State<_CustomMeasurementField> {
             keyboardType:
                 const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+              _DecimalInputFormatter(),
             ],
             onChanged: _validate,
             style: GoogleFonts.inter(
               fontSize: 15,
               fontWeight: FontWeight.w500,
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
             ),
             cursorColor: const Color(0xFF4CAF50),
             decoration: InputDecoration(
@@ -793,3 +818,37 @@ class _CustomMeasurementFieldState extends State<_CustomMeasurementField> {
   }
 }
 
+// ═══════════════════════════════════════════════════
+// ONDALIK GİRİŞ FORMATTERİ
+// ═══════════════════════════════════════════════════
+
+/// iOS/Android'de virgül (,) ve nokta (.) destekleyen ondalık formatter.
+/// Virgülü otomatik noktaya çevirir, en fazla 1 ondalık ayırıcıya izin verir.
+class _DecimalInputFormatter extends TextInputFormatter {
+  static final _validPattern = RegExp(r'^\d*\.?\d*$');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    // Virgülü noktaya çevir
+    final newText = newValue.text.replaceAll(',', '.');
+
+    // Boş string her zaman geçerli
+    if (newText.isEmpty) {
+      return newValue.copyWith(text: newText);
+    }
+
+    // Pattern kontrolü (sadece rakam + en fazla 1 nokta)
+    if (!_validPattern.hasMatch(newText)) {
+      return oldValue;
+    }
+
+    // Cursor pozisyonunu koru
+    return TextEditingValue(
+      text: newText,
+      selection: newValue.selection,
+    );
+  }
+}

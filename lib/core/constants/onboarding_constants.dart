@@ -1,7 +1,9 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Onboarding Sabitleri
-// 3 sayfalık premium onboarding içeriği.
-// Görseller daha sonra gerçek asset'lerle değiştirilecek.
+// Just One+ — Onboarding Sabitleri (Fallback)
+// Dinamik veri Supabase `app_settings` tablosundan çekilir.
+// key = 'onboarding.slides', metadata->slides JSON dizisi.
+// Bu statik liste YALNIZCA ağ hatası veya boş veri
+// durumlarında fallback olarak kullanılır.
 // ─────────────────────────────────────────────────────
 
 import '../../features/auth/domain/models/onboarding_model.dart';

@@ -8,20 +8,20 @@
 // ─────────────────────────────────────────────────────
 
 import 'dart:ui';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../../../core/presentation/widgets/cached_image.dart';
 import '../../../../core/presentation/widgets/custom_confirm_dialog.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/exercise_model.dart';
 import '../widgets/data_entry_drawer.dart';
 import '../widgets/rest_entry_drawer.dart';
 import 'exercise_library_screen.dart';
+import '../../../../shared/widgets/unified_exercise_card.dart';
+import '../../../../core/providers/unit_preference_provider.dart';
 
 /// Antrenman metadata modeli — Supabase'e gönderilmeye hazır.
 class WorkoutMetadata {
@@ -175,13 +175,22 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
         text: 'Antrenmanım_${DateFormat('ddMMyyyy').format(DateTime.now())}',
       );
     }
+
+    // Name field değiştiğinde validasyon state'ini güncelle
+    _nameController.addListener(_onNameChanged);
   }
 
   @override
   void dispose() {
+    _nameController.removeListener(_onNameChanged);
     _nameController.dispose();
     _descController.dispose();
     super.dispose();
+  }
+
+  void _onNameChanged() {
+    // Her keystroke'da butonun aktif/pasif durumunu güncelle
+    setState(() {});
   }
 
   void _markDirty() {
@@ -271,9 +280,8 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
     _markDirty();
   }
 
-  void _onReorder(int oldIndex, int newIndex) {
+  void _onReorderItem(int oldIndex, int newIndex) {
     setState(() {
-      if (newIndex > oldIndex) newIndex -= 1;
       final item = _items.removeAt(oldIndex);
       _items.insert(newIndex, item);
     });
@@ -322,8 +330,46 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
       final repository = ref.read(workoutRepositoryProvider);
 
       if (widget.isEditMode && widget.existingWorkout != null) {
-        // TODO: Supabase update — edit modu (ileride eklenecek)
-        debugPrint('[CreateWorkout] Edit mode — update henüz implementasyonda');
+        // Supabase UPDATE — RPC ile tek transaction
+        final existingId = widget.existingWorkout!['id'] as String?;
+        if (existingId == null || existingId.isEmpty) {
+          debugPrint('[CreateWorkout] Edit mode — id bulunamadı, güncelleme iptal');
+          if (mounted) setState(() => _isSaving = false);
+          return;
+        }
+
+        final success = await repository.updateUserWorkout(
+          workoutId: existingId,
+          name: name,
+          description: description.isNotEmpty ? description : null,
+          workoutType: _workoutType,
+          level: _selectedSeviye,
+          targetArea: _selectedOdakBolge.toList(),
+          goal: _selectedHedef,
+          category: _selectedKategori,
+          durationMinutes: _selectedSure,
+          exercises: exercises,
+        );
+
+        if (!success) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Antrenman güncellenemedi. Lütfen tekrar dene.',
+                    style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
+                backgroundColor: Colors.red[800],
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                duration: const Duration(seconds: 3),
+              ),
+            );
+            setState(() => _isSaving = false);
+          }
+          return;
+        }
+
+        // Güncellenen antrenmanın egzersiz provider'ını invalidate et
+        ref.invalidate(userWorkoutExercisesProvider(existingId));
       } else {
         // Supabase INSERT — yeni antrenman
         final workoutId = await repository.createUserWorkout(
@@ -372,7 +418,21 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
           ),
         );
 
-        Navigator.of(context).pop();
+        // Edit modunda güncellenmiş verileri geri döndür
+        if (widget.isEditMode) {
+          Navigator.of(context).pop(<String, dynamic>{
+            'name': name,
+            'description': description.isNotEmpty ? description : '',
+            'workoutType': _workoutType,
+            'seviye': _selectedSeviye,
+            'odakBolge': _selectedOdakBolge.toList(),
+            'hedef': _selectedHedef,
+            'kategori': _selectedKategori,
+            'sure': _selectedSure,
+          });
+        } else {
+          Navigator.of(context).pop();
+        }
       }
     } catch (e) {
       debugPrint('[CreateWorkout] Save error: $e');
@@ -406,22 +466,30 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _handleBack();
       },
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 12),
-              Expanded(
-                child: _currentStep == 1 ? _buildStep1() : _buildStep2(),
-              ),
-            ],
+      child: Listener(
+        onPointerDown: (_) {
+          final currentFocus = FocusScope.of(context);
+          if (!currentFocus.hasPrimaryFocus && currentFocus.focusedChild != null) {
+            currentFocus.unfocus();
+          }
+        },
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: _currentStep == 1 ? _buildStep1() : _buildStep2(),
+                ),
+              ],
+            ),
           ),
+          bottomNavigationBar: _currentStep == 1
+              ? _buildContinueButton()
+              : _buildSaveButton(),
         ),
-        bottomNavigationBar: _currentStep == 1
-            ? _buildContinueButton()
-            : _buildSaveButton(),
       ),
     );
   }
@@ -459,7 +527,7 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
                     style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
                 if (subtitle != null)
                   Text(subtitle,
-                      style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5)),
+                      style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withValues(alpha: 0.5)),
                       maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
@@ -471,7 +539,7 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
               color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(8)),
             child: Text('$_currentStep/2',
                 style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600,
-                    color: AppColors.primary.withOpacity(0.5))),
+                    color: AppColors.primary.withValues(alpha: 0.5))),
           ),
         ],
       ),
@@ -511,7 +579,7 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
   Widget _buildSectionTitle(String title) {
     return Text(title,
         style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700,
-            color: AppColors.primary.withOpacity(0.4), letterSpacing: 1.5));
+            color: AppColors.primary.withValues(alpha: 0.4), letterSpacing: 1.5));
   }
 
   Widget _buildNameField() {
@@ -526,13 +594,13 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
           decoration: InputDecoration(
             hintText: 'Antrenman İsmi',
             hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.white38),
-            filled: true, fillColor: Colors.grey[900]!.withOpacity(0.55),
+            filled: true, fillColor: Colors.grey[900]!.withValues(alpha: 0.55),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.5), width: 1.2)),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1.2)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
@@ -551,13 +619,13 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
           decoration: InputDecoration(
             hintText: 'Açıklama (opsiyonel)',
             hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.white38),
-            filled: true, fillColor: Colors.grey[900]!.withOpacity(0.55),
+            filled: true, fillColor: Colors.grey[900]!.withValues(alpha: 0.55),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.5), width: 1.2)),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1.2)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
@@ -565,39 +633,7 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
     );
   }
 
-  Widget _buildTypeSelector() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: CupertinoSlidingSegmentedControl<int>(
-        groupValue: _workoutType,
-        thumbColor: Colors.white,
-        backgroundColor: Colors.transparent,
-        padding: const EdgeInsets.all(2),
-        children: {
-          0: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
-            child: Text('Liste',
-                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600,
-                    color: _workoutType == 0 ? Colors.black : Colors.white70)),
-          ),
-          1: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
-            child: Text('Sıralı',
-                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600,
-                    color: _workoutType == 1 ? Colors.black : Colors.white70)),
-          ),
-        },
-        onValueChanged: (val) {
-          if (val != null) { setState(() => _workoutType = val); _markDirty(); }
-        },
-      ),
-    );
-  }
+
 
   // ── Etiket accordion ──
 
@@ -621,7 +657,7 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
     );
   }
 
-  Widget _divider() => Divider(height: 1, thickness: 0.4, color: Colors.white.withOpacity(0.06));
+  Widget _divider() => Divider(height: 1, thickness: 0.4, color: Colors.white.withValues(alpha: 0.06));
 
   Widget _buildSingleGridTile(String title, List<String> options, String selected, void Function(String) onSelect) {
     return Theme(
@@ -632,10 +668,10 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
         title: Row(children: [
           Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           const Spacer(),
-          Text(selected, style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
+          Text(selected, style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withValues(alpha: 0.5))),
         ]),
-        iconColor: AppColors.primary.withOpacity(0.4),
-        collapsedIconColor: AppColors.primary.withOpacity(0.3),
+        iconColor: AppColors.primary.withValues(alpha: 0.4),
+        collapsedIconColor: AppColors.primary.withValues(alpha: 0.3),
         children: [_buildFixedGrid(options, (o) => selected == o, onSelect)],
       ),
     );
@@ -655,12 +691,12 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
               selected.join(', '),
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
-              style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5)),
+              style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withValues(alpha: 0.5)),
             ),
           ),
         ]),
-        iconColor: AppColors.primary.withOpacity(0.4),
-        collapsedIconColor: AppColors.primary.withOpacity(0.3),
+        iconColor: AppColors.primary.withValues(alpha: 0.4),
+        collapsedIconColor: AppColors.primary.withValues(alpha: 0.3),
         children: [_buildFixedGrid(options, (o) => selected.contains(o), onToggle)],
       ),
     );
@@ -675,10 +711,10 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
         title: Row(children: [
           Text('SÜRE', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           const Spacer(),
-          Text('$_selectedSure dk', style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withOpacity(0.5))),
+          Text('$_selectedSure dk', style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary.withValues(alpha: 0.5))),
         ]),
-        iconColor: AppColors.primary.withOpacity(0.4),
-        collapsedIconColor: AppColors.primary.withOpacity(0.3),
+        iconColor: AppColors.primary.withValues(alpha: 0.4),
+        collapsedIconColor: AppColors.primary.withValues(alpha: 0.3),
         children: [
           _buildFixedGrid(
             _sureler.map((dk) => '$dk dk').toList(),
@@ -704,9 +740,9 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150), height: 38,
               decoration: BoxDecoration(
-                color: s ? Colors.white : Colors.white.withOpacity(0.04),
+                color: s ? Colors.white : Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(8),
-                border: s ? null : Border.all(color: Colors.white.withOpacity(0.08))),
+                border: s ? null : Border.all(color: Colors.white.withValues(alpha: 0.08))),
               child: Center(child: Text(o, textAlign: TextAlign.center,
                   style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500,
                       color: s ? Colors.black : Colors.white70))),
@@ -767,9 +803,9 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
           onTap: _addExercise,
           child: Container(height: 50,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withOpacity(0.12))),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12))),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const Icon(Icons.fitness_center_rounded, color: Colors.white, size: 18),
               const SizedBox(width: 8),
@@ -781,11 +817,11 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
           onTap: _addRest,
           child: Container(height: 50,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.06),
+              color: Colors.white.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withOpacity(0.1))),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.1))),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.timer_rounded, color: Colors.white.withOpacity(0.7), size: 18),
+              Icon(Icons.timer_rounded, color: Colors.white.withValues(alpha: 0.7), size: 18),
               const SizedBox(width: 8),
               Text('Dinlenme Ekle', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white70)),
             ])),
@@ -797,18 +833,18 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
   Widget _buildItemList() {
     if (_items.isEmpty) {
       return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.add_circle_outline_rounded, size: 64, color: AppColors.primary.withOpacity(0.15)),
+        Icon(Icons.add_circle_outline_rounded, size: 64, color: AppColors.primary.withValues(alpha: 0.15)),
         const SizedBox(height: 16),
         Text('Egzersiz veya dinlenme ekleyerek\nantrenmanını oluştur',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(fontSize: 14, color: AppColors.primary.withOpacity(0.4), height: 1.5)),
+            style: GoogleFonts.inter(fontSize: 14, color: AppColors.primary.withValues(alpha: 0.4), height: 1.5)),
       ]));
     }
 
     return ReorderableListView.builder(
       buildDefaultDragHandles: false,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      itemCount: _items.length, onReorder: _onReorder,
+      itemCount: _items.length, onReorderItem: _onReorderItem,
       proxyDecorator: (child, _, __) => Material(color: Colors.transparent, child: Transform.scale(scale: 1.03, child: child)),
       itemBuilder: (context, index) {
         final item = _items[index];
@@ -845,6 +881,8 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
           context,
           exerciseName: item.exercise.name,
           currentData: item.entryData,
+          weightUnit: ref.read(weightUnitProvider),
+          distanceUnit: ref.read(distanceUnitProvider),
         );
         if (result != null && mounted) {
           setState(() {
@@ -853,12 +891,42 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
           _markDirty();
         }
       },
+      child: UnifiedExerciseCard(
+        exerciseName: item.exercise.name,
+        targetKey: item.exercise.target,
+        subtitle: UnifiedExerciseCard.formatSubtitle(
+          sets: item.entryData.sets,
+          reps: item.entryData.primaryValue,
+          weight: item.entryData.weight,
+        ),
+        imageUrl: item.exercise.safeImageUrl,
+        exerciseId: item.exercise.id,
+        showDragHandle: true,
+        showCopyButton: true,
+        showInfoButton: true,
+        dragIndex: index,
+        onCopy: () => _duplicateItem(index),
+      ),
+    );
+  }
+
+  Widget _buildRestCard(RestItem item, int index) {
+    return GestureDetector(
+      onTap: () async {
+        final result = await showRestEntryDrawer(context, initialSeconds: item.seconds);
+        if (result != null && mounted) {
+          setState(() {
+            _items[index] = RestItem(seconds: result.seconds);
+          });
+          _markDirty();
+        }
+      },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
           color: AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.06))),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.06))),
         child: Row(children: [
           ReorderableDragStartListener(
             index: index,
@@ -867,54 +935,16 @@ class _CreateWorkoutScreenState extends ConsumerState<CreateWorkoutScreen> {
               child: Icon(Icons.menu_rounded, color: Colors.white24, size: 20),
             ),
           ),
-          Container(width: 44, height: 44,
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
-            child: item.exercise.safeImageUrl != null
-                ? CachedImage(
-                    imageUrl: item.exercise.safeImageUrl!,
-                    width: 44, height: 44,
-                    fit: BoxFit.cover,
-                    borderRadius: BorderRadius.circular(10),
-                    errorWidget: const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20))
-                : const Icon(Icons.fitness_center_rounded, color: Colors.white38, size: 20)),
+          Container(width: 36, height: 36,
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(8)),
+            child: const Icon(Icons.timer_rounded, color: Colors.white70, size: 18)),
           const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.exercise.name, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 2),
-            Text(item.summary, style: GoogleFonts.inter(fontSize: 12, color: Colors.white38)),
-          ])),
+          Expanded(child: Text('${item.seconds} sn dinlen',
+              style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white))),
           GestureDetector(onTap: () => _duplicateItem(index),
               child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
         ]),
       ),
-    );
-  }
-
-  Widget _buildRestCard(RestItem item, int index) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.06))),
-      child: Row(children: [
-        ReorderableDragStartListener(
-          index: index,
-          child: const Padding(
-            padding: EdgeInsets.only(right: 10),
-            child: Icon(Icons.menu_rounded, color: Colors.white24, size: 20),
-          ),
-        ),
-        Container(width: 36, height: 36,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(8)),
-          child: const Icon(Icons.timer_rounded, color: Colors.white70, size: 18)),
-        const SizedBox(width: 12),
-        Expanded(child: Text('${item.seconds} sn dinlen',
-            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white))),
-        GestureDetector(onTap: () => _duplicateItem(index),
-            child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 18, color: Colors.white24))),
-      ]),
     );
   }
 

@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:table_calendar/table_calendar.dart';
+
 
 import '../../../../app/theme/app_colors.dart';
 import '../../services/water_service.dart';
@@ -130,7 +130,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _neonCyan.withOpacity(0.08),
+          color: _neonCyan.withValues(alpha: 0.08),
           width: 1,
         ),
       ),
@@ -152,7 +152,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: _neonCyan.withOpacity(0.08),
+                            color: _neonCyan.withValues(alpha: 0.08),
                             blurRadius: 12,
                             offset: const Offset(0, 2),
                           ),
@@ -206,7 +206,10 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
     if (stats.isEmpty) return _buildEmptyState(key: key);
 
     final maxVal = stats.map((s) => s.consumed).reduce((a, b) => a > b ? a : b);
-    final yMax = ((maxVal / 1000).ceil() * 1000).toDouble();
+    // maxVal=0 olduğunda fl_chart gri kutu çizer — minimum 3000 garanti
+    final yMax = maxVal > 0
+        ? ((maxVal / 1000).ceil() * 1000).toDouble()
+        : 3000.0;
 
     return Container(
       key: key,
@@ -244,18 +247,18 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
     return Column(
       key: key,
       children: [
-        // ── Line Chart (Trend) ──
+        // ── Line Chart (30 Günlük Trend) ──
         _buildMonthlyLineChart(monthly),
-        const SizedBox(height: 20),
-        // ── Takvim ──
-        _buildCalendar(monthly),
       ],
     );
   }
 
   Widget _buildMonthlyLineChart(List<MonthlyDayData> monthly) {
     final maxVal = monthly.map((d) => d.consumed).reduce((a, b) => a > b ? a : b);
-    final yMax = ((maxVal / 1000).ceil() * 1000).toDouble();
+    // maxVal=0 olduğunda fl_chart gri kutu çizer — minimum 3000 garanti
+    final yMax = maxVal > 0
+        ? ((maxVal / 1000).ceil() * 1000).toDouble()
+        : 3000.0;
 
     final spots = List.generate(monthly.length, (i) {
       return FlSpot(i.toDouble(), monthly[i].consumed.toDouble());
@@ -284,8 +287,8 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    _neonCyan.withOpacity(0.20),
-                    _neonCyan.withOpacity(0.02),
+                    _neonCyan.withValues(alpha: 0.20),
+                    _neonCyan.withValues(alpha: 0.02),
                   ],
                 ),
               ),
@@ -297,7 +300,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
                 (i) => FlSpot(i.toDouble(), 3000),
               ),
               isCurved: false,
-              color: Colors.white.withOpacity(0.12),
+              color: Colors.white.withValues(alpha: 0.12),
               barWidth: 1,
               dotData: const FlDotData(show: false),
               dashArray: [6, 4],
@@ -378,98 +381,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
     );
   }
 
-  Widget _buildCalendar(List<MonthlyDayData> monthly) {
-    // Hedef başarılı günleri Map'e çevir
-    final successDays = <DateTime, bool>{};
-    for (final day in monthly) {
-      final normalized = DateTime.utc(day.date.year, day.date.month, day.date.day);
-      successDays[normalized] = day.targetReached;
-    }
 
-    final now = DateTime.now();
-    final focusedDay = DateTime(now.year, now.month, now.day);
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: _chartBoxDecoration(),
-      child: TableCalendar(
-        firstDay: DateTime.utc(2025, 1, 1),
-        lastDay: DateTime.utc(2027, 12, 31),
-        focusedDay: focusedDay,
-        headerStyle: HeaderStyle(
-          formatButtonVisible: false,
-          titleCentered: true,
-          titleTextStyle: GoogleFonts.outfit(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-          leftChevronIcon: const Icon(
-            Icons.chevron_left_rounded,
-            color: Colors.white54,
-            size: 22,
-          ),
-          rightChevronIcon: const Icon(
-            Icons.chevron_right_rounded,
-            color: Colors.white54,
-            size: 22,
-          ),
-          headerPadding: const EdgeInsets.only(bottom: 8),
-        ),
-        daysOfWeekStyle: DaysOfWeekStyle(
-          weekdayStyle: GoogleFonts.inter(
-            color: Colors.white30,
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-          ),
-          weekendStyle: GoogleFonts.inter(
-            color: Colors.white.withOpacity(0.20),
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        calendarStyle: CalendarStyle(
-          outsideDaysVisible: false,
-          defaultTextStyle: GoogleFonts.inter(
-            color: Colors.white60,
-            fontSize: 13,
-          ),
-          weekendTextStyle: GoogleFonts.inter(
-            color: Colors.white.withOpacity(0.40),
-            fontSize: 13,
-          ),
-          todayDecoration: BoxDecoration(
-            color: _neonCyan.withOpacity(0.15),
-            shape: BoxShape.circle,
-          ),
-          todayTextStyle: GoogleFonts.inter(
-            color: _neonCyan,
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-          ),
-          cellMargin: const EdgeInsets.all(4),
-        ),
-        calendarBuilders: CalendarBuilders(
-          markerBuilder: (context, day, events) {
-            final normalized = DateTime.utc(day.year, day.month, day.day);
-            final reached = successDays[normalized];
-            if (reached == null) return null;
-            return Positioned(
-              bottom: 4,
-              child: Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: reached ? _neonCyan : Colors.grey[600],
-                  shape: BoxShape.circle,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
 
   // ─────────────────────────────────────────────────
   // 2c) YILLIK — BarChart (12 ay)
@@ -480,7 +392,10 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
     if (stats.isEmpty) return _buildEmptyState(key: key);
 
     final maxVal = stats.map((s) => s.consumed).reduce((a, b) => a > b ? a : b);
-    final yMax = ((maxVal / 1000).ceil() * 1000).toDouble();
+    // maxVal=0 olduğunda fl_chart gri kutu çizer — minimum 3000 garanti
+    final yMax = maxVal > 0
+        ? ((maxVal / 1000).ceil() * 1000).toDouble()
+        : 3000.0;
 
     return Container(
       key: key,
@@ -524,7 +439,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
                 icon: Icons.local_fire_department_outlined,
                 title: 'Ateş Serisi',
                 value: '${_data.streakDays} Gün',
-                accent: Colors.white.withOpacity(0.12),
+                accent: Colors.white.withValues(alpha: 0.12),
               ),
             ),
             const SizedBox(width: 12),
@@ -533,7 +448,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
                 icon: Icons.trending_up_rounded,
                 title: 'Ortalama',
                 value: '${_data.averageMl} ml/gün',
-                accent: _neonCyan.withOpacity(0.15),
+                accent: _neonCyan.withValues(alpha: 0.15),
               ),
             ),
           ],
@@ -546,7 +461,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
                 icon: Icons.water_drop_outlined,
                 title: 'Toplam Tüketim',
                 value: '${_data.totalLitres} Litre',
-                accent: Colors.white.withOpacity(0.10),
+                accent: Colors.white.withValues(alpha: 0.10),
               ),
             ),
             const SizedBox(width: 12),
@@ -555,7 +470,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
                 icon: Icons.emoji_events_outlined,
                 title: 'Rekor Gün',
                 value: '${(_data.recordMl / 1000).toStringAsFixed(1)} Litre',
-                accent: Colors.white.withOpacity(0.10),
+                accent: Colors.white.withValues(alpha: 0.10),
               ),
             ),
           ],
@@ -584,7 +499,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── Minimalist İkon (emoji yerine) ──
-          Icon(icon, size: 22, color: Colors.white.withOpacity(0.45)),
+          Icon(icon, size: 22, color: Colors.white.withValues(alpha: 0.45)),
           const SizedBox(height: 10),
           // ── Başlık ──
           Text(
@@ -619,7 +534,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
-        color: _neonCyan.withOpacity(0.06),
+        color: _neonCyan.withValues(alpha: 0.06),
         width: 1,
       ),
     );
@@ -711,7 +626,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
       drawVerticalLine: false,
       horizontalInterval: yMax / 4,
       getDrawingHorizontalLine: (value) => FlLine(
-        color: Colors.white.withOpacity(0.04),
+        color: Colors.white.withValues(alpha: 0.04),
         strokeWidth: 1,
       ),
     );
@@ -745,7 +660,7 @@ class _WaterReportScreenState extends ConsumerState<WaterReportScreen> {
           backDrawRodData: BackgroundBarChartRodData(
             show: true,
             toY: yMax,
-            color: Colors.white.withOpacity(0.03),
+            color: Colors.white.withValues(alpha: 0.03),
           ),
         ),
       ],

@@ -4,6 +4,7 @@
 // Spam koruması: 23505 (Unique Violation) handle edilir.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -63,12 +64,14 @@ class ExerciseReportService {
           message: 'Bu egzersiz için bugün zaten bir bildirim gönderdiniz.',
         );
       }
-      return ReportResult(
+      // GÜVENLİK: Ham DB hata mesajını kullanıcıya gösterme
+      debugPrint('⚠️ ExerciseReport PostgrestException: ${e.code} - ${e.message}');
+      return const ReportResult(
         success: false,
-        message: 'Bir hata oluştu: ${e.message}',
+        message: 'Bildirim gönderilemedi. Lütfen tekrar deneyin.',
       );
     } catch (e) {
-      return ReportResult(
+      return const ReportResult(
         success: false,
         message: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
       );

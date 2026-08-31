@@ -154,6 +154,11 @@ abstract final class AtlasCmsMapping {
     'adductors': [
       ...MuscleCatalog.adductors,
     ],
+    'abductors': MuscleCatalog.legs
+        .where((m) =>
+            m.muscle == Muscle.sartorisLeft ||
+            m.muscle == Muscle.sartorisRight)
+        .toList(),
     'hip_flexors': MuscleCatalog.legs
         .where((m) =>
             m.muscle == Muscle.sartorisLeft ||
@@ -370,15 +375,15 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.7),
+                    color: Colors.black.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.1),
+                      color: Colors.white.withValues(alpha: 0.1),
                       width: 0.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -389,7 +394,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
                     children: [
                       Icon(
                         Icons.rotate_right_rounded,
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         size: 15,
                       ),
                       const SizedBox(width: 6),
@@ -398,7 +403,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: Colors.white.withOpacity(0.7),
+                          color: Colors.white.withValues(alpha: 0.7),
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -418,7 +423,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.6),
+                  color: Colors.black.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -426,7 +431,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
                   style: GoogleFonts.outfit(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white.withOpacity(0.5),
+                    color: Colors.white.withValues(alpha: 0.5),
                     letterSpacing: 1.5,
                   ),
                 ),
@@ -461,7 +466,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: c.withOpacity(0.4),
+                  color: c.withValues(alpha: 0.4),
                   blurRadius: 6,
                   spreadRadius: 1,
                 ),
@@ -496,7 +501,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: dot.withOpacity(0.4),
+                  color: dot.withValues(alpha: 0.4),
                   blurRadius: 8,
                   spreadRadius: 1,
                 ),
@@ -509,7 +514,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
             style: GoogleFonts.outfit(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
               letterSpacing: 1.0,
             ),
           ),
@@ -527,7 +532,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: m.color.withOpacity(0.12),
+              color: m.color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(m.icon, color: m.color, size: 18),
@@ -546,7 +551,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -573,7 +578,7 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
   Widget _bar(double v, Color c) => Container(
         height: 4,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
+          color: Colors.white.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(2),
         ),
         child: LayoutBuilder(
@@ -586,11 +591,11 @@ class _AnatomyAtlasWidgetState extends State<AnatomyAtlasWidget> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(2),
                 gradient: LinearGradient(
-                  colors: [c.withOpacity(0.6), c],
+                  colors: [c.withValues(alpha: 0.6), c],
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: c.withOpacity(0.3),
+                    color: c.withValues(alpha: 0.3),
                     blurRadius: 6,
                     offset: const Offset(0, 1),
                   ),

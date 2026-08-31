@@ -73,6 +73,7 @@ abstract final class MuscleMapper {
     'calves': ('Gastrocnemius', 'Baldır', Icons.directions_walk_rounded, 30, 10),
     'hip_flexors': ('Iliopsoas', 'Kalça Fleksörleri', Icons.directions_walk_rounded, 20, 8),
     'adductors': ('Adductor Magnus', 'İç Bacak', Icons.directions_walk_rounded, 25, 10),
+    'abductors': ('Tensor Fasciae Latae', 'Dış Bacak', Icons.directions_walk_rounded, 25, 10),
     'core': ('Rectus Abdominis', 'Karın', Icons.shield_rounded, 35, 15),
     'abs': ('Rectus Abdominis', 'Karın', Icons.shield_rounded, 35, 15),
     'obliques': ('External Oblique', 'Oblikler', Icons.shield_rounded, 25, 10),
@@ -134,7 +135,6 @@ abstract final class MuscleMapper {
     'gastrocnemius': 'calves',
     'soleus': 'calves',
     'tibialis anterior': 'calves',
-    'tensor fasciae latae': 'hip_flexors',
     'iliopsoas': 'hip_flexors',
     'sartorius': 'hip_flexors',
     'adductor magnus': 'adductors',
@@ -142,6 +142,7 @@ abstract final class MuscleMapper {
     'adductor brevis': 'adductors',
     'gracilis': 'adductors',
     'pectineus': 'adductors',
+    'tensor fasciae latae': 'abductors',
     // Core
     'rectus abdominis': 'abs',
     'external oblique': 'obliques',
@@ -296,6 +297,7 @@ abstract final class MuscleMapper {
     final resolved = resolveKey(key);
     return _anatomyMap[resolved]?.$2 ?? _capitalize(key);
   }
+
 
   // ═══════════════════════════════════════════════════
   // PRIVATE HELPERS

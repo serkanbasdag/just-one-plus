@@ -1,11 +1,15 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Membership Service (DB-Ready)
+// Just One+ — Membership Service (Supabase-Powered)
 // Clean Architecture: UI → Controller → Service → DB
-// Şimdilik mock delay ile sahte veri döner.
-// Supabase entegrasyonunda sadece bu katman değişir.
+// Gerçek Supabase bağlantısı — mock veri kaldırıldı.
 // ─────────────────────────────────────────────────────
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/network/supabase_client_provider.dart';
+import 'profile_stats_repository.dart';
 
 // ═══════════════════════════════════════════════════
 // MODELler
@@ -71,6 +75,9 @@ class MembershipDetails {
     );
   }
 
+  /// Dijital üyelik mi?
+  bool get isDigital => membershipType == 'Dijital Üyelik';
+
   /// Üyelik bitimine kalan gün sayısı.
   int get remainingDays {
     final diff = endDate.difference(DateTime.now()).inDays;
@@ -113,63 +120,186 @@ class MembershipState {
 }
 
 // ═══════════════════════════════════════════════════
-// SERVİS KATMANI — Supabase'e dönüşecek mock
+// SERVİS KATMANI — Supabase Entegrasyonu
 // ═══════════════════════════════════════════════════
 
-/// Üyelik verilerini sağlayan servis katmanı.
-/// Supabase entegrasyonunda sadece bu sınıfın içi değişir.
+/// Üyelik verilerini Supabase'den sağlayan servis katmanı.
 class MembershipService {
-  /// Sunucudan üyelik bilgilerini çeker.
-  /// Mock: 800ms gecikme + statik veri döner.
+  final SupabaseClient _client;
+  final Ref _ref;
+
+  MembershipService(this._client, this._ref);
+
+  /// Supabase'den üyelik bilgilerini çeker.
+  /// `profiles` tablosu + Auth e-posta birleştirilerek `MembershipDetails` oluşturulur.
   Future<MembershipDetails> getMembershipDetails() async {
-    await Future.delayed(const Duration(milliseconds: 800));
+    try {
+      // Profil verisini currentProfileProvider'dan al (cache-friendly)
+      final profile = await _ref.read(currentProfileProvider.future);
+      final authUser = _client.auth.currentUser;
+      final email = authUser?.email ?? '';
 
-    // Mock veri — Supabase'den gelecek
-    return MembershipDetails(
-      memberId: 'JOSC-0000001',
-      fullName: 'Serkan Başdağ',
-      birthDate: DateTime(1995, 3, 12),
-      gender: 'Erkek',
-      phone: '+90 555 123 4567',
-      email: 'serkan@justone.com',
-      membershipType: 'Dijital Üyelik',
-      isActive: true,
-      startDate: DateTime(2026, 2, 15),
-      endDate: DateTime(2026, 8, 15),
-      callNotifications: true,
-      smsNotifications: true,
-      emailNotifications: false,
-    );
+      // Üyelik tipi etiketleme
+      final typeLabel = profile.membershipType == 'club'
+          ? 'Kulüp Üyelik'
+          : 'Dijital Üyelik';
+
+      // Başlangıç tarihi: created_at veya şu an
+      final startDate = profile.createdAt ?? DateTime.now();
+
+      // Bitiş tarihi: membership_end_date veya başlangıçtan 1 yıl sonra
+      final endDate = profile.membershipEndDate ??
+          startDate.add(const Duration(days: 365));
+
+      // Cinsiyet etiketleme (DB → UI)
+      String genderLabel;
+      switch (profile.gender) {
+        case 'male':
+          genderLabel = 'Erkek';
+          break;
+        case 'female':
+          genderLabel = 'Kadın';
+          break;
+        case 'prefer_not_to_say':
+        case 'other':  // geriye uyumluluk
+          genderLabel = 'Belirtmek İstemiyorum';
+          break;
+        default:
+          genderLabel = profile.gender ?? 'Belirtilmemiş';
+      }
+
+      return MembershipDetails(
+        memberId: 'JOSC-${profile.shortId}',
+        fullName: profile.fullName,
+        birthDate: profile.dateOfBirth ?? DateTime(2000, 1, 1),
+        gender: genderLabel,
+        phone: profile.phoneNumber ?? '',
+        email: email,
+        membershipType: typeLabel,
+        isActive: true,
+        startDate: startDate,
+        endDate: endDate,
+        callNotifications: profile.allowCalls,
+        smsNotifications: profile.allowSms,
+        emailNotifications: profile.allowEmail,
+      );
+    } catch (e, stack) {
+      debugPrint('[MembershipService] getMembershipDetails hatası: $e');
+      debugPrint('[MembershipService] Stack: $stack');
+      rethrow;
+    }
   }
 
-  /// Kişisel bilgileri günceller.
-  Future<bool> updatePersonalInfo({
-    required String fullName,
-    required DateTime birthDate,
-    required String gender,
-  }) async {
-    await Future.delayed(const Duration(milliseconds: 600));
-    // Mock: her zaman başarılı
-    return true;
-  }
-
-  /// İletişim ve bildirim tercihlerini günceller.
-  Future<bool> updateContactInfo({
+  /// İletişim bilgilerini ve bildirim tercihlerini Supabase'e günceller.
+  /// Sadece değişen alanları PATCH eder — tüm profili ezmez.
+  /// E-posta değişikliği varsa Auth API üzerinden günceller.
+  Future<({bool success, bool emailChanged})> updateContactInfo({
     required String phone,
     required String email,
     required bool callNotifications,
     required bool smsNotifications,
     required bool emailNotifications,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 600));
-    return true;
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) return (success: false, emailChanged: false);
+
+      // 1. Profiles tablosunu güncelle (telefon + bildirim tercihleri)
+      await _client.from('profiles').update({
+        'phone_number': phone.isNotEmpty ? phone : null,
+        'allow_calls': callNotifications,
+        'allow_sms': smsNotifications,
+        'allow_email': emailNotifications,
+      }).eq('id', userId);
+
+      // 2. E-posta değiştiyse Auth API ile güncelle (onay maili gönderilir)
+      bool emailChanged = false;
+      final currentEmail = _client.auth.currentUser?.email ?? '';
+      if (email.isNotEmpty && email.trim() != currentEmail) {
+        await _client.auth.updateUser(
+          UserAttributes(email: email.trim()),
+        );
+        emailChanged = true;
+        debugPrint('📧 E-posta değişikliği Auth API ile gönderildi → $email');
+      }
+
+      // Cache'i yenile — sonraki okumalarda güncel veri gelsin
+      _ref.invalidate(currentProfileProvider);
+
+      debugPrint('✅ İletişim bilgileri güncellendi');
+      return (success: true, emailChanged: emailChanged);
+    } catch (e) {
+      debugPrint('❌ İletişim güncelleme hatası: $e');
+      return (success: false, emailChanged: false);
+    }
+  }
+
+  /// Kişisel bilgileri Supabase'e günceller.
+  Future<bool> updatePersonalInfo({
+    required String fullName,
+    required DateTime birthDate,
+    required String gender,
+  }) async {
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) return false;
+
+      // "Ad Soyad" → first_name + last_name ayırma
+      final parts = fullName.trim().split(RegExp(r'\s+'));
+      final firstName = parts.first;
+      final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+
+      // Cinsiyet Türkçe → DB değerine çevir (UI → DB)
+      String genderDb;
+      switch (gender.toLowerCase()) {
+        case 'erkek':
+          genderDb = 'male';
+          break;
+        case 'kadın':
+          genderDb = 'female';
+          break;
+        case 'belirtmek istemiyorum':
+          genderDb = 'prefer_not_to_say';
+          break;
+        default:
+          genderDb = 'prefer_not_to_say';
+      }
+
+      await _client.from('profiles').update({
+        'first_name': firstName,
+        'last_name': lastName,
+        'gender': genderDb,
+        'date_of_birth': birthDate.toIso8601String().split('T').first,
+      }).eq('id', userId);
+
+      // Cache'i yenile
+      _ref.invalidate(currentProfileProvider);
+
+      debugPrint('✅ Kişisel bilgiler güncellendi');
+
+      // 🏅 Profil tamamlama rozeti kontrolü (fire-and-forget)
+      try { _client.rpc('award_profile_badge').then((_) {}, onError: (_) {}); } catch (_) {}
+
+      return true;
+    } catch (e) {
+      debugPrint('❌ Kişisel bilgi güncelleme hatası: $e');
+      return false;
+    }
   }
 
   /// Üyeliği iptal eder ve hesabı siler.
   Future<bool> deleteMembership() async {
-    await Future.delayed(const Duration(milliseconds: 1200));
-    // Mock: başarılı silme
-    return true;
+    try {
+      // Hesap silme — Supabase Auth'tan kullanıcıyı siler
+      // Not: Bu işlem Edge Function ile yapılmalı (güvenlik),
+      // şimdilik sadece sign out.
+      await _client.auth.signOut();
+      debugPrint('✅ Üyelik iptal edildi (sign out)');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Üyelik iptal hatası: $e');
+      return false;
+    }
   }
 }
 
@@ -215,34 +345,50 @@ class MembershipController extends StateNotifier<MembershipState> {
   }
 
   /// İletişim bilgilerini ve bildirim tercihlerini günceller.
-  Future<bool> updateContactInfo() async {
+  /// UI'dan gelen güncel phone/email değerlerini alır.
+  Future<({bool success, bool emailChanged})> updateContactInfo({
+    required String phone,
+    required String email,
+  }) async {
     final d = state.details;
-    if (d == null) return false;
+    if (d == null) return (success: false, emailChanged: false);
 
     try {
-      return await _service.updateContactInfo(
-        phone: d.phone,
-        email: d.email,
+      final result = await _service.updateContactInfo(
+        phone: phone,
+        email: email,
         callNotifications: d.callNotifications,
         smsNotifications: d.smsNotifications,
         emailNotifications: d.emailNotifications,
       );
+      if (result.success) {
+        await loadDetails(); // State'i DB'den yeniden yükle
+      }
+      return result;
     } catch (_) {
-      return false;
+      return (success: false, emailChanged: false);
     }
   }
 
   /// Kişisel bilgileri günceller.
-  Future<bool> updatePersonalInfo() async {
-    final d = state.details;
-    if (d == null) return false;
+  /// UI'dan gelen güncel değerleri parametre olarak alır.
+  Future<bool> updatePersonalInfo({
+    required String fullName,
+    required DateTime birthDate,
+    required String gender,
+  }) async {
+    if (state.details == null) return false;
 
     try {
-      return await _service.updatePersonalInfo(
-        fullName: d.fullName,
-        birthDate: d.birthDate,
-        gender: d.gender,
+      final success = await _service.updatePersonalInfo(
+        fullName: fullName,
+        birthDate: birthDate,
+        gender: gender,
       );
+      if (success) {
+        await loadDetails(); // State'i DB'den yeniden yükle
+      }
+      return success;
     } catch (_) {
       return false;
     }
@@ -262,9 +408,10 @@ class MembershipController extends StateNotifier<MembershipState> {
 // RIVERPOD PROVIDERS
 // ═══════════════════════════════════════════════════
 
-/// Servis provider — tek instance.
+/// Servis provider — Supabase bağlantılı.
 final membershipServiceProvider = Provider<MembershipService>((ref) {
-  return MembershipService();
+  final client = ref.read(supabaseClientProvider);
+  return MembershipService(client, ref);
 });
 
 /// Controller provider — StateNotifier pattern.
