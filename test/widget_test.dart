@@ -1,13 +1,13 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Widget Test
-// Temel uygulama başlatma testi.
+// Just One+ — Public configuration test.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_one_plus/core/config/env_config.dart';
 
 void main() {
-  testWidgets('App smoke test — placeholder', (WidgetTester tester) async {
-    // TODO: Gerçek widget testleri eklenecek
-    expect(true, isTrue);
+  test('requires Supabase client configuration at build time', () {
+    expect(() => EnvConfig.supabaseUrl, throwsException);
+    expect(() => EnvConfig.supabaseAnonKey, throwsException);
   });
 }
