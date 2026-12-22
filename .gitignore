@@ -16,6 +16,15 @@ doc/api/
 .env.dev
 .env.prod
 !.env.example
+supabase/.temp/
+*.p12
+*.mobileprovision
+*.cer
+*.pem
+ExportOptions.plist
+
+# Xcode DART_DEFINES — generate_dart_defines.sh tarafından üretilir
+ios/Flutter/DartDefines.xcconfig
 
 # Avoid committing generated Javascript files:
 *.dart.js
