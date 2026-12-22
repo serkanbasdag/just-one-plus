@@ -277,14 +277,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   Future<void> _showSoftUpdateDelayed(String storeUrl) async {
     await Future.delayed(const Duration(milliseconds: 500));
 
-    if (!mounted) return;
-
     // rootNavigatorKey.currentContext üzerinden göster —
     // Splash context artık geçersiz olabilir, navigator key bağımsız çalışır.
     final ctx = rootNavigatorKey.currentContext;
-    if (ctx != null) {
-      UpdateDialog.showSoftUpdate(ctx, storeUrl: storeUrl);
-    }
+    if (ctx == null || !ctx.mounted) return;
+    UpdateDialog.showSoftUpdate(ctx, storeUrl: storeUrl);
   }
 
   /// Cold start'ta bekletilmiş notification ID'yi tüketir ve okundu işaretler.
