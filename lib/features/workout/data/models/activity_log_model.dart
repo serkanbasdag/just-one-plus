@@ -177,7 +177,7 @@ class ActivityLogEntry {
     }
   }
 
-  /// Timer round_logs → List<RoundLog> parse.
+  /// Timer round_logs → `List<RoundLog>` parse.
   List<RoundLog> get parsedRoundLogs {
     if (!isTimer) return [];
     try {

@@ -75,7 +75,8 @@ bool? parseBoolNullable(dynamic value) {
 }
 
 /// Breakdown map dönüştürücü.
-/// Map<dynamic, dynamic>, JSON string veya nested yapılardan Map<String, double> üretir.
+/// `Map<dynamic, dynamic>`, JSON string veya nested yapılardan
+/// `Map<String, double>` üretir.
 Map<String, double> parseBreakdown(dynamic raw) {
   if (raw == null) return {};
   if (raw is String) {

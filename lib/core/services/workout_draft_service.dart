@@ -124,7 +124,7 @@ class WorkoutDraftService {
   /// Ağırlık antrenmanı draftını kaydeder (planned / free).
   ///
   /// [workoutJson] → WorkoutSessionModel.toJson() verisi (planned için).
-  /// [exerciseData] → Map<exerciseId, ExerciseEntryResult verileri>.
+  /// [exerciseData] → `Map<exerciseId, ExerciseEntryResult>` verileri.
   /// [completedExerciseIds] → Tamamlanan egzersiz ID'leri.
   /// [skippedExerciseIds] → Atlanan egzersiz ID'leri.
   /// [exercises] → Serbest antrenman egzersiz listesi (free için).
