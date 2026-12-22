@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -49,6 +50,16 @@ class _BadgeShowcaseScreenState extends ConsumerState<BadgeShowcaseScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        // ── Savunma amaçlı leading butonu ──
+        // Deep-link/push notification ile açıldığında stack boş olabilir.
+        // canPop true ise varsayılan geri butonunu göster,
+        // false ise "Kapat" butonu ile ana sayfaya yönlendir.
+        leading: Navigator.canPop(context)
+            ? null // Varsayılan back button çalışır
+            : IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => GoRouter.of(context).go('/member-home'),
+              ),
         title: Text(
           'Rozetlerim',
           style: GoogleFonts.outfit(

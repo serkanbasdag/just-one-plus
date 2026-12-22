@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -35,8 +36,20 @@ class _PerformanceDetailScreenState extends ConsumerState<PerformanceDetailScree
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(
+            Navigator.canPop(context)
+                ? Icons.arrow_back_ios_new_rounded
+                : Icons.close,
+            color: Colors.white,
+            size: 20,
+          ),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.of(context).pop();
+            } else {
+              GoRouter.of(context).go('/member-home');
+            }
+          },
         ),
         title: Text(
           'Performans Geçmişi',

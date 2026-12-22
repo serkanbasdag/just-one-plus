@@ -1953,7 +1953,7 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     final id = _workoutId;
     final url = id != null
         ? 'https://just-one-plus.web.app/workout/$id'
-        : '$_name — Just One+ Antrenman';
+        : '$_name — Just+ Antrenman';
     final RenderBox? box =
         _moreButtonKey.currentContext?.findRenderObject() as RenderBox?;
     final Rect? origin = box != null

@@ -35,7 +35,7 @@ import '../widgets/steps/fitness_level_step.dart';
 import '../widgets/steps/goal_step.dart';
 import '../widgets/steps/availability_step.dart';
 import '../widgets/steps/equipment_step.dart';
-import '../../../../shared/widgets/auth_feedback_button.dart';
+
 
 /// 7 adımlık premium kayıt akışı — SAF StatefulWidget.
 class RegistrationFlowScreen extends StatefulWidget {
@@ -140,26 +140,24 @@ class _RegistrationFlowScreenState extends State<RegistrationFlowScreen> {
       ),
 
       // ── Sayfa 3: Cinsiyet, Boy & Kilo ──
-      SingleChildScrollView(
-        child: BodyMetricsStep(
-          initialGender: regData.gender,
-          initialHeight: regData.heightCm,
-          initialWeight: regData.weightKg,
-          initialWeightUnit: regData.weightUnit,
-          initialDistanceUnit: regData.distanceUnit,
-          onChanged: (data) {
-            _container
-                .read(registrationControllerProvider.notifier)
-                .updateBodyMetrics(
-                  gender: data.gender,
-                  heightCm: data.height,
-                  weightKg: data.weight,
-                  weightUnit: data.weightUnit,
-                  distanceUnit: data.distanceUnit,
-                );
-          },
-          onValidChanged: (valid) => _isStepValid.value = valid,
-        ),
+      BodyMetricsStep(
+        initialGender: regData.gender,
+        initialHeight: regData.heightCm,
+        initialWeight: regData.weightKg,
+        initialWeightUnit: regData.weightUnit,
+        initialDistanceUnit: regData.distanceUnit,
+        onChanged: (data) {
+          _container
+              .read(registrationControllerProvider.notifier)
+              .updateBodyMetrics(
+                gender: data.gender,
+                heightCm: data.height,
+                weightKg: data.weight,
+                weightUnit: data.weightUnit,
+                distanceUnit: data.distanceUnit,
+              );
+        },
+        onValidChanged: (valid) => _isStepValid.value = valid,
       ),
 
       // ── Sayfa 4: Fitness Seviyesi ──
@@ -503,7 +501,6 @@ class _RegistrationFlowScreenState extends State<RegistrationFlowScreen> {
       child: Scaffold(
       backgroundColor: AppColors.background,
       resizeToAvoidBottomInset: true,
-      floatingActionButton: const AuthFeedbackFab(),
       body: SafeArea(
         child: GestureDetector(
           onTap: _dismissKeyboard,

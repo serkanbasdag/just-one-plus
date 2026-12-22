@@ -37,6 +37,7 @@ import '../../../../shared/widgets/recovery_dialog.dart';
 import '../../../timer/domain/models/timer_mode.dart';
 import '../../../timer/domain/models/timer_config.dart';
 import '../../../workout/domain/models/workout_session_model.dart';
+import '../../../../core/utils/app_logger.dart';
 
 /// Member Home — Elite Premium Dashboard.
 class MemberHomeScreen extends ConsumerStatefulWidget {
@@ -760,8 +761,7 @@ class _MemberHomeScreenState extends ConsumerState<MemberHomeScreen> {
 
       // ── Error State ──
       error: (error, stack) {
-        // ignore: avoid_print
-        print('[WotD] Provider error: $error');
+        AppLogger.warn(() => '[WotD] Provider error: $error');
         return _buildWotdEmptyState();
       },
 

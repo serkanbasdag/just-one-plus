@@ -3,6 +3,12 @@
 // Riverpod StateNotifier — Kronometre (yukarı sayım)
 // + Countdown (geri sayım) desteği.
 // Antrenman sayacından tamamen bağımsız çalışır.
+//
+// Timer Stratejisi:
+//   • 200ms aralıklı Timer.periodic ile gerçek zamanı yoklar.
+//   • Gösterilen saniye değişmedikçe state güncellemez (gereksiz rebuild yok).
+//   • DateTime.now().difference(_startedAt) ile gerçek elapsed hesaplar.
+//   • UI thread meşgul olsa bile atlama/donma yaşanmaz.
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
@@ -84,6 +90,10 @@ class RestTimerNotifier extends StateNotifier<RestTimerState> {
   Timer? _timer;
   DateTime? _startedAt;
 
+  /// Son emit edilen saniye değeri.
+  /// Aynı saniye tekrar emit edilmez → gereksiz rebuild engellenir.
+  int _lastEmittedSecond = -1;
+
   /// Sayacı başlat.
   /// [expanded] true → panel genişletilmiş açılır (manuel tetikleme).
   /// [expanded] false → panel mini bar olarak açılır (otomatik tetikleme).
@@ -93,26 +103,41 @@ class RestTimerNotifier extends StateNotifier<RestTimerState> {
     // Zaten çalışıyorsa önce durdur, sıfırla ve tekrar başlat
     _timer?.cancel();
     _startedAt = DateTime.now();
+    _lastEmittedSecond = 0;
     state = RestTimerState(
       isRunning: true,
       elapsedSeconds: 0,
       isExpanded: expanded,
       totalSeconds: durationSeconds,
     );
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (state.isRunning && _startedAt != null) {
-        final elapsed = DateTime.now().difference(_startedAt!).inSeconds;
-        final clampedElapsed = elapsed.clamp(0, 99999);
 
-        // Countdown modunda süre dolduğunda otomatik durdur
-        if (state.isCountdown && clampedElapsed >= state.totalSeconds) {
-          _onCountdownComplete();
-          return;
-        }
-
-        state = state.copyWith(elapsedSeconds: clampedElapsed);
-      }
+    // ── 200ms aralıklı polling ──
+    // 1 saniye yerine 200ms ile yoklama yaparak,
+    // UI thread gecikmelerinde bile en fazla ~200ms sapma olur.
+    // State güncellemesi yalnızca gösterilen saniye değiştiğinde yapılır.
+    _timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
+      _tick();
     });
+  }
+
+  /// Her 200ms'de çağrılır — gerçek zamanı hesaplar, gerekirse state günceller.
+  void _tick() {
+    if (!state.isRunning || _startedAt == null) return;
+
+    final elapsed = DateTime.now().difference(_startedAt!).inSeconds;
+    final clampedElapsed = elapsed.clamp(0, 99999);
+
+    // Countdown modunda süre dolduğunda otomatik durdur
+    if (state.isCountdown && clampedElapsed >= state.totalSeconds) {
+      _onCountdownComplete();
+      return;
+    }
+
+    // Gösterilen saniye değişmediyse state güncelleme (gereksiz rebuild yok)
+    if (clampedElapsed == _lastEmittedSecond) return;
+
+    _lastEmittedSecond = clampedElapsed;
+    state = state.copyWith(elapsedSeconds: clampedElapsed);
   }
 
   /// Countdown sıfıra ulaştığında çağrılır.
@@ -146,7 +171,9 @@ class RestTimerNotifier extends StateNotifier<RestTimerState> {
       return;
     }
 
-    state = state.copyWith(elapsedSeconds: elapsed.clamp(0, 99999));
+    final clampedElapsed = elapsed.clamp(0, 99999);
+    _lastEmittedSecond = clampedElapsed;
+    state = state.copyWith(elapsedSeconds: clampedElapsed);
   }
 
   /// Sayacı durdur, sıfırla ve paneli kapat.
@@ -154,6 +181,7 @@ class RestTimerNotifier extends StateNotifier<RestTimerState> {
     _timer?.cancel();
     _timer = null;
     _startedAt = null;
+    _lastEmittedSecond = -1;
     state = const RestTimerState();
   }
 

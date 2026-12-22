@@ -1,45 +1,58 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Çevre Değişkenleri Okuyucu
-// flutter_dotenv ile ortam dosyasından değer okuma katmanı.
-// Değer yoksa anlamlı hata fırlatır.
+// Just One+ — Çevre Değişkenleri (Compile-Time)
+// --dart-define ile derleme zamanında enjekte edilir.
+// Runtime'da değiştirilemez — binary'ye gömülü sabitlerdir.
 //
 // KULLANIM:
-// --dart-define=ENVIRONMENT=dev  → .env.dev yüklenir
-// --dart-define=ENVIRONMENT=prod → .env.prod yüklenir
-// pubspec.yaml assets'ine her iki dosya da eklenmelidir.
+// flutter run   --dart-define=ENVIRONMENT=dev \
+//               --dart-define=SUPABASE_URL=... \
+//               --dart-define=SUPABASE_ANON_KEY=...
 //
-// NOT: .env dosyaları APK/IPA içine asset olarak gömülür.
-// Bu değerler zaten public (anon key) olduğundan
-// güvenlik riski oluşturmaz.
+// flutter build ios --release \
+//               --dart-define=ENVIRONMENT=prod \
+//               --dart-define=SUPABASE_URL=... \
+//               --dart-define=SUPABASE_ANON_KEY=...
+//
+// GÜVENLİK: .env dosyaları artık APK/IPA'ya asset olarak
+// gömülmüyor. Her build sadece kendi ortamının anahtarlarını
+// içerir (dev VEYA prod — ikisi birden değil).
 // ─────────────────────────────────────────────────────
 
-// Configuration is supplied at build time with --dart-define.
-
-/// Çevre değişkenlerini güvenli şekilde okuyan yapılandırma sınıfı.
-/// Değerler [.env] dosyasından runtime'da okunur.
-/// Herhangi bir anahtar eksikse [Exception] fırlatılır.
+/// Compile-time çevre değişkenlerini tutan yapılandırma sınıfı.
+///
+/// Tüm değerler `--dart-define` ile derleme zamanında sağlanır.
+/// Runtime'da `.env` dosyasına bağımlılık yoktur.
 abstract final class EnvConfig {
-  /// Supabase proje URL'si
-  static String get supabaseUrl {
-    const value = String.fromEnvironment('SUPABASE_URL');
-    if (value.isEmpty) {
-      throw Exception(
-        '❌ SUPABASE_URL bulunamadı! '
-        'SUPABASE_URL değerini --dart-define ile sağlayın.',
-      );
-    }
-    return value;
-  }
+  /// Derleme zamanında --dart-define ile belirlenen ortam.
+  /// Varsayılan: 'dev'
+  static const String environment =
+      String.fromEnvironment('ENVIRONMENT', defaultValue: 'dev');
 
-  /// Supabase anonim (public) API anahtarı
-  static String get supabaseAnonKey {
-    const value = String.fromEnvironment('SUPABASE_ANON_KEY');
-    if (value.isEmpty) {
-      throw Exception(
-        '❌ SUPABASE_ANON_KEY bulunamadı! '
-        'SUPABASE_ANON_KEY değerini --dart-define ile sağlayın.',
+  /// Uygulama production ortamında mı çalışıyor?
+  static bool get isProd => environment == 'prod';
+
+  /// Supabase proje URL'si (--dart-define ile sağlanır)
+  static const String supabaseUrl =
+      String.fromEnvironment('SUPABASE_URL');
+
+  /// Supabase anonim (public) API anahtarı (--dart-define ile sağlanır)
+  static const String supabaseAnonKey =
+      String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  /// Başlatma sırasında gerekli değişkenlerin varlığını doğrular.
+  /// Eksik bir anahtar varsa açıklayıcı hata fırlatır.
+  static void validate() {
+    if (supabaseUrl.isEmpty) {
+      throw StateError(
+        '❌ SUPABASE_URL bulunamadı!\n'
+        'Build komutuna --dart-define=SUPABASE_URL=... eklemelisiniz.',
       );
     }
-    return value;
+    if (supabaseAnonKey.isEmpty) {
+      throw StateError(
+        '❌ SUPABASE_ANON_KEY bulunamadı!\n'
+        'Build komutuna --dart-define=SUPABASE_ANON_KEY=... eklemelisiniz.',
+      );
+    }
   }
 }

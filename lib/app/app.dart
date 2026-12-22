@@ -1,11 +1,14 @@
 import 'package:feedback/feedback.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/services/crashlytics_user_binding.dart';
 import '../core/services/push_notification_service.dart';
+import '../core/utils/app_logger.dart';
 import '../features/notifications/presentation/providers/notification_provider.dart';
+import '../shared/widgets/no_internet_overlay.dart';
 import 'theme/app_theme.dart';
 import 'router.dart';
 
@@ -27,76 +30,85 @@ class JustOnePlusApp extends ConsumerWidget {
     // ref.watch: Provider ilk build'de aktif olur ve dinlemeye başlar.
     ref.watch(crashlyticsUserBindingProvider);
 
-    // ── BetterFeedback Wrapper ──
-    // Uygulama genelinde ekran görüntüsü çekip feedback gönderme.
-    // Dark mode uyumlu tema ile konfigüre edildi.
-    return BetterFeedback(
-      theme: FeedbackThemeData(
-        background: const Color(0xFF1A1A1A),
-        feedbackSheetColor: const Color(0xFF252525),
-        drawColors: [
-          Colors.redAccent,
-          Colors.greenAccent,
-          Colors.blueAccent,
-          Colors.yellowAccent,
-          Colors.white,
-        ],
-        bottomSheetDescriptionStyle: const TextStyle(
-          color: Colors.white70,
-          fontSize: 14,
-        ),
-        bottomSheetTextInputStyle: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-        ),
-        sheetIsDraggable: true,
-        colorScheme: const ColorScheme.dark(
-          primary: Colors.redAccent,
-          secondary: Colors.redAccent,
-        ),
-      ),
-      localeOverride: const Locale('tr'),
-      child: MaterialApp.router(
-        // Uygulama başlığı
-        title: 'Just One+',
+    // ── Ana MaterialApp ──
+    final materialApp = MaterialApp.router(
+      // Uygulama başlığı
+      title: 'Just+',
 
-        // Debug banner'ını gizle
-        debugShowCheckedModeBanner: false,
+      // Debug banner'ını gizle
+      debugShowCheckedModeBanner: false,
 
-        // Türkçe lokalizasyon desteği
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: const [
-          Locale('tr', 'TR'),
-          Locale('en', 'US'),
-        ],
-        locale: const Locale('tr', 'TR'),
+      // Türkçe lokalizasyon desteği
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('tr', 'TR'),
+        Locale('en', 'US'),
+      ],
+      locale: const Locale('tr', 'TR'),
 
-        // Premium karanlık tema — Tek ve varsayılan
-        theme: AppTheme.darkTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.dark,
+      // Premium karanlık tema — Tek ve varsayılan
+      theme: AppTheme.darkTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.dark,
 
-        // GoRouter entegrasyonu (Riverpod üzerinden)
-        routerConfig: router,
+      // GoRouter entegrasyonu (Riverpod üzerinden)
+      routerConfig: router,
 
-        // ── Global Overlay: Lifecycle Observer ──
-        // Tüm ekranların üzerinde görünür (Navigator'dan bağımsız).
-        builder: (context, child) {
-          return Stack(
-            children: [
-              child ?? const SizedBox.shrink(),
-              // Lifecycle Observer — uygulama foreground'a geldiğinde
-              // badge senkronizasyonu yapar.
-              const _AppLifecycleObserver(),
-            ],
-          );
-        },
-      ),
+      // ── Global Overlay: Lifecycle Observer ──
+      // Tüm ekranların üzerinde görünür (Navigator'dan bağımsız).
+      builder: (context, child) {
+        return Stack(
+          children: [
+            child ?? const SizedBox.shrink(),
+            // Lifecycle Observer — uygulama foreground'a geldiğinde
+            // badge senkronizasyonu yapar.
+            const _AppLifecycleObserver(),
+            // No Internet Overlay — bağlantı koptuğunda
+            // tüm ekranı bloke eden tam ekran katman.
+            const NoInternetOverlay(),
+          ],
+        );
+      },
     );
+
+    // ── BetterFeedback Wrapper — SADECE DEBUG modda aktif ──
+    // Production'da widget tree overhead'i sıfırlanır.
+    if (kDebugMode) {
+      return BetterFeedback(
+        theme: FeedbackThemeData(
+          background: const Color(0xFF1A1A1A),
+          feedbackSheetColor: const Color(0xFF252525),
+          drawColors: [
+            Colors.redAccent,
+            Colors.greenAccent,
+            Colors.blueAccent,
+            Colors.yellowAccent,
+            Colors.white,
+          ],
+          bottomSheetDescriptionStyle: const TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+          ),
+          bottomSheetTextInputStyle: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+          ),
+          sheetIsDraggable: true,
+          colorScheme: const ColorScheme.dark(
+            primary: Colors.redAccent,
+            secondary: Colors.redAccent,
+          ),
+        ),
+        localeOverride: const Locale('tr'),
+        child: materialApp,
+      );
+    }
+
+    return materialApp;
   }
 }
 
@@ -127,7 +139,7 @@ class _AppLifecycleObserverState extends ConsumerState<_AppLifecycleObserver>
   /// Background → foreground durumunda markAsRead tetiklenir.
   void _registerNotificationTapCallback() {
     PushNotificationService.registerTapCallback((notificationId) {
-      debugPrint('🔔 [App] Bildirim tıklandı — markAsRead: $notificationId');
+      AppLogger.info(() => '🔔 [App] Bildirim tıklandı — markAsRead: $notificationId');
       ref.read(notificationsProvider.notifier).markAsRead(notificationId);
     });
   }

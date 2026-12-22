@@ -461,7 +461,7 @@ class ProfileScreen extends ConsumerWidget {
                 ? (box.localToGlobal(Offset.zero) & box.size)
                 : null;
             Share.share(
-              'Just One+ ile hedeflerime ulaşıyorum! '
+              'Just+ ile hedeflerime ulaşıyorum! '
               'Sen de bana katıl ve birlikte antrenman yapalım. '
               'Uygulamayı keşfet: https://just-one-plus.web.app',
               sharePositionOrigin: origin,

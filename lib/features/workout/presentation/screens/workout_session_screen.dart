@@ -817,12 +817,12 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen>
 
   @override
   Widget build(BuildContext context) {
-    final restState = ref.watch(restTimerProvider);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           // Panel expanded ise → sadece küçült, sayfadan çıkma
+          final restState = ref.read(restTimerProvider);
           if (restState.isRunning && restState.isExpanded) {
             ref.read(restTimerProvider.notifier).minimize();
             return;
@@ -950,7 +950,6 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen>
                 setState(() {
                   _skippedExerciseIds.add(exerciseId);
                   _completedExerciseIds.remove(exerciseId);
-                  ref.read(restTimerProvider.notifier).stop();
                   final activeCount = _exercises.length - _skippedExerciseIds.length;
                   _allCompleted = activeCount > 0 && _completedExerciseIds.length >= activeCount;
                 });

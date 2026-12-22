@@ -68,7 +68,7 @@ class _NotificationSettingsScreenState
         {
           'user_id': userId,
           ...newPrefs.toJson(),
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
         },
         onConflict: 'user_id',
       );

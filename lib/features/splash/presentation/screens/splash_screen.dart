@@ -236,7 +236,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       final pendingRoute = PushNotificationService.consumePendingRoute();
       if (pendingRoute != null) {
         debugPrint('🧭 [Splash] FCM pending route tespit edildi: $pendingRoute');
-        context.go(pendingRoute);
+        // Home sayfasına yönlendirme ise go() yeterli
+        if (pendingRoute == AppRoutes.memberHome ||
+            pendingRoute == AppRoutes.trainerDashboard) {
+          context.go(pendingRoute);
+        } else {
+          // Diğer sayfalar: Önce home'a git, sonra push et
+          // Navigation stack'te home base olsun → geri butonu çalışsın
+          context.go(route); // route = memberHome veya trainerDashboard
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final ctx = rootNavigatorKey.currentContext;
+            if (ctx != null) {
+              GoRouter.of(ctx).push(pendingRoute);
+            }
+          });
+        }
         _showSoftUpdateIfNeeded();
         return;
       }

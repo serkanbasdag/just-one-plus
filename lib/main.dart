@@ -15,8 +15,7 @@
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
-import 'dart:ui';
-
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -179,15 +178,36 @@ Future<void> _bootstrapApp() async {
       ]);
     }
 
-    // ── Çevre değişkenleri (dinamik ortam seçimi) ──
-    // --dart-define=ENVIRONMENT=prod → .env.prod yüklenir
-    // Varsayılan (tanımsız veya dev) → .env.dev yüklenir
+    // ══════════════════════════════════════════════════════
+    // ADIM 2: Firebase — EnvConfig'den ÖNCE başlat
+    // Crashlytics'in Fatal Init Error'ları yakalaması için
+    // Firebase'in EnvConfig.validate()'den önce hazır olması gerekir.
+    // ══════════════════════════════════════════════════════
+    bool firebaseReady = false;
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      firebaseReady = true;
+      debugPrint('🔥 Firebase bağlantısı kuruldu.');
+    } catch (e) {
+      // Firebase hatası uygulamayı çökertmemeli — Crashlytics olmadan devam et
+      debugPrint('⚠️ Firebase init: $e');
+    }
+
+    // ── Çevre değişkenleri (compile-time injection) ──
+    // --dart-define=ENVIRONMENT=prod/dev ile ortam seçilir.
+    // --dart-define=SUPABASE_URL=... ve SUPABASE_ANON_KEY=... ile anahtarlar sağlanır.
+    // Artık .env dosyası runtime'da okunmaz — tüm değerler binary'ye gömülüdür.
+    EnvConfig.validate();
+    debugPrint('🔐 Ortam: ${EnvConfig.environment.toUpperCase()} | URL: ${EnvConfig.supabaseUrl.substring(0, 30)}...');
+
     // ── Supabase istemcisini başlat ──
     // Guard: Tekrar başlatma durumunda (kill → reopen) crash'ı önle.
     try {
       await Supabase.initialize(
         url: EnvConfig.supabaseUrl,
-        anonKey: EnvConfig.supabaseAnonKey,
+        publishableKey: EnvConfig.supabaseAnonKey,
       );
       debugPrint('🚀 Supabase bağlantısı kuruldu.');
     } catch (e) {
@@ -195,57 +215,55 @@ Future<void> _bootstrapApp() async {
       debugPrint('⚠️ Supabase init: $e (muhtemelen zaten başlatılmış)');
     }
 
-    // ── Firebase başlat ──
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      debugPrint('🔥 Firebase bağlantısı kuruldu.');
+    // ── FCM arka plan handler ve cold start ──
+    // Firebase başlatılmışsa FCM işlemlerini yap.
+    if (firebaseReady) {
+      try {
+        // ── FCM arka plan handler'ını kaydet (top-level) ──
+        // Apple Developer hesabı aktif — APNs entegrasyonu hazır.
+        // Tüm modlarda (debug + release) background handler kayıtlanır.
+        // Bu sayede gerçek cihazda debug modda da push testi yapılabilir.
+        FirebaseMessaging.onBackgroundMessage(
+          firebaseMessagingBackgroundHandler,
+        );
+        debugPrint('🔔 [FCM] Background handler kayıtlandı.');
 
-      // ── FCM arka plan handler'ını kaydet (top-level) ──
-      // Apple Developer hesabı aktif — APNs entegrasyonu hazır.
-      // Tüm modlarda (debug + release) background handler kayıtlanır.
-      // Bu sayede gerçek cihazda debug modda da push testi yapılabilir.
-      FirebaseMessaging.onBackgroundMessage(
-        firebaseMessagingBackgroundHandler,
-      );
-      debugPrint('🔔 [FCM] Background handler kayıtlandı.');
-
-      // ══════════════════════════════════════════════════
-      // FCM COLD START — ERKEN getInitialMessage
-      // ══════════════════════════════════════════════════
-      // SplashScreen ~2.1 saniyede tamamlanır, PushNotificationService
-      // ise 3 saniye gecikmeli başlar. Bu race condition'ı önlemek için
-      // getInitialMessage'ı Firebase init'ten HEMEN SONRA çağırıyoruz.
-      //
-      // ⚠️ handleInitialMessage TAMAMEN STATİK — singleton instance'a
-      // veya Supabase/FCM servislerine erişmez. Sadece statik
-      // _pendingNotificationRoute ve _pendingNotificationId'yi set eder.
-      // SplashScreen geçişinde consumePendingRoute() ile tüketilir.
-      // ══════════════════════════════════════════════════
-      if (!kIsWeb) {
-        // DİKKAT: Burada kesinlikle 'await' KULLANILMAMALIDIR!
-        // Main thread'i bloke etmemesi için işlem .then() ile sarmalanır.
-        // await kullanıldığında iOS'ta runApp()'e ulaşılamıyor ve
-        // uygulama siyah ekranda kalıyordu (main thread deadlock).
-        FirebaseMessaging.instance.getInitialMessage().then((initialMessage) {
-          if (initialMessage != null) {
-            debugPrint('🚀 [FCM] Cold start — initialMessage yakalandı (early).');
-            PushNotificationService.handleInitialMessage(initialMessage);
-          }
-        }).catchError((e) {
-          debugPrint('⚠️ FCM getInitialMessage hatası: $e');
-        });
+        // ══════════════════════════════════════════════════
+        // FCM COLD START — ERKEN getInitialMessage
+        // ══════════════════════════════════════════════════
+        // SplashScreen ~2.1 saniyede tamamlanır, PushNotificationService
+        // ise 3 saniye gecikmeli başlar. Bu race condition'ı önlemek için
+        // getInitialMessage'ı Firebase init'ten HEMEN SONRA çağırıyoruz.
+        //
+        // ⚠️ handleInitialMessage TAMAMEN STATİK — singleton instance'a
+        // veya Supabase/FCM servislerine erişmez. Sadece statik
+        // _pendingNotificationRoute ve _pendingNotificationId'yi set eder.
+        // SplashScreen geçişinde consumePendingRoute() ile tüketilir.
+        // ══════════════════════════════════════════════════
+        if (!kIsWeb) {
+          // DİKKAT: Burada kesinlikle 'await' KULLANILMAMALIDIR!
+          // Main thread'i bloke etmemesi için işlem .then() ile sarmalanır.
+          // await kullanıldığında iOS'ta runApp()'e ulaşılamıyor ve
+          // uygulama siyah ekranda kalıyordu (main thread deadlock).
+          FirebaseMessaging.instance.getInitialMessage().then((initialMessage) {
+            if (initialMessage != null) {
+              debugPrint('🚀 [FCM] Cold start — initialMessage yakalandı (early).');
+              PushNotificationService.handleInitialMessage(initialMessage);
+            }
+          }).catchError((e) {
+            debugPrint('⚠️ FCM getInitialMessage hatası: $e');
+          });
+        }
+      } catch (e) {
+        // FCM hatası uygulamayı çökertmemeli
+        debugPrint('⚠️ FCM setup: $e');
       }
-    } catch (e) {
-      // Firebase hatası uygulamayı çökertmemeli
-      debugPrint('⚠️ Firebase init: $e');
     }
 
     // ══════════════════════════════════════════════════
     // BAŞARI: Normal uygulamayı başlat
     // ══════════════════════════════════════════════════
-    debugPrint('✅ Just One+ başlatılıyor...');
+    debugPrint('✅ Just+ başlatılıyor...');
     runApp(
       const ProviderScope(
         child: JustOnePlusApp(),
@@ -277,17 +295,44 @@ Future<void> _bootstrapApp() async {
     // ══════════════════════════════════════════════════
     // HATA: iOS crash OLMAZ — hatayı ekranda gösterir.
     // Debugger bağlanamasa bile hatayı okuyabiliriz.
-    // Fatal init hatası Supabase'e de raporlanır.
+    // Fatal init hatası hem Crashlytics hem Supabase'e raporlanır.
     // ══════════════════════════════════════════════════
     debugPrint('💀 FATAL INIT ERROR: $error');
     debugPrint('$stackTrace');
 
-    // Fatal init hatasını Supabase'e raporla (sync-safe)
+    // ── Deterministik hata kodu (FNV-1a) ──
+    // hashCode AOT'da build'ler arası değişebilir.
+    // FNV-1a hata mesajına dayalı sabit bir kod üretir.
+    final errorCode = _fnv1aErrorCode(error.toString());
+
+    // ── Firebase Crashlytics — Fatal init hatasını raporla ──
+    // Firebase EnvConfig.validate()'den ÖNCE başlatıldığı için
+    // bu noktada Crashlytics hazır olmalı.
+    try {
+      final crashlytics = FirebaseCrashlytics.instance;
+      await crashlytics.setCustomKey('error_code', errorCode);
+      await crashlytics.setCustomKey('error_type', error.runtimeType.toString());
+      await crashlytics.setCustomKey('init_phase', 'bootstrap');
+      await crashlytics.setCustomKey('environment', EnvConfig.environment);
+      await crashlytics.setCustomKey('supabase_url_present',
+          EnvConfig.supabaseUrl.isNotEmpty.toString());
+      await crashlytics.recordError(error, stackTrace,
+          fatal: true,
+          reason: 'Fatal Init Error [$errorCode]');
+      debugPrint('🔥 [Crashlytics] Fatal init error raporlandı: $errorCode');
+    } catch (e) {
+      // Firebase başlatılamamışsa veya Crashlytics çağrısı başarısız olursa
+      // sessizce geç — Supabase CrashLogger yedek olarak çalışacak.
+      debugPrint('⚠️ [Crashlytics] Raporlama başarısız: $e');
+    }
+
+    // ── Supabase CrashLogger — Yedek raporlama (sync-safe) ──
     CrashLoggerService.instance.reportErrorSync(
       error: error,
       stackTrace: stackTrace,
       source: 'FatalInit',
       severity: 'fatal',
+      extra: {'error_code': errorCode},
     );
 
     runApp(
@@ -310,7 +355,7 @@ Future<void> _bootstrapApp() async {
                     ),
                     const SizedBox(height: 24),
                     const Text(
-                      'Just One+ — Fatal Init Error',
+                      'Just+ — Fatal Init Error',
                       style: TextStyle(
                         color: Colors.redAccent,
                         fontSize: 22,
@@ -342,7 +387,7 @@ Future<void> _bootstrapApp() async {
                         // Sadece debug modda tam hata detayı görünür.
                         kDebugMode
                             ? '${error.runtimeType}: $error\n\n$stackTrace'
-                            : 'Hata Kodu: ${error.runtimeType.hashCode.toRadixString(16).toUpperCase()}\n\n'
+                            : 'Hata Kodu: $errorCode\n\n'
                               'Bu hatayı destek ekibimize bildirirken '
                               'yukarıdaki kodu paylaşın.\n\n'
                               'Uygulama sürümü: 1.0.0',
@@ -363,4 +408,22 @@ Future<void> _bootstrapApp() async {
       ),
     );
   }
+}
+
+/// FNV-1a hash ile deterministik hata kodu üretir.
+///
+/// [Object.hashCode] Dart AOT'da build'ler arası farklı değerler
+/// üretebilir. FNV-1a ise hata mesajının içeriğine dayalı sabit
+/// bir 32-bit hash üretir → aynı hata her zaman aynı kodu verir.
+///
+/// Örnek: "❌ SUPABASE_URL bulunamadı!" → "A3F7B21E"
+String _fnv1aErrorCode(String input) {
+  const fnvOffsetBasis = 0x811c9dc5;
+  const fnvPrime = 0x01000193;
+  var hash = fnvOffsetBasis;
+  for (var i = 0; i < input.length; i++) {
+    hash ^= input.codeUnitAt(i);
+    hash = (hash * fnvPrime) & 0xFFFFFFFF; // 32-bit maskeleme
+  }
+  return hash.toRadixString(16).toUpperCase().padLeft(8, '0');
 }

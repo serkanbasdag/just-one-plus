@@ -885,22 +885,6 @@ class _TimerSummaryScreenState extends ConsumerState<TimerSummaryScreen> {
     final repo = ref.read(timerHistoryRepositoryProvider);
     await repo.deleteSession(id);
 
-    // ── daily_user_metrics yeniden hesapla ──
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId != null) {
-      final now = DateTime.now();
-      final metricDateStr =
-          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-      try {
-        await Supabase.instance.client.rpc('update_user_daily_metrics', params: {
-          'p_user_id': userId,
-          'p_date': metricDateStr,
-        });
-      } catch (rpcErr) {
-        debugPrint('⚠️ daily_user_metrics RPC hatası: $rpcErr');
-      }
-    }
-
     // Provider state invalidate
     ref.invalidate(timerSessionsProvider(null));
     ref.invalidate(timerOverallStatsProvider);

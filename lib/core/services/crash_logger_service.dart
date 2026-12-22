@@ -3,12 +3,11 @@
 // Global hata yakalama → Supabase'e raporlama.
 // Offline queue: Ağ yoksa lokal kuyruğa al, sonra gönder.
 //
-// v2 — Stabilizasyon Güncellemesi:
-//  - Sync-safe API: FlutterError.onError gibi sync callback'lerden
-//    güvenle çağrılabilir (in-memory queue + microtask flush).
-//  - Completer-tabanlı lazy init: Race condition önlendi.
-//  - kDebugMode guard kaldırıldı: Debug modda da Supabase'e gönderir.
-//  - RLS rejection görünür kılındı: Supabase insert hataları loglanır.
+// v3 — Production Hardening:
+//  - Tüm debugPrint → AppLogger ile değiştirildi.
+//    Release modda string interpolation maliyeti sıfır.
+//  - Sync-safe API korundu.
+//  - Completer-tabanlı lazy init korundu.
 // ─────────────────────────────────────────────────────
 
 import 'dart:async';
@@ -20,6 +19,8 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../utils/app_logger.dart';
 
 /// Uygulama genelinde hata yakalama ve Supabase'e loglama servisi.
 ///
@@ -133,11 +134,7 @@ class CrashLoggerService {
     String? currentRoute,
     Map<String, dynamic>? extra,
   }) {
-    // ── Her zaman konsola yaz ──
-    debugPrint('🔴 [$source] $error');
-    if (stackTrace != null) {
-      debugPrint('$stackTrace');
-    }
+    AppLogger.error(() => '[$source] $error', error, stackTrace);
 
     try {
       final payload = _buildPayload(
@@ -155,7 +152,7 @@ class CrashLoggerService {
       // Microtask ile flush planla (async ama non-blocking)
       _scheduleFlush();
     } catch (e) {
-      debugPrint('⚠️ [CrashLogger] Sync report error (swallowed): $e');
+      AppLogger.warn(() => '[CrashLogger] Sync report error (swallowed): $e');
     }
   }
 
@@ -206,20 +203,20 @@ class CrashLoggerService {
       final prefs = await SharedPreferences.getInstance();
       final queueJson = prefs.getStringList(_queueKey);
       if (queueJson == null || queueJson.isEmpty) {
-        debugPrint('📤 [CrashLogger] Offline queue empty, nothing to flush.');
+        AppLogger.info(() => '📤 [CrashLogger] Offline queue empty, nothing to flush.');
         return;
       }
 
-      debugPrint('📤 [CrashLogger] Flushing ${queueJson.length} queued logs...');
+      AppLogger.info(() => '📤 [CrashLogger] Flushing ${queueJson.length} queued logs...');
       await _trySendQueued();
 
       // Flush sonrası kalan sayıyı raporla
       final remaining = prefs.getStringList(_queueKey);
       final sentCount = queueJson.length - (remaining?.length ?? 0);
-      debugPrint('📤 [CrashLogger] Flush complete: '
+      AppLogger.info(() => '📤 [CrashLogger] Flush complete: '
           '$sentCount sent, ${remaining?.length ?? 0} remaining.');
     } catch (e) {
-      debugPrint('⚠️ [CrashLogger] Queue flush error: $e');
+      AppLogger.warn(() => '[CrashLogger] Queue flush error: $e');
     }
   }
 
@@ -236,7 +233,7 @@ class CrashLoggerService {
       try {
         await _flushMemoryQueue();
       } catch (e) {
-        debugPrint('⚠️ [CrashLogger] Microtask flush error: $e');
+        AppLogger.warn(() => '[CrashLogger] Microtask flush error: $e');
       }
     });
   }
@@ -269,11 +266,7 @@ class CrashLoggerService {
     String? currentRoute,
     Map<String, dynamic>? extra,
   }) async {
-    // Her zaman konsola yaz (debug + release)
-    debugPrint('🔴 [$source] $error');
-    if (stackTrace != null) {
-      debugPrint('$stackTrace');
-    }
+    AppLogger.error(() => '[$source] $error', error, stackTrace);
 
     try {
       await _ensureInitialized();
@@ -294,7 +287,7 @@ class CrashLoggerService {
       await _trySendQueued();
     } catch (e) {
       // Logger kendisi çökerse → sadece konsola yaz, recursive loop yok
-      debugPrint('⚠️ [CrashLogger] Self-error (swallowed): $e');
+      AppLogger.warn(() => '[CrashLogger] Self-error (swallowed): $e');
     }
   }
 
@@ -349,7 +342,7 @@ class CrashLoggerService {
           await Supabase.instance.client.from(_table).insert(payload);
         } catch (e) {
           // ── RLS rejection veya ağ hatası görünür kılındı ──
-          debugPrint('⚠️ [CrashLogger] Supabase insert failed: $e');
+          AppLogger.warn(() => '[CrashLogger] Supabase insert failed: $e');
           remaining.add(jsonStr);
         }
       }
@@ -360,7 +353,7 @@ class CrashLoggerService {
         await prefs.setStringList(_queueKey, remaining);
       }
     } catch (e) {
-      debugPrint('⚠️ [CrashLogger] Send queued failed: $e');
+      AppLogger.warn(() => '[CrashLogger] Send queued failed: $e');
     }
   }
 
@@ -377,9 +370,9 @@ class CrashLoggerService {
 
       queue.add(jsonEncode(payload));
       await prefs.setStringList(_queueKey, queue);
-      debugPrint('📥 [CrashLogger] Log queued locally (${queue.length} total).');
+      AppLogger.info(() => '📥 [CrashLogger] Log queued locally (${queue.length} total).');
     } catch (e) {
-      debugPrint('⚠️ [CrashLogger] Local queue error: $e');
+      AppLogger.warn(() => '[CrashLogger] Local queue error: $e');
     }
   }
 

@@ -3,6 +3,10 @@
 // Firebase Cloud Messaging (FCM) entegrasyonu.
 // İzin alma, token yönetimi ve Supabase'e kaydetme.
 //
+// v2 — Production Hardening:
+//  - Tüm debugPrint → AppLogger ile değiştirildi.
+//    Release modda string interpolation maliyeti sıfır.
+//
 // iOS Token Akışı:
 //   1. requestPermission() → iOS izin dialogu
 //   2. APNs token bekleme (retry loop, 5 deneme × 2sn)
@@ -18,18 +22,19 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_app_badger/flutter_app_badger.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/router.dart';
+import '../utils/app_logger.dart';
 
 /// FCM arka plan mesaj handler'ı — top-level fonksiyon olmalıdır.
 /// Widget tree dışında çalışır, sadece veri işleme yapılabilir.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('🔔 [FCM] Arka plan bildirimi alındı.');
+  AppLogger.info(() => '🔔 [FCM] Arka plan bildirimi alındı.');
   // Not: Burada ağır iş yapılmamalı. Gerekirse local DB'ye yazılabilir.
 }
 
@@ -86,13 +91,13 @@ class PushNotificationService {
   Future<void> initialize() async {
     // ── Duplicate guard: Tekrar başlatmayı önle ──
     if (_isInitialized) {
-      debugPrint('ℹ️ [FCM] Servis zaten başlatılmış — tekrar başlatma atlanıyor.');
+      AppLogger.info(() => 'ℹ️ [FCM] Servis zaten başlatılmış — tekrar başlatma atlanıyor.');
       return;
     }
 
     // ── Race condition guard: Devam eden başlatma varsa onu bekle ──
     if (_initFuture != null) {
-      debugPrint('⏳ [FCM] Servis başlatma işlemi sürüyor — senkronizasyon bekleniyor.');
+      AppLogger.info(() => '⏳ [FCM] Servis başlatma işlemi sürüyor — senkronizasyon bekleniyor.');
       await _initFuture;
       return;
     }
@@ -101,13 +106,13 @@ class PushNotificationService {
     _initFuture = completer.future;
 
     try {
-      debugPrint('─────────────────────────────────────────');
-      debugPrint('🔔 [FCM] Push notification servisi başlatılıyor...');
+      AppLogger.info(() => '─────────────────────────────────────────');
+      AppLogger.info(() => '🔔 [FCM] Push notification servisi başlatılıyor...');
 
       // ── Adım 1: Bildirim izni iste ──
       final permissionGranted = await _requestPermission();
       if (!permissionGranted) {
-        debugPrint('🚫 [FCM] Bildirim izni verilmedi — servis durduruluyor.');
+        AppLogger.info(() => '🚫 [FCM] Bildirim izni verilmedi — servis durduruluyor.');
         _isInitialized = false;
         completer.complete();
         return;
@@ -129,11 +134,11 @@ class PushNotificationService {
       _setupNotificationTapListener();
 
       _isInitialized = true;
-      debugPrint('✅ [FCM] Push notification servisi başarıyla başlatıldı.');
-      debugPrint('─────────────────────────────────────────');
+      AppLogger.info(() => '✅ [FCM] Push notification servisi başarıyla başlatıldı.');
+      AppLogger.info(() => '─────────────────────────────────────────');
       completer.complete();
     } catch (e) {
-      debugPrint('⚠️ [FCM] Servis başlatma sırasında genel bir hata oluştu.');
+      AppLogger.warn(() => '[FCM] Servis başlatma sırasında genel bir hata oluştu.');
       completer.complete();
     } finally {
       _initFuture = null;
@@ -148,7 +153,7 @@ class PushNotificationService {
   /// iOS'ta açık izin dialogu gösterir.
   /// Android 13+ (API 33) için de izin gerekir.
   Future<bool> _requestPermission() async {
-    debugPrint('🔐 [FCM] Bildirim izni isteniyor...');
+    AppLogger.info(() => '🔐 [FCM] Bildirim izni isteniyor...');
 
     final settings = await _messaging.requestPermission(
       alert: true,
@@ -161,7 +166,7 @@ class PushNotificationService {
     );
 
     final status = settings.authorizationStatus;
-    debugPrint('🔐 [FCM] Bildirim izni durumu güncellendi.');
+    AppLogger.info(() => '🔐 [FCM] Bildirim izni durumu güncellendi.');
 
     return status == AuthorizationStatus.authorized ||
            status == AuthorizationStatus.provisional;
@@ -180,13 +185,13 @@ class PushNotificationService {
   }) async {
     if (!Platform.isIOS) return true;
 
-    debugPrint('🍎 [FCM] iOS APNs token kontrol ediliyor...');
+    AppLogger.info(() => '🍎 [FCM] iOS APNs token kontrol ediliyor...');
 
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         final apnsToken = await _messaging.getAPNSToken();
         if (apnsToken != null && apnsToken.isNotEmpty) {
-          debugPrint('✅ [FCM] APNs token hazır.');
+          AppLogger.info(() => '✅ [FCM] APNs token hazır.');
           return true;
         }
       } catch (_) {
@@ -194,12 +199,12 @@ class PushNotificationService {
       }
 
       if (attempt < maxRetries) {
-        debugPrint('⏳ [FCM] APNs token bekleniyor ($attempt/$maxRetries)...');
+        AppLogger.info(() => '⏳ [FCM] APNs token bekleniyor ($attempt/$maxRetries)...');
         await Future.delayed(retryDelay);
       }
     }
 
-    debugPrint('⚠️ [FCM] APNs token belirlenen sürede hazır olmadı.');
+    AppLogger.warn(() => '[FCM] APNs token belirlenen sürede hazır olmadı.');
     return false;
   }
 
@@ -209,24 +214,24 @@ class PushNotificationService {
     if (Platform.isIOS) {
       final apnsReady = await _waitForApnsToken();
       if (!apnsReady) {
-        debugPrint('❌ [FCM] APNs token hazır olmadığı için FCM token alma işlemi ertelendi.');
+        AppLogger.warn(() => '[FCM] APNs token hazır olmadığı için FCM token alma işlemi ertelendi.');
         return;
       }
     }
 
     // ── FCM token al ──
     try {
-      debugPrint('🔑 [FCM] FCM token alınıyor...');
+      AppLogger.info(() => '🔑 [FCM] FCM token alınıyor...');
       final fcmToken = await _messaging.getToken();
 
       if (fcmToken != null && fcmToken.isNotEmpty) {
-        debugPrint('🔑 [FCM] FCM token başarıyla alındı.');
+        AppLogger.info(() => '🔑 [FCM] FCM token başarıyla alındı.');
         await _saveTokenToSupabase(fcmToken);
       } else {
-        debugPrint('❌ [FCM] FCM token null döndü — token alınamadı.');
+        AppLogger.warn(() => '[FCM] FCM token null döndü — token alınamadı.');
       }
     } catch (_) {
-      debugPrint('❌ [FCM] FCM token alınamadı.');
+      AppLogger.warn(() => '[FCM] FCM token alınamadı.');
     }
   }
 
@@ -240,39 +245,40 @@ class PushNotificationService {
 
     // ── Duplicate-check: Aynı token'ı tekrar kaydetme ──
     if (_lastSavedToken == token) {
-      debugPrint('⏭️ [FCM] Token zaten güncel — kayıt işlemi atlanıyor.');
+      AppLogger.info(() => '⏭️ [FCM] Token zaten güncel — kayıt işlemi atlanıyor.');
       return;
     }
 
     try {
-      debugPrint('💾 [FCM] Cihaz token kaydı Supabase\'e gönderiliyor (user: ${userId != null ? "oturum açık" : "ziyaretçi"})...');
+      AppLogger.info(() => '💾 [FCM] Cihaz token kaydı Supabase\'e gönderiliyor (user: ${userId != null ? "oturum açık" : "ziyaretçi"})...');
 
-      await _supabase.from('device_tokens').upsert({
-        'token': token,
-        'platform': Platform.isIOS ? 'ios' : 'android',
-        'user_id': userId,
-        'last_active_at': DateTime.now().toUtc().toIso8601String(),
-      }, onConflict: 'token');
+      // SECURITY DEFINER RPC fonksiyonu kullan:
+      // - auth.uid() fonksiyon içinde okunur → spoof mümkün değil
+      // - Anon: user_id = NULL, Auth: user_id = auth.uid()
+      // - RLS bypass → tüm edge case'ler (sahiplik devri, anon upsert) çalışır
+      await _supabase.rpc('upsert_device_token', params: {
+        'p_token': token,
+        'p_platform': Platform.isIOS ? 'ios' : 'android',
+      });
 
       // Başarılı — cache'i güncelle
       _lastSavedToken = token;
 
-      debugPrint('✅ [FCM] Cihaz token kaydı Supabase\'e başarıyla tamamlandı.');
+      AppLogger.info(() => '✅ [FCM] Cihaz token kaydı Supabase\'e başarıyla tamamlandı.');
     } on PostgrestException catch (e) {
-      debugPrint('❌ [FCM] Supabase PostgrestException: [${e.code}] ${e.message}');
+      AppLogger.warn(() => '[FCM] Supabase PostgrestException: [${e.code}] ${e.message}');
       if (e.details != null && e.details.toString().isNotEmpty) {
-        debugPrint('   ├─ Detay: ${e.details}');
+        AppLogger.warn(() => '   ├─ Detay: ${e.details}');
       }
       if (e.hint != null && e.hint.toString().isNotEmpty) {
-        debugPrint('   └─ İpucu: ${e.hint}');
+        AppLogger.warn(() => '   └─ İpucu: ${e.hint}');
       }
       if (e.code == '42501') {
-        debugPrint('   ⚠️ [FCM RLS Uyarısı] device_tokens tablosu RLS politikası bu işlemi reddetti. '
-            'Lütfen 20260825_fix_device_tokens_rls.sql migrasyonunun Supabase\'e uygulandığından emin olun.');
+        AppLogger.warn(() => '   ⚠️ [FCM RLS Uyarısı] upsert_device_token RPC yetkisi reddedildi. '
+            'Lütfen 20260902_device_token_upsert_rpc.sql migrasyonunun Supabase\'e uygulandığından emin olun.');
       }
     } catch (e, stackTrace) {
-      debugPrint('❌ [FCM] Cihaz token kaydı sırasında beklenmeyen hata: $e');
-      debugPrint('   └─ Stack: $stackTrace');
+      AppLogger.error(() => '[FCM] Cihaz token kaydı sırasında beklenmeyen hata: $e', e, stackTrace);
     }
   }
 
@@ -294,16 +300,8 @@ class PushNotificationService {
   /// Uygulama ön plandayken gelen bildirimleri dinler.
   void _setupForegroundListener() {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint('📬 [FCM] Foreground bildirim: ${message.notification?.title}');
-      debugPrint('📬 [FCM] Data payload: ${message.data}');
-
-      // Not: Foreground'da bildirim gösterimi iOS'ta yukarıdaki
-      // setForegroundNotificationPresentationOptions ile sağlanır.
-      // Android'de ise varsayılan olarak notification payload
-      // sistem tarafından gösterilir.
-      //
-      // İleri aşamada flutter_local_notifications ile
-      // özelleştirilmiş foreground bildirim gösterilebilir.
+      AppLogger.info(() => '📬 [FCM] Foreground bildirim: ${message.notification?.title}');
+      AppLogger.info(() => '📬 [FCM] Data payload: ${message.data}');
     });
   }
 
@@ -312,12 +310,9 @@ class PushNotificationService {
   // ═══════════════════════════════════════════════════
 
   /// Token yenilendiğinde otomatik olarak Supabase'e kaydeder.
-  /// Firebase zaman zaman token'ı yeniler (güvenlik veya
-  /// uygulama güncellemesi sonrası).
-  /// Duplicate-check sayesinde aynı token gelirse UPDATE atılmaz.
   void _setupTokenRefreshListener() {
     _messaging.onTokenRefresh.listen((newToken) async {
-      debugPrint('🔄 [FCM] Token yenileme tetiklendi.');
+      AppLogger.info(() => '🔄 [FCM] Token yenileme tetiklendi.');
       await _saveTokenToSupabase(newToken);
     });
   }
@@ -329,18 +324,14 @@ class PushNotificationService {
   /// main.dart'tan erken çağrı için — getInitialMessage sonucunu işler.
   ///
   /// ⚠️ TAMAMEN STATİK: _instance'a veya instance metodlarına ERIŞMEZ.
-  /// main.dart'ın çok erken aşamasında çağrılır — singleton'ın iç state'i
-  /// (Supabase, FirebaseMessaging vb.) henüz hazır olmayabilir.
-  /// Sadece statik _pendingNotificationRoute ve _pendingNotificationId'yi set eder.
-  /// SplashScreen geçişinde consumePendingRoute() ile tüketilir.
   static void handleInitialMessage(RemoteMessage message) {
-    debugPrint('🚀 [FCM] handleInitialMessage (static/early) çağrıldı.');
+    AppLogger.info(() => '🚀 [FCM] handleInitialMessage (static/early) çağrıldı.');
 
     // ── notification_id çıkar ──
     final notificationId = message.data['notification_id'] as String?;
     if (notificationId != null && notificationId.isNotEmpty) {
       _pendingNotificationId = notificationId;
-      debugPrint('📌 [FCM] Early cold start — notification ID bekletildi: $notificationId');
+      AppLogger.info(() => '📌 [FCM] Early cold start — notification ID bekletildi: $notificationId');
     }
 
     // ── action_route çıkar ──
@@ -352,206 +343,209 @@ class PushNotificationService {
       final workoutMatch = RegExp(r'^/workouts?/(.+)$').firstMatch(route);
       if (workoutMatch != null) {
         route = '/assigned-workout-detail/${workoutMatch.group(1)}';
-        debugPrint('🧭 [FCM] Route normalize (early): '
+        AppLogger.info(() => '🧭 [FCM] Route normalize (early): '
             '${message.data['route'] ?? message.data['action_route']} → $route');
       }
 
       // ── Hareketsiz Üye Bildirimi (inactivity_alert) ──
-      // Backend "Seni Özledik" bildirimleri için ID'siz /workouts gönderir.
-      // Bu motivasyonel bir bildirimdir — cold start'ta pending route olarak
-      // saklamaya gerek yok. markAsRead, SplashScreen'de pending ID ile tetiklenecek.
       if (route == '/workouts') {
-        debugPrint('ℹ️ [FCM] Hareketsiz üye bildirimi (early) — '
+        AppLogger.info(() => 'ℹ️ [FCM] Hareketsiz üye bildirimi (early) — '
+            'route saklanmadı, sadece okundu işaretlenecek.');
+        return;
+      }
+
+      // ── Doğum Günü Bildirimi (birthday) ──
+      if (route == '/home') {
+        AppLogger.info(() => 'ℹ️ [FCM] Doğum günü bildirimi (early) — '
             'route saklanmadı, sadece okundu işaretlenecek.');
         return;
       }
 
       _pendingNotificationRoute = route;
-      debugPrint('📌 [FCM] Early cold start — route bekletildi: $route');
+      AppLogger.info(() => '📌 [FCM] Early cold start — route bekletildi: $route');
     }
   }
 
-  /// Kullanıcı bildirime tıklayıp uygulamayı açtığında
-  /// (cold start veya background'dan) çalışır.
+  /// Kullanıcı bildirime tıklayıp uygulamayı açtığında çalışır.
   void _setupNotificationTapListener() {
     // ── Cold start: getInitialMessage ──
-    // main.dart'ta handleInitialMessage ile erken çağrıldıysa
-    // pending route/id zaten set edilmiştir — tekrar çağırmaya gerek yok.
     if (_pendingNotificationRoute == null && _pendingNotificationId == null) {
       _messaging.getInitialMessage().then((RemoteMessage? message) {
         if (message != null) {
-          debugPrint('🚀 [FCM] Cold start — bildirime tıklanarak açıldı (late fallback).');
+          AppLogger.info(() => '🚀 [FCM] Cold start — bildirime tıklanarak açıldı (late fallback).');
           _handleNotificationTap(message, isColdStart: true);
         }
       });
     } else {
-      debugPrint('ℹ️ [FCM] getInitialMessage atlandı — '
+      AppLogger.info(() => 'ℹ️ [FCM] getInitialMessage atlandı — '
           'pending route/id zaten erken aşamada set edildi.');
     }
 
     // ── Uygulama arka plandayken bildirime tıklanırsa ──
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('🔓 [FCM] Background → foreground — bildirime tıklandı.');
+      AppLogger.info(() => '🔓 [FCM] Background → foreground — bildirime tıklandı.');
       _handleNotificationTap(message, isColdStart: false);
     });
   }
 
   /// Bildirim tıklama işlemi — data payload'daki route'a göre
-  /// GoRouter ile navigasyon yapar ve notification_id ile
-  /// okundu işaretleme tetikler.
-  ///
-  /// Güvenlik: null, boş veya sadece '/' olan route'lar filtrelenir.
-  /// Geçersiz route'larda ana sayfaya yönlendirilir.
+  /// GoRouter ile navigasyon yapar.
   void _handleNotificationTap(RemoteMessage message, {bool isColdStart = false}) {
     // ── notification_id çıkar — Auto-Mark As Read için ──
     final notificationId = message.data['notification_id'] as String?;
 
     if (notificationId != null && notificationId.isNotEmpty) {
       if (isColdStart) {
-        // Provider henüz hazır değil — SplashScreen'de tüketilecek.
         _pendingNotificationId = notificationId;
-        debugPrint('📌 [FCM] Cold start — notification ID bekletildi: $notificationId');
+        AppLogger.info(() => '📌 [FCM] Cold start — notification ID bekletildi: $notificationId');
       } else {
-        // Background → foreground — callback ile anında işle.
         if (_onNotificationTapped != null) {
           _onNotificationTapped!(notificationId);
-          debugPrint('🔔 [FCM] Background tap — markAsRead tetiklendi: $notificationId');
+          AppLogger.info(() => '🔔 [FCM] Background tap — markAsRead tetiklendi: $notificationId');
         } else {
-          debugPrint('⚠️ [FCM] Tap callback henüz kayıtlı değil — '
+          AppLogger.warn(() => '[FCM] Tap callback henüz kayıtlı değil — '
               'notification_id: $notificationId işlenemedi.');
         }
       }
     } else {
-      debugPrint('⚠️ [FCM] Bildirimde notification_id bulunamadı — '
+      AppLogger.warn(() => '[FCM] Bildirimde notification_id bulunamadı — '
           'okundu işaretleme atlandı.');
     }
 
     // ── action_route çıkar — Deep Link Navigasyon için ──
     String? route = message.data['route'] as String?;
-    // action_route key'i de kontrol et (backend uyumluluğu)
     route ??= message.data['action_route'] as String?;
 
     if (route != null && route.isNotEmpty) {
       // ── Route Normalizer ──
-      // Backend /workout/{id} formatında gönderir,
-      // uygulama /assigned-workout-detail/{id} bekler.
       final workoutMatch = RegExp(r'^/workouts?/(.+)$').firstMatch(route);
       if (workoutMatch != null) {
         route = '/assigned-workout-detail/${workoutMatch.group(1)}';
-        debugPrint('🧭 [FCM] Route normalize: '
+        AppLogger.info(() => '🧭 [FCM] Route normalize: '
             '${message.data['route'] ?? message.data['action_route']} → $route');
       }
 
       // ── Hareketsiz Üye Bildirimi (inactivity_alert) ──
-      // Backend "Seni Özledik" bildirimleri için ID'siz /workouts gönderir.
-      // Bu motivasyonel bir bildirimdir, belirli bir sayfaya yönlendirme
-      // gerekmez — markAsRead zaten yukarıda tetiklendi.
       if (route == '/workouts') {
-        debugPrint('ℹ️ [FCM] Hareketsiz üye bildirimi — '
+        AppLogger.info(() => 'ℹ️ [FCM] Hareketsiz üye bildirimi — '
+            'yönlendirme atlandı, sadece okundu işaretlendi.');
+        return;
+      }
+
+      // ── Doğum Günü Bildirimi (birthday) ──
+      // Backend "İyi ki Doğdun" bildirimleri için /home gönderir.
+      // GoRouter'da /home rotası tanımlı değildir (ana sayfa /member-home).
+      // Motivasyonel bir bildirimdir, yönlendirme gerekmez.
+      if (route == '/home') {
+        AppLogger.info(() => 'ℹ️ [FCM] Doğum günü bildirimi — '
             'yönlendirme atlandı, sadece okundu işaretlendi.');
         return;
       }
 
       // ── İptal Edilen Etkinlik ──
-      // Backend iptal bildirimleri için ID'siz /events gönderir.
-      // GoRouter'da /events → memberHome redirect tanımlı.
       if (route == '/events') {
-        debugPrint('ℹ️ [FCM] İptal edilmiş etkinlik bildirimi — '
+        AppLogger.info(() => 'ℹ️ [FCM] İptal edilmiş etkinlik bildirimi — '
             'ana sayfaya yönlendirilecek.');
       }
 
-      debugPrint('🧭 [FCM] Deep link route: $route');
+      AppLogger.info(() => '🧭 [FCM] Deep link route: $route');
 
       // ── Navigasyon ──
       if (isColdStart) {
-        // Terminated state: Router henüz hazır değil.
-        // Route'u beklet — SplashScreen geçişinde tüketilecek.
         _pendingNotificationRoute = route;
-        debugPrint('📌 [FCM] Cold start — route bekletildi: $route');
+        AppLogger.info(() => '📌 [FCM] Cold start — route bekletildi: $route');
       } else {
-        // Background state: Router hazır — doğrudan yönlendir.
         _navigateToRoute(route);
       }
     } else {
-      debugPrint('⚠️ [FCM] Bildirimde route/action_route bulunamadı — '
+      AppLogger.warn(() => '[FCM] Bildirimde route/action_route bulunamadı — '
           'navigasyon atlandı.');
     }
   }
 
   /// GoRouter ile verilen [route]'a güvenli navigasyon yapar.
-  ///
-  /// navigatorKey.currentContext null ise (widget tree hazır değilse)
-  /// veya route geçersizse navigasyon atlanır.
+  /// Deep-link ile açılan sayfalarda geri butonunun çalışması için
+  /// go() yerine push() kullanır — navigation stack korunur.
   void _navigateToRoute(String route) {
     // ── Güvenlik: Geçerli route kontrolü ──
     if (route.isEmpty || route == '/') {
-      debugPrint('⚠️ [FCM] Geçersiz route: "$route" — ana sayfaya yönlendirme.');
+      AppLogger.warn(() => '[FCM] Geçersiz route: "$route" — ana sayfaya yönlendirme.');
       route = '/member-home';
     }
 
     final context = rootNavigatorKey.currentContext;
     if (context == null) {
-      debugPrint('⚠️ [FCM] Navigator context null — route bekletiliyor: $route');
+      AppLogger.warn(() => '[FCM] Navigator context null — route bekletiliyor: $route');
       _pendingNotificationRoute = route;
       return;
     }
 
     try {
-      debugPrint('🧭 [FCM] Navigasyon: $route');
-      GoRouter.of(context).go(route);
+      final router = GoRouter.of(context);
+
+      // ── Home sayfasına yönlendirme ise go() yeterli ──
+      if (route == '/member-home' || route == '/trainer-dashboard') {
+        AppLogger.info(() => '🧭 [FCM] Home navigasyon: $route');
+        router.go(route);
+        return;
+      }
+
+      // ── Diğer sayfalar: Önce home'a git, sonra push et ──
+      // Bu sayede navigation stack'te her zaman bir home base olur
+      // ve geri butonu + iOS swipe-back çalışır.
+      AppLogger.info(() => '🧭 [FCM] Deep-link navigasyon: home → $route');
+      router.go('/member-home');
+
+      // Push'u bir sonraki frame'e ertele — go() tamamlansın
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        try {
+          router.push(route);
+        } catch (e) {
+          AppLogger.error(() => '[FCM] Push navigasyon hatası: $e — ana sayfada kalınıyor.');
+        }
+      });
     } catch (e) {
-      debugPrint('❌ [FCM] Navigasyon hatası: $e — ana sayfaya yönlendirme.');
+      AppLogger.error(() => '[FCM] Navigasyon hatası: $e — ana sayfaya yönlendirme.');
       try {
         GoRouter.of(context).go('/member-home');
       } catch (_) {
-        debugPrint('❌ [FCM] Fallback navigasyon da başarısız.');
+        AppLogger.error(() => '[FCM] Fallback navigasyon da başarısız.');
       }
     }
   }
 
   /// Cold start'ta bekletilmiş notification route'unu tüketir.
-  /// SplashScreen → Home geçişinde çağrılmalıdır.
-  ///
-  /// Dönen route varsa, çağıran taraf GoRouter ile yönlendirme yapar.
-  /// Route tüketildikten sonra null'lanır (tek seferlik).
   static String? consumePendingRoute() {
     final route = _pendingNotificationRoute;
     _pendingNotificationRoute = null;
     if (route != null) {
-      debugPrint('🧭 [FCM] Pending route tüketildi: $route');
+      AppLogger.info(() => '🧭 [FCM] Pending route tüketildi: $route');
     }
     return route;
   }
 
   /// Cold start'ta bekletilmiş notification ID'yi tüketir.
-  /// SplashScreen geçişinde çağrılır — route olup olmamasından bağımsız.
-  /// ID tüketildikten sonra null'lanır (tek seferlik).
   static String? consumePendingNotificationId() {
     final id = _pendingNotificationId;
     _pendingNotificationId = null;
     if (id != null) {
-      debugPrint('🔔 [FCM] Pending notification ID tüketildi: $id');
+      AppLogger.info(() => '🔔 [FCM] Pending notification ID tüketildi: $id');
     }
     return id;
   }
 
   /// App katmanından (Riverpod erişimli) tap callback kaydeder.
-  /// Background → foreground tap'lerde doğrudan çağrılır.
   static void registerTapCallback(NotificationTapCallback callback) {
     _onNotificationTapped = callback;
-    debugPrint('✅ [FCM] Notification tap callback kayıtlandı.');
+    AppLogger.info(() => '✅ [FCM] Notification tap callback kayıtlandı.');
   }
 
   // ═══════════════════════════════════════════════════
   // TOKEN YÖNETİMİ — AUTH STATE DEĞİŞİKLİKLERİ
   // ═══════════════════════════════════════════════════
 
-  /// Auth state değiştiğinde (login/session restore) device token'ı
-  /// güncel user_id ile tekrar UPSERT eder.
-  /// Token daha önce alınmışsa cache'den kullanır,
-  /// alınmamışsa FCM'den yeni token alır.
+  /// Auth state değiştiğinde device token'ı güncel user_id ile tekrar UPSERT eder.
   Future<void> registerDeviceToken() async {
-    // ── Servis henüz initialize edilmediyse veya devam ediyorsa bekle ──
     if (!_isInitialized) {
       await initialize();
     } else if (_initFuture != null) {
@@ -564,7 +558,7 @@ class PushNotificationService {
       if (Platform.isIOS) {
         final apnsReady = await _waitForApnsToken();
         if (!apnsReady) {
-          debugPrint('⚠️ [FCM] registerDeviceToken: APNs token hazır değil, işlem ertelendi.');
+          AppLogger.warn(() => '[FCM] registerDeviceToken: APNs token hazır değil, işlem ertelendi.');
           return;
         }
       }
@@ -572,18 +566,17 @@ class PushNotificationService {
       try {
         token = await _messaging.getToken();
       } catch (_) {
-        debugPrint('⚠️ [FCM] registerDeviceToken: Token alınamadı.');
+        AppLogger.warn(() => '[FCM] registerDeviceToken: Token alınamadı.');
         return;
       }
     }
 
     if (token == null || token.isEmpty) {
-      debugPrint('⚠️ [FCM] registerDeviceToken: Geçerli token bulunamadı.');
+      AppLogger.warn(() => '[FCM] registerDeviceToken: Geçerli token bulunamadı.');
       return;
     }
 
     // Cache'i sıfırla ki güncel user_id ile UPSERT atlanmasın
-    // (user_id değişmiş olabilir — login/logout)
     _lastSavedToken = null;
     await _saveTokenToSupabase(token);
   }
@@ -593,42 +586,42 @@ class PushNotificationService {
   // ═══════════════════════════════════════════════════
 
   /// Kullanıcı çıkış yaptığında device_tokens tablosundaki
-  /// kaydın user_id alanını null yapar.
-  /// Token kaydı silinmez — cihaz ziyaretçi olarak
-  /// pazarlama bildirimleri almaya devam eder.
-  /// _lastSavedToken cache'i korunur (token hâlâ geçerli).
+  /// kaydı tamamen siler.
+  ///
+  /// Neden upsert(user_id: null) yerine delete?
+  /// RLS politikası: authenticated rolünün WITH CHECK koşulu
+  /// `user_id = auth.uid()` → user_id'yi null'a çevirmek engellenir.
+  /// Satırı silmek güvenlidir; bir sonraki uygulama açılışında
+  /// initialize() token'ı anon (user_id: null) olarak yeniden kaydeder.
   Future<void> clearToken() async {
     final token = _lastSavedToken;
     if (token == null) {
-      debugPrint('⚠️ [FCM] clearToken: Cache\'de token yok — işlem atlanıyor.');
+      AppLogger.warn(() => '[FCM] clearToken: Cache\'de token yok — işlem atlanıyor.');
       return;
     }
 
     try {
-      await _supabase.from('device_tokens').upsert({
-        'token': token,
-        'platform': Platform.isIOS ? 'ios' : 'android',
-        'user_id': null,
-        'last_active_at': DateTime.now().toUtc().toIso8601String(),
-      }, onConflict: 'token');
+      await _supabase
+          .from('device_tokens')
+          .delete()
+          .eq('token', token);
 
-      // NOT: _lastSavedToken sıfırlanmıyor — token hâlâ geçerli.
-      // Bir sonraki login'de registerDeviceToken() ile user_id güncellenecek.
+      _lastSavedToken = null;
+      _isInitialized = false; // Sonraki açılışta yeniden initialize olsun
 
-      debugPrint('🧹 [FCM] device_tokens: user_id null yapıldı (ziyaretçi modu).');
+      AppLogger.info(() => '🧹 [FCM] device_tokens: Kayıt silindi (çıkış — ziyaretçi modu).');
     } on PostgrestException catch (e) {
-      debugPrint('⚠️ [FCM] clearToken PostgrestException: [${e.code}] ${e.message}');
+      AppLogger.warn(() => '[FCM] clearToken PostgrestException: [${e.code}] ${e.message}');
     } catch (e) {
-      debugPrint('⚠️ [FCM] clearToken hatası: $e');
+      AppLogger.warn(() => '[FCM] clearToken hatası: $e');
     }
   }
 
   /// Hesap silindiğinde device_tokens tablosundan kaydı tamamen siler.
-  /// clearToken()'dan farklı olarak kayıt geri dönüşsüz silinir.
   Future<void> deleteDeviceToken() async {
     final token = _lastSavedToken;
     if (token == null) {
-      debugPrint('⚠️ [FCM] deleteDeviceToken: Cache\'de token yok — işlem atlanıyor.');
+      AppLogger.warn(() => '[FCM] deleteDeviceToken: Cache\'de token yok — işlem atlanıyor.');
       return;
     }
 
@@ -640,11 +633,11 @@ class PushNotificationService {
 
       _lastSavedToken = null;
 
-      debugPrint('🗑️ [FCM] device_tokens: Kayıt tamamen silindi.');
+      AppLogger.info(() => '🗑️ [FCM] device_tokens: Kayıt tamamen silindi.');
     } on PostgrestException catch (e) {
-      debugPrint('⚠️ [FCM] deleteDeviceToken PostgrestException: [${e.code}] ${e.message}');
+      AppLogger.warn(() => '[FCM] deleteDeviceToken PostgrestException: [${e.code}] ${e.message}');
     } catch (e) {
-      debugPrint('⚠️ [FCM] deleteDeviceToken hatası: $e');
+      AppLogger.warn(() => '[FCM] deleteDeviceToken hatası: $e');
     }
   }
 
@@ -653,32 +646,28 @@ class PushNotificationService {
   // ═══════════════════════════════════════════════════
 
   /// Uygulama ikonu üzerindeki badge (rozet) sayısını günceller.
-  /// [count] = 0 ise badge tamamen kaldırılır.
-  /// iOS: UIApplication.applicationIconBadgeNumber
-  /// Android: Launcher shortcut badge (destekleyen cihazlarda)
   Future<void> updateBadge(int count) async {
     try {
       final isSupported = await FlutterAppBadger.isAppBadgeSupported();
       if (!isSupported) {
-        debugPrint('⚠️ [Badge] Cihaz badge desteklemiyor.');
+        AppLogger.warn(() => '[Badge] Cihaz badge desteklemiyor.');
         return;
       }
 
       if (count <= 0) {
         await FlutterAppBadger.removeBadge();
-        debugPrint('🔔 [Badge] Badge sıfırlandı.');
+        AppLogger.info(() => '🔔 [Badge] Badge sıfırlandı.');
       } else {
         await FlutterAppBadger.updateBadgeCount(count);
-        debugPrint('🔔 [Badge] Badge güncellendi: $count');
+        AppLogger.info(() => '🔔 [Badge] Badge güncellendi: $count');
       }
     } catch (e) {
       // Badge hatası uygulamayı çökertmemeli
-      debugPrint('⚠️ [Badge] Badge güncelleme hatası: $e');
+      AppLogger.warn(() => '[Badge] Badge güncelleme hatası: $e');
     }
   }
 
   /// Uygulama ikonu üzerindeki badge'i tamamen kaldırır.
-  /// Kısa yol: `updateBadge(0)` ile aynı işlev.
   Future<void> clearBadge() async {
     await updateBadge(0);
   }

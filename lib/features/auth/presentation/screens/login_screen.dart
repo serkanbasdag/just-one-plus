@@ -17,7 +17,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
-import '../../../../shared/widgets/auth_feedback_button.dart';
+
 
 /// Tam ekran login sayfası — /login route'u için.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -60,7 +60,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       resizeToAvoidBottomInset: true,
-      floatingActionButton: const AuthFeedbackFab(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24),

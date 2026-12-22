@@ -23,9 +23,12 @@ class PromotionBar extends StatelessWidget {
 
 
     // Calculate widths based on ratios (total = 100%)
-    final promoteRatio = promoteTop / totalMembers;
-    final safeRatio = (totalMembers - promoteTop - relegateBottom) / totalMembers;
-    final relegateRatio = relegateBottom / totalMembers;
+    // Guard: Cohort'taki kişi sayısı eşikten az ise bölge gösterilmez
+    final effectivePromoteTop = totalMembers > promoteTop ? promoteTop : 0;
+    final effectiveRelegateBottom = totalMembers > relegateBottom ? relegateBottom : 0;
+    final promoteRatio = effectivePromoteTop / totalMembers;
+    final safeRatio = (totalMembers - effectivePromoteTop - effectiveRelegateBottom) / totalMembers;
+    final relegateRatio = effectiveRelegateBottom / totalMembers;
 
     // Calculate user position percentage (0.0 to 1.0)
     // rank 1 = 0%, rank totalMembers = 100%

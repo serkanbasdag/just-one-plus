@@ -36,22 +36,22 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
     {
       'title': 'KENDİ\nRUTİNİM',
       'icon': Icons.add_circle_outline_rounded,
-      'fallback': 'assets/images/bg1.jpg',
+      'fallback': '',
     },
     {
       'title': 'BANA ÖZEL\nATANANLAR',
       'icon': Icons.school_rounded,
-      'fallback': 'assets/images/bg2.jpg',
+      'fallback': '',
     },
     {
       'title': 'FAVORİLERİM',
       'icon': Icons.favorite_border_rounded,
-      'fallback': 'assets/images/bg3.jpg',
+      'fallback': '',
     },
     {
       'title': 'AKTİVİTE\nGÜNLÜĞÜM',
       'icon': Icons.history_rounded,
-      'fallback': 'assets/images/bg1.jpg',
+      'fallback': '',
     },
   ];
 
@@ -206,20 +206,11 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
               fadeOutDuration: Duration.zero,
               placeholderFadeInDuration: Duration.zero,
               useOldImageOnUrlChange: true,
-              placeholder: (_, __) => Image.asset(
-                fallbackAsset,
-                fit: BoxFit.cover,
-              ),
-              errorWidget: (_, __, ___) => Image.asset(
-                fallbackAsset,
-                fit: BoxFit.cover,
-              ),
+              placeholder: (_, __) => Container(color: const Color(0xFF1A1A1A)),
+              errorWidget: (_, __, ___) => Container(color: const Color(0xFF1A1A1A)),
             )
           else
-            Image.asset(
-              fallbackAsset,
-              fit: BoxFit.cover,
-            ),
+            Container(color: const Color(0xFF1A1A1A)),
 
           // ── Darken Overlay ──
           Container(

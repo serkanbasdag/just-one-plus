@@ -1,15 +1,15 @@
 // ─────────────────────────────────────────────────────
-// Just One+ — Adım 7: Ekipman Erişimi
-// Son adım — 3 kart: Salon / Ev / Açık Hava.
+// Just One+ — Adım 7: Antrenman Ortamı
+// Son adım — 3 kart: Spor Salonu / Ev Antrenmanı / Açık Hava.
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Ekipman erişimi seçim adımı (son adım).
+/// Antrenman ortamı seçim adımı (son adım).
 ///
-/// 3 büyük kart: Spor Salonu / Ev / Açık Hava
+/// 3 kart: Spor Salonu / Ev Antrenmanı / Açık Hava — çoklu seçim (multi-select).
 class EquipmentStep extends StatefulWidget {
   final List<String>? initialEquipment;
   final ValueChanged<List<String>> onChanged;
@@ -37,22 +37,22 @@ class _EquipmentStepState extends State<EquipmentStep>
     (
       key: 'gym',
       title: 'Spor Salonu',
-      subtitle: 'Tam ekipman erişimim var',
+      subtitle: 'Serbest ağırlıklar ve makinelere tam erişim',
       emoji: '🏋️',
       color: Color(0xFFA855F7),
     ),
     (
       key: 'home',
       title: 'Ev Antrenmanı',
-      subtitle: 'Sınırlı ekipman veya vücut ağırlığı',
+      subtitle: 'Dambıl, direnç bandı veya vücut ağırlığı',
       emoji: '🏠',
       color: Color(0xFF22D3EE),
     ),
     (
       key: 'outdoor',
       title: 'Açık Hava',
-      subtitle: 'Park, koşu parkuru, açık alan',
-      emoji: '🌳',
+      subtitle: 'Açık alan, koşu ve vücut ağırlığı egzersizleri',
+      emoji: '🌲',
       color: Color(0xFF4ADE80),
     ),
   ];
@@ -87,7 +87,7 @@ class _EquipmentStepState extends State<EquipmentStep>
           const SizedBox(height: 40),
 
           Text(
-            'Ekipman Erişimin',
+            'Antrenman Ortamın',
             style: GoogleFonts.outfit(
               fontSize: 28,
               fontWeight: FontWeight.w700,
@@ -97,7 +97,7 @@ class _EquipmentStepState extends State<EquipmentStep>
           ),
           const SizedBox(height: 8),
           Text(
-            'Nerede antrenman yapmayı tercih ediyorsun?',
+            'Programını çalışacağın ortama ve ekipmanlarına göre uyarlayalım.',
             style: GoogleFonts.inter(
               fontSize: 15,
               color: Colors.white.withValues(alpha: 0.6),

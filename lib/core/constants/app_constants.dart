@@ -5,7 +5,7 @@
 /// Uygulama genelinde kullanılan sabit değerler.
 abstract final class AppConstants {
   /// Uygulama adı
-  static const String appName = 'Just One+';
+  static const String appName = 'Just+';
 
   /// Uygulama versiyonu
   static const String appVersion = '1.0.0';

@@ -542,15 +542,11 @@ class _WorkoutSummaryScreenState extends ConsumerState<WorkoutSummaryScreen> {
             SizedBox(
               width: double.infinity,
               height: 180,
-              child: Image.asset(
-                'assets/images/bg1.jpg',
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: const Color(0xFF1A1A1A),
-                  child: Center(
-                    child: Icon(Icons.fitness_center_rounded,
-                        size: 48, color: Colors.white.withValues(alpha: 0.15)),
-                  ),
+              child: Container(
+                color: const Color(0xFF1A1A1A),
+                child: Center(
+                  child: Icon(Icons.fitness_center_rounded,
+                      size: 48, color: Colors.white.withValues(alpha: 0.15)),
                 ),
               ),
             ),
@@ -1157,7 +1153,7 @@ class _WorkoutSummaryScreenState extends ConsumerState<WorkoutSummaryScreen> {
                         : null;
                     final wUnit = ref.read(weightUnitProvider);
                     Share.share(
-                      'Just One+ ile "${_d.workout.title}" antrenmanını tamamladım! '
+                      'Just+ ile "${_d.workout.title}" antrenmanını tamamladım! '
                       'Süre: $elapsed, Ağırlık: ${UnitConverter.kgToDisplay(_totalWeight, wUnit).toStringAsFixed(0)} ${UnitConverter.weightLabel(wUnit).toUpperCase()}',
                       sharePositionOrigin: origin,
                     );
@@ -1235,22 +1231,6 @@ class _WorkoutSummaryScreenState extends ConsumerState<WorkoutSummaryScreen> {
           .delete()
           .eq('id', _d.workout.id);
 
-      // ── daily_user_metrics yeniden hesapla ──
-      final userId = Supabase.instance.client.auth.currentUser?.id;
-      final completedAt = _d.completedAt ?? _d.workout.endTime;
-      if (userId != null && completedAt != null) {
-        final d = completedAt;
-        final metricDateStr =
-            '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-        try {
-          await Supabase.instance.client.rpc('update_user_daily_metrics', params: {
-            'p_user_id': userId,
-            'p_date': metricDateStr,
-          });
-        } catch (rpcErr) {
-          debugPrint('⚠️ daily_user_metrics RPC hatası: $rpcErr');
-        }
-      }
     } catch (e) {
       debugPrint('❌ Workout session delete error: $e');
     }

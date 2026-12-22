@@ -113,21 +113,12 @@ class ActivityLogRepository {
 
   /// Kayıt silme — activity_type'a göre doğru tablodan siler.
   /// GÜVENLİK: Defence-in-depth — user_id filtresi.
-  /// Silme sonrası daily_user_metrics'i yeniden hesaplatır
-  /// (Ana Sayfa grafiğinin güncel kalması için).
+  /// NOT: daily_user_metrics yeniden hesaplaması DB trigger'ları
+  /// tarafından otomatik yapılır (AFTER DELETE, SECURITY DEFINER).
   Future<bool> deleteEntry(ActivityLogEntry entry) async {
     try {
       final userId = _client.auth.currentUser?.id;
       if (userId == null) return false;
-
-      // Silme öncesi metric_date'i belirle (RPC için gerekli)
-      final metricDate = DateTime(
-        entry.completedAt.year,
-        entry.completedAt.month,
-        entry.completedAt.day,
-      );
-      final metricDateStr =
-          '${metricDate.year}-${metricDate.month.toString().padLeft(2, '0')}-${metricDate.day.toString().padLeft(2, '0')}';
 
       // ── Efor puanını storno et (silme öncesi) ──
       final sourceType = entry.isTimer ? 'timer' : 'workout';
@@ -149,19 +140,6 @@ class ActivityLogRepository {
           .eq('id', entry.id)
           .eq('user_id', userId);           // ✅ IDOR koruması
       debugPrint('✅ Activity log entry deleted: ${entry.displayName}');
-
-      // ── daily_user_metrics yeniden hesapla ──
-      // DB trigger'ı DELETE'te ateşlenmiyorsa bile bu RPC çağrısı
-      // metrikleri doğru şekilde sıfırlar/günceller.
-      try {
-        await _client.rpc('update_user_daily_metrics', params: {
-          'p_user_id': userId,
-          'p_date': metricDateStr,
-        });
-        debugPrint('✅ daily_user_metrics recalculated for $metricDateStr');
-      } catch (rpcErr) {
-        debugPrint('⚠️ daily_user_metrics RPC hatası (silme başarılı): $rpcErr');
-      }
 
       return true;
     } catch (e) {

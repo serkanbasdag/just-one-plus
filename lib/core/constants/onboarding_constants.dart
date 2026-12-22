@@ -17,7 +17,7 @@ abstract final class OnboardingConstants {
       title: 'Kişisel Antrenman',
       description:
           'Uzman eğitmenlerle birebir çalış, hedeflerine en kısa yoldan ulaş.',
-      imageUrl: 'assets/images/bg1.jpg',
+      imageUrl: '', // Dinamik görsel Supabase'den çekilir; boş = fallback UI
     ),
 
     // ── Sayfa 2: Güçlü Topluluk ──
@@ -25,7 +25,7 @@ abstract final class OnboardingConstants {
       title: 'Güçlü Topluluk',
       description:
           'Aynı tutkuyu paylaşan sporcularla tanış, birlikte büyü.',
-      imageUrl: 'assets/images/bg2.jpg',
+      imageUrl: '', // Dinamik görsel Supabase'den çekilir; boş = fallback UI
     ),
 
     // ── Sayfa 3: Premium Deneyim ──
@@ -33,7 +33,7 @@ abstract final class OnboardingConstants {
       title: 'Premium Deneyim',
       description:
           'Sınırsız erişim, özel programlar ve ayrıcalıklı üyelik avantajları.',
-      imageUrl: 'assets/images/bg3.jpg',
+      imageUrl: '', // Dinamik görsel Supabase'den çekilir; boş = fallback UI
     ),
   ];
 }

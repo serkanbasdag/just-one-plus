@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Just One+ egzersiz videoları ve sesli geri bildirimler için mikrofon erişimine ihtiyaç duymaktadır</string>
+    <string>Just+ egzersiz videoları ve sesli geri bildirimler için mikrofon erişimine ihtiyaç duymaktadır</string>
     <key>NSCalendarsUsageDescription</key>
     <string>Antrenman programlarınızı ve kulüp etkinliklerini kişisel takviminize kaydedebilmeniz için takvim erişimine ihtiyaç duyulmaktadır.</string>
     <key>CADisableMinimumFrameDurationOnPhone</key>
@@ -11,7 +11,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Just One Plus</string>
+    <string>Just+</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -19,7 +19,7 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>just_one_plus</string>
+    <string>Just+</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

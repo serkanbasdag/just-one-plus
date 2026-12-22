@@ -163,51 +163,54 @@ class _AccountManagementScreenState
               : Colors.grey[800]!,
         ),
       ),
-      child: SwitchListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        secondary: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: _isPrivateAccount
-                ? const Color(0xFF00E5FF).withValues(alpha: 0.12)
-                : Colors.grey[800],
-            borderRadius: BorderRadius.circular(10),
+      child: Material(
+        color: Colors.transparent,
+        child: SwitchListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          secondary: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: _isPrivateAccount
+                  ? const Color(0xFF00E5FF).withValues(alpha: 0.12)
+                  : Colors.grey[800],
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              _isPrivateAccount
+                  ? Icons.lock_rounded
+                  : Icons.lock_open_rounded,
+              color: _isPrivateAccount
+                  ? const Color(0xFF00E5FF)
+                  : Colors.grey[500],
+              size: 20,
+            ),
           ),
-          child: Icon(
-            _isPrivateAccount
-                ? Icons.lock_rounded
-                : Icons.lock_open_rounded,
-            color: _isPrivateAccount
-                ? const Color(0xFF00E5FF)
-                : Colors.grey[500],
-            size: 20,
+          title: Text(
+            'Gizli Hesap',
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
           ),
-        ),
-        title: Text(
-          'Gizli Hesap',
-          style: GoogleFonts.inter(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
+          subtitle: Text(
+            _isPrivateAccount ? 'Aktif' : 'Pasif',
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              color: _isPrivateAccount
+                  ? const Color(0xFF00E5FF)
+                  : Colors.grey[600],
+            ),
           ),
-        ),
-        subtitle: Text(
-          _isPrivateAccount ? 'Aktif' : 'Pasif',
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            color: _isPrivateAccount
-                ? const Color(0xFF00E5FF)
-                : Colors.grey[600],
+          value: _isPrivateAccount,
+          onChanged: _updatePrivacy,
+          activeThumbColor: const Color(0xFF00E5FF),
+          inactiveTrackColor: Colors.grey[800],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
-        ),
-        value: _isPrivateAccount,
-        onChanged: _updatePrivacy,
-        activeThumbColor: const Color(0xFF00E5FF),
-        inactiveTrackColor: Colors.grey[800],
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
         ),
       ),
     );

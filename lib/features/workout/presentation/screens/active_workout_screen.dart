@@ -549,7 +549,6 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final restState = ref.watch(restTimerProvider);
     final weightUnit = ref.watch(weightUnitProvider);
     final distanceUnit = ref.watch(distanceUnitProvider);
     return PopScope(
@@ -557,6 +556,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           // Panel expanded ise → sadece küçült, sayfadan çıkma
+          final restState = ref.read(restTimerProvider);
           if (restState.isRunning && restState.isExpanded) {
             ref.read(restTimerProvider.notifier).minimize();
             return;

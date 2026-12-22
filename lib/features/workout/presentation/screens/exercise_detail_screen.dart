@@ -101,7 +101,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
         ? (box.localToGlobal(Offset.zero) & box.size)
         : null;
     Share.share(
-      'Just One+ Egzersiz: ${_ex.name}\n'
+      'Just+ Egzersiz: ${_ex.name}\n'
       'Hedef: ${MuscleMapper.getLocalizedName(_ex.target)}\n'
       'Ekipman: ${_ex.equipment}\n'
       'Tip: ${_ex.exerciseType}',

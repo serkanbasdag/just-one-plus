@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../../core/utils/unit_converter.dart';
+import 'bmi_badge_widget.dart';
 
 /// Cinsiyet seçimi + Boy/Kilo Cupertino wheel picker'ları.
 /// Birim sistemi toggle'ı ile Metrik / Imperial destek.
@@ -49,6 +50,9 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
   // ── Birim sistemi state ──
   bool _isImperial = false;
 
+  // ── BMI Badge görünürlük flag'i ──
+  bool _hasInteracted = false;
+
   // Picker değerleri
   late FixedExtentScrollController _heightController;
   late FixedExtentScrollController _weightController;
@@ -82,6 +86,16 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
   String get _heightUnit => _isImperial ? 'in' : 'cm';
   String get _weightUnit => _isImperial ? 'lbs' : 'kg';
 
+  /// Kilo picker adım büyüklüğü: Metrik 0.1, Imperial 0.5.
+  double get _weightStep => _isImperial ? 0.5 : 0.1;
+
+  /// Değeri en yakın adıma yuvarlar ve floating-point kirliliğini temizler.
+  /// Örn: 70.10000000000001 → 70.1
+  double _snapToStep(double value, double step) {
+    final snapped = (value / step).round() * step;
+    return double.parse(snapped.toStringAsFixed(1));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -94,7 +108,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
       initialItem: (_displayHeight - _activeMinHeight).round().clamp(0, (_activeMaxHeight - _activeMinHeight).toInt()),
     );
     _weightController = FixedExtentScrollController(
-      initialItem: (_displayWeight - _activeMinWeight).round().clamp(0, (_activeMaxWeight - _activeMinWeight).toInt()),
+      initialItem: ((_displayWeight - _activeMinWeight) / _weightStep).round().clamp(0, ((_activeMaxWeight - _activeMinWeight) / _weightStep).round()),
     );
     // İlk değerlerle validate et
     WidgetsBinding.instance.addPostFrameCallback((_) => _validate());
@@ -128,11 +142,22 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
   }
 
   /// Birim sistemi değiştiğinde picker'ları yeniden oluştur.
+  /// Kilo değeri yeni birim sisteminin adım büyüklüğüne snap edilir.
   void _toggleUnitSystem(bool imperial) {
     if (_isImperial == imperial) return;
     HapticFeedback.mediumImpact();
     setState(() {
       _isImperial = imperial;
+
+      // Kilo değerini yeni birim sisteminin adımına snap et.
+      // Ör: 70.1 kg → 154.544 lbs → snap(0.5) → 154.5 lbs → kg'ye geri çevir.
+      final rawDisplayWeight = _displayWeight;
+      final snappedDisplay = _snapToStep(rawDisplayWeight, _weightStep)
+          .clamp(_activeMinWeight, _activeMaxWeight);
+      _weightKg = _isImperial
+          ? UnitConverter.lbsToKg(snappedDisplay)
+          : double.parse(snappedDisplay.toStringAsFixed(1));
+
       // Picker controller'ları yeniden oluştur
       _heightController.dispose();
       _weightController.dispose();
@@ -140,7 +165,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
         initialItem: (_displayHeight - _activeMinHeight).round().clamp(0, (_activeMaxHeight - _activeMinHeight).toInt()),
       );
       _weightController = FixedExtentScrollController(
-        initialItem: (_displayWeight - _activeMinWeight).round().clamp(0, (_activeMaxWeight - _activeMinWeight).toInt()),
+        initialItem: ((snappedDisplay - _activeMinWeight) / _weightStep).round().clamp(0, ((_activeMaxWeight - _activeMinWeight) / _weightStep).round()),
       );
     });
     _validate();
@@ -149,7 +174,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,7 +205,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
           _buildUnitToggle(),
           const SizedBox(height: 20),
 
-          // ── Cinsiyet Seçimi ──
+          // ── Cinsiyet Seçimi (sabit yükseklik — simetrik kartlar) ──
           Row(
             children: [
               _buildGenderCard('male', 'Erkek', Icons.male_rounded),
@@ -210,6 +235,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
                       _heightCm = _isImperial
                           ? UnitConverter.inchToCm(displayVal)
                           : displayVal;
+                      if (!_hasInteracted) _hasInteracted = true;
                     });
                     _validate();
                   },
@@ -224,19 +250,44 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
                   controller: _weightController,
                   min: _activeMinWeight,
                   max: _activeMaxWeight,
-                  currentValue: _displayWeight.roundToDouble(),
+                  currentValue: _snapToStep(_displayWeight, _weightStep),
+                  step: _weightStep,
                   onChanged: (value) {
-                    final displayVal = _activeMinWeight + value;
+                    final rawVal = _activeMinWeight + value * _weightStep;
+                    final cleanVal = _snapToStep(rawVal, _weightStep);
                     setState(() {
                       _weightKg = _isImperial
-                          ? UnitConverter.lbsToKg(displayVal)
-                          : displayVal;
+                          ? UnitConverter.lbsToKg(cleanVal)
+                          : cleanVal;
+                      if (!_hasInteracted) _hasInteracted = true;
                     });
                     _validate();
                   },
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+
+          // ── BMI Badge (AnimatedSize + AnimatedOpacity — layout jump önlenir) ──
+          AnimatedSize(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: AnimatedOpacity(
+              opacity: _hasInteracted ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeInOut,
+              child: _hasInteracted
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: BmiBadgeWidget(
+                        heightCm: _heightCm,
+                        weightKg: _weightKg,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ),
         ],
       ),
@@ -314,7 +365,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
-          padding: const EdgeInsets.symmetric(vertical: 18),
+          height: 90,
           decoration: BoxDecoration(
             color: isSelected
                 ? Colors.white.withValues(alpha: 0.12)
@@ -335,7 +386,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
                 : [],
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
@@ -348,8 +399,10 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
               Text(
                 label,
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   color: isSelected
                       ? Colors.white
@@ -371,8 +424,10 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
     required double max,
     required double currentValue,
     required ValueChanged<int> onChanged,
+    double step = 1.0,
   }) {
-    final count = (max - min).toInt() + 1;
+    final count = ((max - min) / step).round() + 1;
+    final isDecimal = step < 1.0;
     return Column(
       children: [
         // Etiket + Değer
@@ -388,7 +443,7 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
             ),
             const SizedBox(width: 8),
             Text(
-              '${currentValue.toInt()} $unit',
+              '${isDecimal ? currentValue.toStringAsFixed(1) : currentValue.toInt().toString()} $unit',
               style: GoogleFonts.outfit(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -428,10 +483,10 @@ class _BodyMetricsStepState extends State<BodyMetricsStep>
                 onChanged(index);
               },
               children: List.generate(count, (index) {
-                final value = (min + index).toInt();
+                final value = min + index * step;
                 return Center(
                   child: Text(
-                    '$value',
+                    isDecimal ? value.toStringAsFixed(1) : '${value.toInt()}',
                     style: GoogleFonts.outfit(
                       fontSize: 20,
                       fontWeight: FontWeight.w500,

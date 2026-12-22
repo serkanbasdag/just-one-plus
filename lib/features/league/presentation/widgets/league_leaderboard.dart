@@ -85,11 +85,15 @@ class LeagueLeaderboard extends StatelessWidget {
   /// Kullanıcının bulunduğu bölgeyi belirler.
   /// Terfi bölgesi: sıra 1'den promoteTop'a kadar (dahil).
   /// Düşme bölgesi: son relegateBottom kadar kişi.
+  /// Guard: Cohort'taki kişi sayısı ilgili eşikten az ise
+  /// bölge gösterilmez (küçük cohort koruması).
   _LeagueZone _getZone(int rank, int total) {
-    if (promoteTop > 0 && rank <= promoteTop) {
+    // Terfi bölgesi: yeterli kişi varsa ve sıra terfi hattının üstündeyse
+    if (promoteTop > 0 && total > promoteTop && rank <= promoteTop) {
       return _LeagueZone.promotion;
     }
-    if (relegateBottom > 0 && rank > (total - relegateBottom)) {
+    // Düşme bölgesi: yeterli kişi varsa ve sıra düşme hattının altındaysa
+    if (relegateBottom > 0 && total > relegateBottom && rank > (total - relegateBottom)) {
       return _LeagueZone.relegation;
     }
     return _LeagueZone.safe;
@@ -97,19 +101,19 @@ class LeagueLeaderboard extends StatelessWidget {
 
   /// Bölge sınırı mı? (zone divider göstermek için)
   /// Divider, terfi/düşme bölgesinin son sırasından sonra gösterilir.
-  /// Overlap durumu: promoteTop + relegateBottom >= total ise
-  /// relegation boundary promotion zone'un içine düşer — bu durumda
-  /// relegation divider gösterilmez (sadece promotion divider kalır).
+  /// Guard: Cohort'taki kişi sayısı ilgili eşikten az ise divider gösterilmez.
   bool _isZoneBoundary(int rank, int total) {
     // Promotion boundary: terfi eden son kişinin altında
-    if (rank == promoteTop && promoteTop > 0 && promoteTop < total) {
+    // Guard: total > promoteTop olmalı (küçük cohort koruması)
+    if (rank == promoteTop && promoteTop > 0 && total > promoteTop && promoteTop < total) {
       return true;
     }
     // Relegation boundary: düşme bölgesinin üstünde
-    // SADECE promotion zone'un dışındaysa göster
+    // Guard: total > relegateBottom olmalı (küçük cohort koruması)
     final relegationStart = total - relegateBottom;
     if (rank == relegationStart &&
         relegateBottom > 0 &&
+        total > relegateBottom &&
         relegationStart > promoteTop) {
       return true;
     }

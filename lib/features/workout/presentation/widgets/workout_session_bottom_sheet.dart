@@ -55,7 +55,9 @@ Future<WorkoutSessionSheetResult?> showWorkoutSessionBottomSheet(
   return showModalBottomSheet<WorkoutSessionSheetResult>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    showDragHandle: false,
+    enableDrag: false,
+    backgroundColor: Colors.transparent,
     builder: (_) => _WorkoutSessionSheet(
       exerciseWithSets: exerciseWithSets,
       initialData: currentData,
@@ -105,7 +107,6 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
 
   // ── Alternatif Seç: Paginated State ──
   final TextEditingController _searchController = TextEditingController();
-  final ScrollController _altScrollController = ScrollController();
   final List<ExerciseModel> _alternativesList = [];
   bool _isLoadingAlternatives = false;
   bool _isLoadingMore = false;
@@ -114,6 +115,12 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
   String _searchQuery = '';
   Timer? _debounceTimer;
   static const int _pageSize = 15;
+
+  // ── DraggableScrollableSheet State ──
+  late final DraggableScrollableController _sheetController;
+  late final FocusNode _searchFocusNode;
+  int _activeTabIndex = 0;
+  bool _isClosing = false;
 
   @override
   void initState() {
@@ -140,8 +147,14 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
     _weightFocusNode = FocusNode();
     _weightFocusNode.addListener(_onWeightFocusChange);
 
-    // Alternatif sekmesi: scroll dinleyicisi + ilk yükleme
-    _altScrollController.addListener(_onAltScroll);
+    // ── DraggableScrollableSheet controller'ları ──
+    _sheetController = DraggableScrollableController();
+    _sheetController.addListener(_onSheetSizeChange);
+    _searchFocusNode = FocusNode();
+    _searchFocusNode.addListener(_onSearchFocusChange);
+    _tabController.addListener(_onTabChanged);
+
+    // Alternatif sekmesi: ilk yükleme
     _loadAlternatives();
   }
 
@@ -156,7 +169,10 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
     _weightFocusNode.removeListener(_onWeightFocusChange);
     _weightFocusNode.dispose();
     _searchController.dispose();
-    _altScrollController.dispose();
+    _searchFocusNode.removeListener(_onSearchFocusChange);
+    _searchFocusNode.dispose();
+    _sheetController.removeListener(_onSheetSizeChange);
+    _sheetController.dispose();
     _debounceTimer?.cancel();
     super.dispose();
   }
@@ -290,132 +306,266 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
     });
   }
 
-  void _onAltScroll() {
-    if (_altScrollController.position.pixels >=
-        _altScrollController.position.maxScrollExtent - 200) {
-      if (!_isLoadingMore && _hasMoreData && !_isLoadingAlternatives) {
-        _loadAlternatives();
-      }
+  /// Güvenli kapanma: birden fazla pop'u engeller.
+  void _dismiss() {
+    if (_isClosing || !mounted) return;
+    _isClosing = true;
+    Navigator.of(context).pop();
+  }
+
+  /// Sheet boyutu minChildSize'a ulaştığında otomatik kapatır.
+  void _onSheetSizeChange() {
+    if (!_sheetController.isAttached) return;
+    if (_sheetController.size <= 0.36) {
+      _dismiss();
+    }
+  }
+
+  /// Arama alanına focus geldiğinde drawer'ı maxChildSize'a genişletir.
+  void _onSearchFocusChange() {
+    if (_isClosing) return;
+    if (_searchFocusNode.hasFocus && _sheetController.isAttached) {
+      _sheetController.animateTo(
+        0.92,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  /// Tab değişiminde aktif tab index'ini günceller.
+  /// "Değer Gir" sekmesine dönülürken panel küçültülür.
+  void _onTabChanged() {
+    if (!mounted || _tabController.index == _activeTabIndex) return;
+    // Klavyeyi kapat — tab geçişinde layout sıçramasını önler
+    FocusScope.of(context).unfocus();
+    final newIndex = _tabController.index;
+
+    if (newIndex == 0 &&
+        _sheetController.isAttached &&
+        _sheetController.size > 0.56) {
+      // Tab 1'den tab 0'a geçiş: önce animasyonla küçült,
+      // sonra maxChildSize'ı kilitle (animasyon sırasında max hâlâ 0.92).
+      _sheetController
+          .animateTo(0.55,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic)
+          .whenComplete(() {
+        if (mounted) setState(() => _activeTabIndex = newIndex);
+      });
+    } else {
+      setState(() => _activeTabIndex = newIndex);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final screenH = MediaQuery.of(context).size.height;
+    final isAltTab = _activeTabIndex == 1;
+
+    // ── Klavye-farkındalıklı dinamik boyutlandırma ──
+    // Değer Gir sekmesinde klavye açıkken:
+    //   1. Padding(bottom: bottomInset) → sheet fiziksel olarak yukarı kayar
+    //   2. Fraksiyon telafisi → sheet'in görsel yüksekliği sabit kalır
+    //      compensated = 0.55 * screenH / (screenH - bottomInset)
+    final bool keyboardOpen = bottomInset > 0 && !isAltTab;
+    final double maxSize;
+    final double minSize;
+    final List<double> snaps;
+
+    if (isAltTab) {
+      maxSize = 0.92;
+      minSize = 0.35;
+      snaps = const [0.55, 0.92];
+    } else if (keyboardOpen) {
+      final availableH = screenH - bottomInset;
+      final compensated = (0.55 * screenH / availableH).clamp(0.55, 0.95);
+      maxSize = compensated;
+      minSize = compensated;
+      snaps = <double>[compensated];
+    } else {
+      maxSize = 0.55;
+      minSize = 0.35;
+      snaps = const <double>[0.55];
+    }
+
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(bottom: bottomInset),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboardOpen ? bottomInset : 0),
+        child: DraggableScrollableSheet(
+        controller: _sheetController,
+        initialChildSize: 0.55,
+        minChildSize: minSize,
+        maxChildSize: maxSize,
+        snap: true,
+        snapSizes: snaps,
+        shouldCloseOnMinExtent: false,
+        expand: false,
+        builder: (context, scrollController) {
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                // ── Tutamaç ──
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 10, bottom: 6),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
+                // ── Header: drag destekli (tutamaç + başlık + tab bar) ──
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: (details) {
+                    if (_isClosing || !mounted || !_sheetController.isAttached) return;
+                    final screenH = MediaQuery.of(context).size.height;
+                    final delta = (details.primaryDelta ?? 0) / screenH;
+                    final newSize =
+                        (_sheetController.size - delta).clamp(0.35, maxSize);
+                    _sheetController.jumpTo(newSize);
+                  },
+                  onVerticalDragEnd: (details) {
+                    if (_isClosing || !mounted || !_sheetController.isAttached) return;
+                    final vel = details.primaryVelocity ?? 0;
+                    final size = _sheetController.size;
 
-                // ── Üst Bar: Başlık + Kapat ──
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 2, 14, 0),
-                  child: Row(
+                    // ── Dismiss koşulları ──
+                    if ((vel > 600 && size < 0.65) || size < 0.45) {
+                      _dismiss();
+                      return;
+                    }
+
+                    // ── Snap noktasına oturt ──
+                    if (isAltTab) {
+                      double target;
+                      if (vel < -600) {
+                        target = 0.92;
+                      } else if (vel > 200) {
+                        target = 0.55;
+                      } else {
+                        const mid = (0.55 + 0.92) / 2;
+                        target = size > mid ? 0.92 : 0.55;
+                      }
+                      _sheetController.animateTo(target,
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic);
+                    } else if (size < 0.55) {
+                      _sheetController.animateTo(0.55,
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic);
+                    }
+                  },
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: Text(
-                          _exercise.name.toTitleCase,
-                          style: GoogleFonts.outfit(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
+                      // ── Tutamaç ──
+                      Center(
                         child: Container(
-                          width: 34,
-                          height: 34,
+                          margin: const EdgeInsets.only(top: 10, bottom: 6),
+                          width: 40,
+                          height: 4,
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.close_rounded,
-                            color: Colors.black.withValues(alpha: 0.5),
-                            size: 18,
+                            color: Colors.black.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ),
+
+                      // ── Üst Bar: Başlık + Kapat ──
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 2, 14, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _exercise.name.toTitleCase,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.black,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => _dismiss(),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: Colors.black.withValues(alpha: 0.5),
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+
+                      // ── Tab Bar ──
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 20),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: TabBar(
+                          controller: _tabController,
+                          indicator: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          dividerHeight: 0,
+                          labelColor: Colors.white,
+                          unselectedLabelColor: Colors.black54,
+                          labelStyle: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          unselectedLabelStyle: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          tabs: const [
+                            Tab(text: 'Değer Gir'),
+                            Tab(text: 'Alternatif Seç'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
 
-                // ── Tab Bar ──
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: TabBar(
-                    controller: _tabController,
-                    indicator: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    dividerHeight: 0,
-                    labelColor: Colors.white,
-                    unselectedLabelColor: Colors.black54,
-                    labelStyle: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    unselectedLabelStyle: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    tabs: const [
-                      Tab(text: 'Değer Gir'),
-                      Tab(text: 'Alternatif Seç'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-
-                // ── Tab İçerikleri (sabit yükseklik — içerik kadar) ──
-                SizedBox(
-                  height: 370,
+                // ── Tab İçerikleri ──
+                Expanded(
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      _buildValueEntryTab(),
-                      _buildAlternativeTab(),
+                      _buildValueEntryTab(
+                        scrollController: _activeTabIndex == 0
+                            ? scrollController
+                            : null,
+                      ),
+                      _buildAlternativeTab(
+                        scrollController: _activeTabIndex == 1
+                            ? scrollController
+                            : null,
+                        bottomInset: bottomInset,
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
-          ),
-        ),
+          );
+        },
+      ),
       ),
     );
   }
@@ -424,12 +574,15 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
   // SEKME 1: DEĞER GİR
   // ═══════════════════════════════════════════════════
 
-  Widget _buildValueEntryTab() {
+  Widget _buildValueEntryTab({
+    ScrollController? scrollController,
+  }) {
     final weightStep = UnitConverter.weightStep(widget.weightUnit);
     final maxWeight = UnitConverter.weightMax(widget.weightUnit);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       child: Column(
         children: [
           // ── Set Sayısı — Editable Stepper ──
@@ -568,7 +721,10 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
   // SEKME 2: ALTERNATİF SEÇ
   // ═══════════════════════════════════════════════════
 
-  Widget _buildAlternativeTab() {
+  Widget _buildAlternativeTab({
+    ScrollController? scrollController,
+    required double bottomInset,
+  }) {
     return Column(
       children: [
         // ── Sticky Search Bar ──
@@ -576,6 +732,7 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
           child: TextField(
             controller: _searchController,
+            focusNode: _searchFocusNode,
             onChanged: _onSearchChanged,
             style: GoogleFonts.inter(
               fontSize: 14,
@@ -670,32 +827,46 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
                         ),
                       ),
                     )
-                  : ListView.separated(
-                      controller: _altScrollController,
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                      itemCount: _alternativesList.length +
-                          (_isLoadingMore ? 1 : 0),
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: 8),
-                      itemBuilder: (_, i) {
-                        if (i == _alternativesList.length) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  color: Colors.black54,
-                                  strokeWidth: 2,
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        if (notification.metrics.pixels >=
+                            notification.metrics.maxScrollExtent - 200) {
+                          if (!_isLoadingMore &&
+                              _hasMoreData &&
+                              !_isLoadingAlternatives) {
+                            _loadAlternatives();
+                          }
+                        }
+                        return false;
+                      },
+                      child: ListView.separated(
+                        controller: scrollController,
+                        padding: EdgeInsets.fromLTRB(
+                            24, 8, 24, 24 + bottomInset),
+                        itemCount: _alternativesList.length +
+                            (_isLoadingMore ? 1 : 0),
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          if (i == _alternativesList.length) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.black54,
+                                    strokeWidth: 2,
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        }
-                        return _buildAlternativeItem(
-                            _alternativesList[i]);
-                      },
+                            );
+                          }
+                          return _buildAlternativeItem(
+                              _alternativesList[i]);
+                        },
+                      ),
                     ),
         ),
       ],
@@ -887,16 +1058,16 @@ class _WorkoutSessionSheetState extends ConsumerState<_WorkoutSessionSheet>
                 style: GoogleFonts.outfit(
                   fontSize: 36,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: Colors.black,
                   letterSpacing: -1,
                 ),
-                cursorColor: Colors.white,
-                decoration: const InputDecoration(
+                cursorColor: Colors.black,
+                decoration: InputDecoration(
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
                   isDense: true,
                   hintStyle: TextStyle(
-                    color: Colors.white54,
+                    color: Colors.black.withValues(alpha: 0.3),
                     fontSize: 36,
                     fontWeight: FontWeight.bold,
                   ),

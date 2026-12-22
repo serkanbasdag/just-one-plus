@@ -28,7 +28,7 @@ class RegistrationData {
   final String? fitnessLevel; // 'beginner', 'intermediate', 'advanced', 'elite'
 
   // ── Adım 5: Hedef ──
-  final List<String>? primaryGoal; // 'weight_loss', 'muscle_gain', 'general_fitness' (multi-select)
+  final List<String>? primaryGoal; // 'weight_loss', 'muscle_gain', 'strength_performance', 'general_fitness' (multi-select)
 
   // ── Adım 6: Müsaitlik ──
   final int? daysPerWeek; // 1-7

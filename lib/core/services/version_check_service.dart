@@ -22,6 +22,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../config/env_config.dart';
 import '../data/system_settings_repository.dart';
 
 /// Sürüm kontrolü sonucu.
@@ -69,6 +70,17 @@ class VersionCheckService {
   /// [settings] null ise (fetch hatası) → [VersionCheckResult.upToDate]
   /// döner ve uygulama normal akışına devam eder (fail-safe).
   static Future<VersionCheckResult> check(SystemSettings? settings) async {
+    // ── Production-Only Guard ──
+    // Debug modunda veya dev/staging ortamında versiyon kontrolü atlanır.
+    // Bu pop-up sadece production (canlı) sürümde gösterilir.
+    if (kDebugMode || !EnvConfig.isProd) {
+      debugPrint(
+        '⏭️ [VersionCheck] Production değil — kontrol atlanıyor. '
+        '(kDebugMode: $kDebugMode, environment: ${EnvConfig.environment})',
+      );
+      return VersionCheckResult.upToDate;
+    }
+
     // ── Fail-safe: Settings alınamadıysa sessizce geç ──
     if (settings == null) {
       debugPrint('ℹ️ [VersionCheck] Settings null — kontrol atlanıyor.');

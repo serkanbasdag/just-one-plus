@@ -7,9 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Fitness seviyesi seçim adımı.
+/// Antrenman seviyesi seçim adımı.
 ///
-/// 4 kart: Başlangıç / Orta / İleri / Elit
+/// 4 kart: Başlangıç / Orta Seviye / İleri Seviye / İleri Düzey Sporcu
 /// Seçili kart → neon border glow + haptic feedback.
 class FitnessLevelStep extends StatefulWidget {
   final String? initialLevel;
@@ -44,19 +44,19 @@ class _FitnessLevelStepState extends State<FitnessLevelStep>
     (
       key: 'intermediate',
       title: 'Orta Seviye',
-      subtitle: '6+ ay düzenli antrenman',
+      subtitle: 'Düzenli olarak antrenman yapıyorum',
       emoji: '💪',
     ),
     (
       key: 'advanced',
       title: 'İleri Seviye',
-      subtitle: '2+ yıl deneyim',
+      subtitle: 'Uzun süredir düzenli antrenman yapıyorum',
       emoji: '🔥',
     ),
     (
       key: 'elite',
-      title: 'Elit',
-      subtitle: 'Profesyonel/yarışmacı seviye',
+      title: 'İleri Düzey Sporcu',
+      subtitle: 'Yüksek antrenman deneyimine sahibim',
       emoji: '🏆',
     ),
   ];
@@ -85,7 +85,7 @@ class _FitnessLevelStepState extends State<FitnessLevelStep>
           const SizedBox(height: 40),
 
           Text(
-            'Fitness Seviyen',
+            'Antrenman Seviyen',
             style: GoogleFonts.outfit(
               fontSize: 28,
               fontWeight: FontWeight.w700,
@@ -95,7 +95,7 @@ class _FitnessLevelStepState extends State<FitnessLevelStep>
           ),
           const SizedBox(height: 8),
           Text(
-            'Antrenman yoğunluğunu senin için optimize edelim.',
+            'Programını deneyimine ve seviyene göre şekillendirelim.',
             style: GoogleFonts.inter(
               fontSize: 15,
               color: Colors.white.withValues(alpha: 0.6),

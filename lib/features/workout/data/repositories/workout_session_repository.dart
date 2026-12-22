@@ -220,7 +220,7 @@ class WorkoutSessionRepository {
         'estimated_calories': estimatedCalories,
         'exercises_data': allExercises,
         'exercise_results': resultsJson,
-        'completed_at': now.toIso8601String(),
+        'completed_at': now.toUtc().toIso8601String(),
         'metric_date': metricDate,
         'rpe_level': rpeLevel?.key,
         'heart_rate_avg': heartRateAvg,

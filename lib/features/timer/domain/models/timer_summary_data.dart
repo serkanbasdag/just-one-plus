@@ -461,7 +461,7 @@ final class AmrapSummaryData extends TimerSummaryData {
 
   @override
   String get shareText =>
-      'Just One+ ile AMRAP antrenmanını tamamladım! '
+      'Just+ ile AMRAP antrenmanını tamamladım! '
       '$roundCount Tur · Süre: $formattedDuration';
 }
 
@@ -523,7 +523,7 @@ final class ForTimeSummaryData extends TimerSummaryData {
     final capInfo = hasTimeCap
         ? ' (Cap: ${_fmtDuration(timeCap!)})'
         : '';
-    return 'Just One+ ile FOR TIME antrenmanını tamamladım! '
+    return 'Just+ ile FOR TIME antrenmanını tamamladım! '
         '$formattedDuration$capInfo';
   }
 }
@@ -573,7 +573,7 @@ final class EmomSummaryData extends TimerSummaryData {
 
   @override
   String get shareText =>
-      'Just One+ ile EMOM antrenmanını tamamladım! '
+      'Just+ ile EMOM antrenmanını tamamladım! '
       '$formattedCompletion Tur · Süre: $formattedDuration';
 }
 
@@ -633,7 +633,7 @@ final class TabataSummaryData extends TimerSummaryData {
 
   @override
   String get shareText =>
-      'Just One+ ile TABATA antrenmanını tamamladım! '
+      'Just+ ile TABATA antrenmanını tamamladım! '
       '$formattedSetsRounds · %$workPercent Aktif · Süre: $formattedDuration';
 }
 

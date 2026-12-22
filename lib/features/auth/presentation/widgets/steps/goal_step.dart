@@ -9,8 +9,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Ana fitness hedefi seçim adımı.
 ///
-/// 3 büyük kart: Kilo Ver / Kas Yap / Kondisyon
-/// Seçili kart → scale animasyon + neon glow.
+/// 4 kart: Yağ Kaybı / Kas Gelişimi / Güç & Performans / Kondisyon
+/// Çoklu seçim (multi-select) — seçili kart → scale animasyon + neon glow.
 class GoalStep extends StatefulWidget {
   final List<String>? initialGoals;
   final ValueChanged<List<String>> onChanged;
@@ -37,24 +37,31 @@ class _GoalStepState extends State<GoalStep>
   static const _goals = [
     (
       key: 'weight_loss',
-      title: 'Kilo Ver',
-      subtitle: 'Yağ yakımı ve form kazanımı',
+      title: 'Yağ Kaybı',
+      subtitle: 'Yağ oranını azalt, daha fit bir görünüm kazan',
       emoji: '🔥',
       color: Color(0xFFFF6B35),
     ),
     (
       key: 'muscle_gain',
-      title: 'Kas Yap',
-      subtitle: 'Kas kütlesi ve güç artışı',
+      title: 'Kas Gelişimi',
+      subtitle: 'Kas kütlesini ve gücünü artır',
       emoji: '💪',
       color: Color(0xFF4ECDC4),
     ),
     (
-      key: 'general_fitness',
-      title: 'Genel Kondisyon',
-      subtitle: 'Dayanıklılık ve sağlıklı yaşam',
-      emoji: '🏃',
+      key: 'strength_performance',
+      title: 'Güç & Performans',
+      subtitle: 'Gücünü ve performansını geliştir',
+      emoji: '⚡',
       color: Color(0xFF45B7D1),
+    ),
+    (
+      key: 'general_fitness',
+      title: 'Kondisyon',
+      subtitle: 'Dayanıklılığını ve kondisyonunu geliştir',
+      emoji: '🏃',
+      color: Color(0xFF7C4DFF),
     ),
   ];
 
@@ -85,7 +92,7 @@ class _GoalStepState extends State<GoalStep>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 40),
+          const SizedBox(height: 32),
 
           Text(
             'Ana Hedefin',
@@ -105,14 +112,14 @@ class _GoalStepState extends State<GoalStep>
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
 
           ...List.generate(_goals.length, (index) {
             final goal = _goals[index];
             final isSelected = _selectedGoals.contains(goal.key);
             return Padding(
               padding: EdgeInsets.only(
-                bottom: index < _goals.length - 1 ? 14 : 0,
+                bottom: index < _goals.length - 1 ? 12 : 0,
               ),
               child: GestureDetector(
                 onTap: () => _select(goal.key),
@@ -122,7 +129,7 @@ class _GoalStepState extends State<GoalStep>
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeInOut,
-                    padding: const EdgeInsets.all(22),
+                    padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? goal.color.withValues(alpha: 0.12)

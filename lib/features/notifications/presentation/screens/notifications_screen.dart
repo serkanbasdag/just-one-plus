@@ -89,9 +89,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: IconButton(
-        onPressed: () => context.pop(),
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
+        onPressed: () {
+          if (Navigator.canPop(context)) {
+            context.pop();
+          } else {
+            // Deep-link ile açıldıysa stack boş — ana sayfaya yönlendir
+            context.go('/member-home');
+          }
+        },
+        icon: Icon(
+          Navigator.canPop(context)
+              ? Icons.arrow_back_ios_new_rounded
+              : Icons.close,
           color: AppColors.onBackground,
           size: 20,
         ),
@@ -317,6 +326,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       // gerekmez. Bildirim zaten yukarıda okundu olarak işaretlendi.
       if (route == '/workouts') {
         debugPrint('ℹ️ [Notification] Hareketsiz üye bildirimi — '
+            'yönlendirme atlandı, sadece okundu işaretlendi.');
+        return;
+      }
+
+      // ── Doğum Günü Bildirimi (birthday) ──
+      // Backend "İyi ki Doğdun" bildirimleri için /home gönderir.
+      // GoRouter'da /home rotası tanımlı değildir (ana sayfa /member-home).
+      // Motivasyonel bir bildirimdir, yönlendirme gerekmez.
+      // Bildirim zaten yukarıda okundu olarak işaretlendi.
+      if (route == '/home') {
+        debugPrint('ℹ️ [Notification] Doğum günü bildirimi — '
             'yönlendirme atlandı, sadece okundu işaretlendi.');
         return;
       }

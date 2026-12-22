@@ -33,8 +33,19 @@ class ActivityLogCard extends StatelessWidget {
     return Dismissible(
       key: ValueKey(entry.id),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => _confirmDelete(context),
-      onDismissed: (_) => onDelete?.call(),
+      // ── Optimistic Delete ──
+      // Silme onayı + state güncellemesi confirmDismiss içinde yapılır.
+      // true döndüğünde Dismissible animasyonu başlar ve entry ZATEN
+      // listeden çıkmış olur → "still part of the tree" hatası önlenir.
+      confirmDismiss: (_) async {
+        final confirmed = await _confirmDelete(context);
+        if (confirmed && onDelete != null) {
+          // State'i HEMEN güncelle (optimistic) — callback sync çalışır
+          onDelete!();
+        }
+        return confirmed;
+      },
+      // onDismissed KULLANILMAZ — iş confirmDismiss'te zaten tamamlandı
       background: _buildDeleteBackground(),
       child: GestureDetector(
         onTap: onTap,

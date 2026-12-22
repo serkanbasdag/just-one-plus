@@ -91,7 +91,7 @@ class TimerSession {
       'split_seconds': log.splitTime.inSeconds,
       'was_skipped': log.wasSkipped,
     }).toList(),
-    'created_at': createdAt.toIso8601String(),
+    'created_at': createdAt.toUtc().toIso8601String(),
     'workout_name': workoutName,
     'workout_note': workoutNote,
     'estimated_calories': estimatedCalories ?? 0,

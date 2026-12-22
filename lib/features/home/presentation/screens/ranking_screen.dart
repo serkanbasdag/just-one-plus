@@ -301,24 +301,32 @@ class _RankingScreenState extends ConsumerState<RankingScreen>
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          // ── Geri Butonu (sadece push ile gelindiyse) ──
-          if (isPushed) ...[
-            GestureDetector(
-              onTap: () => context.pop(),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
-                child: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.onBackgroundSubtle, size: 16),
+          // ── Geri / Kapat Butonu ──
+          // Push ile gelindiyse geri, deep-link ile gelindiyse ana sayfaya
+          GestureDetector(
+            onTap: () {
+              if (isPushed) {
+                context.pop();
+              } else {
+                context.go('/member-home');
+              }
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border, width: 0.5),
+              ),
+              child: Icon(
+                isPushed ? Icons.arrow_back_ios_new_rounded : Icons.close,
+                color: AppColors.onBackgroundSubtle,
+                size: 16,
               ),
             ),
-            const SizedBox(width: 12),
-          ],
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Liderlik Tablosu',

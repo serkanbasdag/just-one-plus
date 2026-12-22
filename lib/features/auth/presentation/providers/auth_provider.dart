@@ -13,23 +13,10 @@ import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/repositories/profile_repository.dart';
 import '../../../../core/services/push_notification_service.dart';
 
-// ── Ghost Session Fix: Invalidate edilecek provider'lar ──
-import '../../../profile/data/profile_stats_repository.dart';
-import '../../../profile/presentation/providers/goals_provider.dart';
-import '../../../home/presentation/providers/daily_metrics_provider.dart';
-import '../../../home/presentation/providers/streak_provider.dart';
-import '../../../home/data/ranking_service.dart';
-import '../../../workout/presentation/providers/activity_log_provider.dart';
-import '../../../timer/data/repositories/timer_history_repository.dart';
-import 'registration_provider.dart';
-
-// ── State Leakage Fix: Ek provider invalidation import'ları ──
-import '../../../profile/presentation/providers/reports_provider.dart';
-import '../../../workout/data/repositories/workout_repository.dart';
-import '../../../../core/providers/unit_preference_provider.dart';
-
-// ── League State Sync Fix: Lig provider invalidation import'u ──
-import '../../../league/data/repositories/league_repository.dart';
+// ── Reaktif provider zinciri: Manuel invalidation tamamen kaldırıldı ──
+// Tüm kullanıcı-scoped provider'lar currentUserProvider üzerinden
+// auth state değişiminde OTOMATİK yenilenir.
+import '../../../profile/data/profile_stats_repository.dart'; // currentProfileProvider — markOnboardingCompleted
 
 // ── Auth Durumları ──
 
@@ -647,65 +634,29 @@ class AuthController extends StateNotifier<AuthState> {
   /// Bellekteki eski kullanıcı verilerini temizler.
   /// Çıkış (logout) ve hesap değişikliğinde çağrılır.
   ///
-  /// NOT: Invalidate işlemleri Future.microtask içinde yapılır.
-  /// Logout → authStateChange → crashlyticsUserBinding → currentProfile
-  /// zincirinde circular dependency oluşmasını önler.
+  /// ── MİMARÎ KURAL ──
+  /// TÜM kullanıcı-scoped provider'lar artık reaktif zincir ile
+  /// otomatik temizlenir. Manuel invalidation YAPILMAZ.
+  ///
+  /// AUTO-REFRESH ZİNCİRİ:
+  ///   authStateChangesProvider (Supabase auth stream)
+  ///     └─ currentUserProvider
+  ///         ├─ currentProfileProvider → unitPreferenceProvider
+  ///         ├─ profileStatsProvider, userWeightProvider
+  ///         ├─ weeklyMetricsProvider → selectedDayMetricsProvider
+  ///         ├─ streakProvider, homeMonthlyRankProvider, goalsProvider
+  ///         ├─ timerSessionsProvider, timerOverallStatsProvider
+  ///         ├─ measurementHistoryProvider, latestMeasurementProvider
+  ///         ├─ myWorkoutsProvider, favoriteWorkoutIdsProvider, ...
+  ///         ├─ leagueStatusProvider, leagueLeaderboardProvider
+  ///         └─ activityLogNotifierProvider (ref.watch(currentUserProvider))
+  ///
+  /// STANDALONE UI STATE (selectedDate, filters, reportPeriod):
+  ///   Kullanıcı verisi içermez → temizlemeye gerek yok.
+  ///   Yeni kullanıcı login olduğunda zararsız defaults kalır.
   void _invalidateAllUserProviders() {
-    Future.microtask(() {
-      // Auth & Registration
-      _ref.invalidate(registrationControllerProvider);
-
-      // Profile & Stats
-      _ref.invalidate(currentProfileProvider);
-      _ref.invalidate(profileStatsProvider);
-      _ref.invalidate(userWeightProvider);
-
-      // Home & Metrics
-      _ref.invalidate(weeklyMetricsProvider);
-      _ref.invalidate(selectedDayMetricsProvider);
-      _ref.invalidate(weeklyMetricsMapProvider);
-      _ref.invalidate(selectedDateProvider);
-      _ref.invalidate(streakProvider);
-      _ref.invalidate(homeMonthlyRankProvider);
-
-      // Goals
-      _ref.invalidate(goalsProvider);
-
-      // Activity Log
-      _ref.invalidate(activityLogNotifierProvider);
-      _ref.invalidate(activityLogFilterProvider);
-
-      // Timer
-      _ref.invalidate(timerSessionsProvider);
-      _ref.invalidate(timerOverallStatsProvider);
-
-      // ── State Leakage Fix: Ölçüm, rapor ve antrenman provider'ları ──
-      // Measurements & Reports
-      _ref.invalidate(measurementHistoryProvider);
-      _ref.invalidate(latestMeasurementProvider);
-      _ref.invalidate(weightTrendProvider);
-      _ref.invalidate(targetWeightProvider);
-      _ref.invalidate(insightsProvider);
-      _ref.invalidate(reportPeriodProvider);
-
-      // Workouts & Favorites
-      _ref.invalidate(myWorkoutsProvider);
-      _ref.invalidate(favoriteWorkoutIdsProvider);
-      _ref.invalidate(favoriteWorkoutDetailsProvider);
-      _ref.invalidate(favoriteExerciseIdsProvider);
-      _ref.invalidate(favoriteWorkoutNamesProvider);
-      _ref.invalidate(assignedWorkoutsProvider);
-
-      // Unit Preferences
-      _ref.invalidate(unitPreferenceProvider);
-
-      // League & Gamification — Lig state senkronizasyonu
-      _ref.invalidate(leagueStatusProvider);
-      _ref.invalidate(leagueLeaderboardProvider);
-      _ref.invalidate(weeklyScoreProvider);
-
-      debugPrint('🧹 Tüm user-specific provider\'lar invalidate edildi.');
-    });
+    debugPrint('🧹 Auth state değişti — reaktif provider zinciri '
+        'tüm kullanıcı verilerini otomatik temizleyecek.');
   }
 
   // ── Hata Parsing ──

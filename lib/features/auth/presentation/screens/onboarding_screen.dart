@@ -325,6 +325,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
 
     // Fallback — yerel asset görseli (eksik asset koruması ile)
+    // Boş URL = statik fallback verisi yok → gradient placeholder göster
+    if (imageUrl.isEmpty) {
+      return Container(
+        color: AppColors.surface,
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: Colors.white.withValues(alpha: 0.2),
+          size: 48,
+        ),
+      );
+    }
+
     return Image.asset(
       imageUrl,
       fit: BoxFit.cover,

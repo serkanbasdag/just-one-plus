@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../data/models/activity_log_model.dart';
 import '../../data/repositories/activity_log_repository.dart';
@@ -167,25 +168,33 @@ class ActivityLogNotifier extends StateNotifier<AsyncValue<List<ActivityLogEntry
     await _fetchInitial();
   }
 
-  /// Tekil kayıt silme.
+  /// Tekil kayıt silme — Optimistic Update.
+  ///
+  /// 1. Entry listeden HEMEN çıkarılır (UI anında güncellenir).
+  /// 2. Backend silme isteği arka planda çalışır.
+  /// 3. Başarısızlık durumunda entry listeye GERİ eklenir (rollback).
+  ///
+  /// Bu sıralama Dismissible widget'ın "still part of the tree"
+  /// hatasını önler — onDismissed tetiklendiğinde entry zaten listede yok.
   Future<bool> deleteEntry(ActivityLogEntry entry) async {
+    // ── 1) Optimistic: Hemen kaldır ──
+    final oldEntries = List<ActivityLogEntry>.from(_entries);
+    _entries = _entries.where((e) => e.id != entry.id).toList();
+    state = AsyncValue.data(List.unmodifiable(_entries));
+
+    // ── 2) Backend silme ──
     final success = await _repo.deleteEntry(entry);
+
     if (success) {
-      _entries = _entries.where((e) => e.id != entry.id).toList();
-      state = AsyncValue.data(List.unmodifiable(_entries));
-      // Stats otomatik güncellenir (derived provider)
-
-      // ── HOME SCREEN: Dairesel grafik (kalori / süre / su) ──
-      // Silme sonrası Ana Sayfa ring chart'ının güncel kalması için
-      // haftalık metrikleri sıfırla → otomatik yeniden fetch.
+      // ── 3a) Başarı: Bağımlı provider'ları güncelle ──
       _ref.invalidate(weeklyMetricsProvider);
-
-      // ── PROFILE SCREEN: İstatistik kartları ──
-      // Profil sayfasındaki toplam antrenman/kalori/süre kartlarını güncelle.
       _ref.invalidate(profileStatsProvider);
-      // Lig/gamification senkronizasyonu
       _ref.invalidate(leagueStatusProvider);
       _ref.invalidate(weeklyScoreProvider);
+    } else {
+      // ── 3b) Başarısızlık: Rollback ──
+      _entries = oldEntries;
+      state = AsyncValue.data(List.unmodifiable(_entries));
     }
     return success;
   }
@@ -193,6 +202,12 @@ class ActivityLogNotifier extends StateNotifier<AsyncValue<List<ActivityLogEntry
 
 final activityLogNotifierProvider = StateNotifierProvider<ActivityLogNotifier,
     AsyncValue<List<ActivityLogEntry>>>((ref) {
+  // ── Auth reaktif bağlantı ──
+  // currentUserProvider değiştiğinde (login/logout) bu provider
+  // otomatik yeniden oluşturulur → eski kullanıcının verileri temizlenir.
+  // Manuel invalidation gerekmez.
+  ref.watch(currentUserProvider);
+
   final repo = ref.read(activityLogRepositoryProvider);
   return ActivityLogNotifier(repo, ref);
 });
