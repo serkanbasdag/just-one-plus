@@ -21,7 +21,6 @@ import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -183,11 +182,6 @@ Future<void> _bootstrapApp() async {
     // ── Çevre değişkenleri (dinamik ortam seçimi) ──
     // --dart-define=ENVIRONMENT=prod → .env.prod yüklenir
     // Varsayılan (tanımsız veya dev) → .env.dev yüklenir
-    const String environment = String.fromEnvironment('ENVIRONMENT', defaultValue: 'dev');
-    const String envFile = environment == 'prod' ? '.env.prod' : '.env.dev';
-    await dotenv.load(fileName: envFile);
-    debugPrint('🔐 Çevre değişkenleri $envFile dosyasından yüklendi. [ORTAM: ${environment.toUpperCase()}]');
-
     // ── Supabase istemcisini başlat ──
     // Guard: Tekrar başlatma durumunda (kill → reopen) crash'ı önle.
     try {

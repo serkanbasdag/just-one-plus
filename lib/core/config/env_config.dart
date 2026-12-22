@@ -13,7 +13,7 @@
 // güvenlik riski oluşturmaz.
 // ─────────────────────────────────────────────────────
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+// Configuration is supplied at build time with --dart-define.
 
 /// Çevre değişkenlerini güvenli şekilde okuyan yapılandırma sınıfı.
 /// Değerler [.env] dosyasından runtime'da okunur.
@@ -21,11 +21,11 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 abstract final class EnvConfig {
   /// Supabase proje URL'si
   static String get supabaseUrl {
-    final value = dotenv.env['SUPABASE_URL'] ?? '';
+    const value = String.fromEnvironment('SUPABASE_URL');
     if (value.isEmpty) {
       throw Exception(
         '❌ SUPABASE_URL bulunamadı! '
-        'Lütfen .env dosyasını kontrol edin.',
+        'SUPABASE_URL değerini --dart-define ile sağlayın.',
       );
     }
     return value;
@@ -33,11 +33,11 @@ abstract final class EnvConfig {
 
   /// Supabase anonim (public) API anahtarı
   static String get supabaseAnonKey {
-    final value = dotenv.env['SUPABASE_ANON_KEY'] ?? '';
+    const value = String.fromEnvironment('SUPABASE_ANON_KEY');
     if (value.isEmpty) {
       throw Exception(
         '❌ SUPABASE_ANON_KEY bulunamadı! '
-        'Lütfen .env dosyasını kontrol edin.',
+        'SUPABASE_ANON_KEY değerini --dart-define ile sağlayın.',
       );
     }
     return value;

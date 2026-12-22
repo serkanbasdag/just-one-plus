@@ -102,8 +102,6 @@ flutter:
     - assets/fonts/
     - google_fonts/Outfit/
     - google_fonts/Outfit/static/
-    - .env.dev
-    - .env.prod
 
   fonts:
     - family: Hanzel Wide
