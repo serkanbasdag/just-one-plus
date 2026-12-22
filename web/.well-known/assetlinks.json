@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.justoneplus.just_one_plus",
+      "sha256_cert_fingerprints": [
+        "7A:90:A4:69:10:3E:1A:72:75:D1:4B:B3:25:BE:E9:0B:D9:EB:0C:B8:0F:98:E2:75:53:88:AF:DD:CA:03:A2:17",
+        "RELEASE_KEYSTORE_SHA256_FINGERPRINT"
+      ]
+    }
+  }
+]
